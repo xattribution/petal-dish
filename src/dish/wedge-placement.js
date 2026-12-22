@@ -10,7 +10,9 @@ import { chooseBed } from './orient.js';
 // Wedge keys: a T-key and a wedge per station (plus spares by the lever rule), shown installed. A set that would hit a
 // neighbouring flange (ring junctions) is turned end for end; where neither way fits, the station takes the thumb-screw
 // option (M4 x 20 through a printed drift keeper into a printed thumb nut), whose two printed parts are always in the kit
-// with two spare sets. Parts are Y-symmetric about the slot centre, so the local map also cancels a left-handed frame.
+// with two spare sets. The thumb screws go in after all wedge sets; a set of another seam in the way of one is turned end
+// for end, or becomes a thumb screw as well. Parts are Y-symmetric about the slot centre, so the local map also cancels a
+// left-handed frame.
 export const WEDGE_PARTS = [
   ['key', 'Wedge key \u00b7 T-key', () => keySolid(), WEDGE_PRINT.key],
   ['wedge', 'Wedge key \u00b7 1:12 wedge', () => wedgeSolid(), WEDGE_PRINT.wedge],
@@ -84,6 +86,8 @@ export function placeWedges(m, list) {
       if (near(b, x) && (overlap += solidScope(() => shape.intersect(x.s).raw.volume())) > 0.05) return true;
     return false;
   };
+  const clear = (s) => (hits(s, items) ? null : { s, ...boxOf(s) }),
+    clash = (a, b) => a && b && near(a, b) && solidScope(() => a.s.intersect(b.s).raw.volume()) > 0.05;
   const frameOf = ({ ins, F }) => {
     const o = F(0, 0, 0),
       d = [
@@ -110,25 +114,18 @@ export function placeWedges(m, list) {
     if (last && last[0].ins === st.ins && last[0].f === st.f) last.push(st);
     else seams.push([st]);
   }
-  const placed = [];
-  let installed = 0,
-    flipped = 0,
-    thumb = 0,
-    thumbShown = 0;
+  // Every station, in order: the shape of its set for each orientation 1 and -1, and 0 for the thumb screw (null where it
+  // hits a petal), and the chosen one, `o`, undefined while the station is empty.
+  const all = [],
+    meets = (a, except) => all.filter((x) => x !== except && clash(x.shape[x.o], a));
   for (const seam of seams) {
     const info = seam.map((st) => {
-      const fr = frameOf(st),
-        shape = {};
-      for (const g of [1, -1]) {
-        const w = fr.world(env, g),
-          b = { s: w, ...boxOf(w) };
-        shape[g] = hits(w, items) ? null : b;
-      }
-      return { st, fr, shape };
+      const fr = frameOf(st);
+      return { st, fr, shape: { 1: clear(fr.world(env, 1)), '-1': clear(fr.world(env, -1)) } };
     });
+    all.push(...info);
     // dynamic programme over the seam: state = orientation 1, -1 or 0 (thumb screw)
-    const cost = (o) => (o === 0 ? 100 : o < 0 ? 1 : 0),
-      clash = (a, b) => a && b && near(a, b) && solidScope(() => a.s.intersect(b.s).raw.volume()) > 0.05;
+    const cost = (o) => (o === 0 ? 100 : o < 0 ? 1 : 0);
     let best = [1, -1, 0].map((o) => (o && !info[0].shape[o] ? null : { c: cost(o), path: [o] }));
     for (let i = 1; i < info.length; i++)
       best = [1, -1, 0].map((o) => {
@@ -145,35 +142,52 @@ export function placeWedges(m, list) {
       });
     const path = best.filter(Boolean).sort((a, b) => a.c - b.c)[0].path;
     path.forEach((o0, i) => {
-      const { fr, shape } = info[i];
+      const { shape } = info[i];
       let o = o0;
       // sets on other seams (junctions)
-      if (o && placed.some((x) => clash(x, shape[o]))) {
+      if (o && meets(shape[o]).length) {
         const alt = -o;
         o =
           shape[alt] &&
-          !placed.some((x) => clash(x, shape[alt])) &&
+          !meets(shape[alt]).length &&
           !(i > 0 && path[i - 1] && clash(info[i - 1].shape[path[i - 1]], shape[alt])) &&
           !(i < path.length - 1 && path[i + 1] && clash(info[i + 1].shape[path[i + 1]], shape[alt]))
             ? alt
             : 0;
         path[i] = o;
       }
-      if (o) {
-        installed++;
-        if (o < 0) flipped++;
-        placed.push(shape[o]);
-        for (const part of [key, wedge]) instances.push({ part, a: info[i].st.ins.a, matrix: fr.matrix(o) });
-      } else {
-        thumb++;
-        const w = fr.world(screw, 1);
-        if (!hits(w, items)) {
-          thumbShown++;
-          for (const part of [keeper, nut]) instances.push({ part, a: info[i].st.ins.a, matrix: fr.matrix(1) });
-        }
-      }
+      if (o) info[i].o = o;
     });
   }
+  const thumbShape = (x) => {
+    if (x.shape[0] === undefined) x.shape[0] = clear(x.fr.world(screw, 1));
+    return x.shape[0];
+  };
+  const makeRoom = (box) => {
+    const moved = [];
+    for (const x of meets(box)) {
+      const was = x.o,
+        o = [-was, 0].find((g) => {
+          const other = g ? x.shape[g] : thumbShape(x);
+          return other && !clash(other, box) && !meets(other, x).length;
+        });
+      if (!was || o === undefined) {
+        for (const [y, before] of moved) y.o = before;
+        return false;
+      }
+      x.o = o;
+      moved.push([x, was]);
+    }
+    return true;
+  };
+  for (const x of all) if (x.o === undefined && thumbShape(x) && makeRoom(x.shape[0])) x.o = 0;
+  for (const { st, fr, o } of all)
+    if (o !== undefined)
+      for (const part of o ? [key, wedge] : [keeper, nut])
+        instances.push({ part, a: st.ins.a, matrix: fr.matrix(o || 1) });
+  const count = (test) => all.filter((x) => test(x.o)).length,
+    installed = count((o) => o),
+    thumb = count((o) => o === 0);
   if (!installed)
     throw new SettingError('No seam has room for a wedge key. Use bolts or clips.', 'seamJoint', { seamJoint: 0 });
   const spares = Math.max(2, Math.ceil(installed / 10));
@@ -183,9 +197,18 @@ export function placeWedges(m, list) {
     part.qty = installed + spares;
   }
   for (const part of [keeper, nut]) {
-    part.installed = thumbShown;
+    part.installed = thumb;
     part.spares = 2;
     part.qty = thumb + 2;
   }
-  return { installed, flipped, thumb, spares, stations: list.length };
+  // open: stations with no room for either. Where the rings are not offset, four petals meet at a corner, and of the two
+  // stations beside it only one can be fastened.
+  return {
+    installed,
+    flipped: count((o) => o < 0),
+    thumb,
+    open: count((o) => o === undefined),
+    spares,
+    stations: list.length,
+  };
 }

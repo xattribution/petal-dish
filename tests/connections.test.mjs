@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { build, defaults, hardwareSchedule, validate, volume } from '../src/dish/geometry.js';
 import { connectionCatalog } from '../src/core/connections.js';
+import { localPoint } from '../src/core/scene.js';
+import { solid, solidScope } from '../src/core/solid.js';
 import { manifest, kit } from '../src/export/exports.js';
 import { unzip } from '../src/export/zip.js';
 for (const staggerRings of [0, 1]) {
@@ -105,6 +107,38 @@ for (const staggerRings of [0, 1]) {
   assert.doesNotThrow(() => validate({ ...defaults, connections: { families: { radial: { seamJoint: 4 } } } }));
   assert.throws(() => validate({ ...defaults, connections: { families: { radial: { seamJoint: 5 } } } }));
   console.log('PASS wedge keys as family and joint overrides', c);
+}
+// Where rings meet, the sets of neighboring seams stand close together: none may reach into another, and every station has
+// a set or a thumb screw. With aligned rings two stations share each corner, and one of the two stays open.
+for (const [c, open] of [
+  [{ diameter: 700 }, 0],
+  [{ diameter: 850 }, 0],
+  [{ diameter: 500, sectors: 8, rows: 3 }, 0],
+  [{ diameter: 700, staggerRings: 0 }, 8],
+]) {
+  const m = build({ ...defaults, seamJoint: 4, packPlates: 0, ...c }),
+    w = m.wedgeCounts,
+    label = JSON.stringify(c),
+    placed = (id) => m.instances.filter((i) => i.part.id === 'wedge-key-' + id).length;
+  assert.deepEqual([placed('key'), placed('wedge')], [w.installed, w.installed], label);
+  assert.deepEqual([placed('keeper'), placed('thumb-nut')], [w.thumb, w.thumb], label);
+  assert.equal(w.installed + w.thumb + w.open, w.stations, label);
+  assert.equal(w.open, open, label + ': stations with nothing in them');
+  solidScope(() => {
+    const sets = m.instances
+      .filter((i) => i.part.kind === 'wedge')
+      .map((i) => {
+        const s = solid(i.part.mesh).transform((q) => localPoint(i, q));
+        return { id: i.part.id, s, box: s.raw.boundingBox() };
+      });
+    for (const [k, a] of sets.entries())
+      for (const b of sets.slice(k + 1)) {
+        if (a.box.min.some((x, j) => x > b.box.max[j]) || a.box.max.some((x, j) => x < b.box.min[j])) continue;
+        const v = a.s.intersect(b.s).raw.volume();
+        assert(v < 0.05, `${label}: ${a.id} and ${b.id} overlap by ${v.toFixed(2)} mm³`);
+      }
+  });
+  console.log('PASS wedge keys and thumb screws clear each other', label, w);
 }
 assert.throws(() => validate({ ...defaults, connections: { families: { ring: { seamJoint: 8 } } } }));
 assert.throws(() => validate({ ...defaults, connections: { joints: { x: { seamBolt: 5 } } } }));
