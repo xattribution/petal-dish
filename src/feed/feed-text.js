@@ -222,8 +222,8 @@ const PETAL_ROWS = (n) => [
     note: 'Heat-set from the side, recessed 0.5 mm. Test insert fit before printing the dish.',
   },
 ];
-// The secondary's screw, from the top of the carrier 5 mm into the blind insert: a stock length, with enough 1 mm washers
-// under the head that it does not go deeper.
+// The secondary's screw, from the top of the carrier 5 mm into the blind insert: a stock length, with enough 1 mm
+// washers under the head that it does not go deeper.
 export function secondaryScrew(g) {
   const length = stockLength(g.stemHeight + 25);
   return { length, washers: length - g.stemHeight - 21 };

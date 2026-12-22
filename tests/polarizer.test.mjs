@@ -84,9 +84,9 @@ const near = (a, b, tolerance, what) => assert(Math.abs(a - b) <= tolerance, `${
 }
 console.log('PASS LH, RH and LIN marks in every layout, from field vectors');
 
-// 2. Sizes against numerical solutions: bore, frequency, slab, notch, and the straight part that makes 90 degrees. Solved
-// with finite elements for the section as printed: slab, 0.8 mm sleeve and 0.15 mm of air around it. The solver agrees
-// with the exact constants of an empty, a filled and a lined round guide within 0.06%.
+// 2. Sizes against numerical solutions: bore, frequency, slab, notch, and the straight part that makes 90 degrees.
+// Solved with finite elements for the section as printed: slab, 0.8 mm sleeve and 0.15 mm of air around it. The solver
+// agrees with the exact constants of an empty, a filled and a lined round guide within 0.06%.
 for (const [bore, GHz, slab, notch, straight] of [
   [35, 7.1, 4.4, 20, 34.8],
   [28.5, 7.5, 3.2, 18, 34.5],

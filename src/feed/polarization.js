@@ -47,9 +47,9 @@ const steps = (x, size) => +(Math.round(x / size) * size).toFixed(3);
 
 // THROAT CARTRIDGE: a thin sleeve that fills the feed's round throat, with a slab across it whose ends are V-notched.
 // The table holds the difference between the phase constants along and across the slab, times the bore: `full` for the
-// whole slab, `notch` the mean over a V notch, for two slab thicknesses (as a share of the bore) at er 2.75. The sleeve's
-// wall and the air around it do not scale with the bore: `fit` holds the factor a - b / bore that brings each row to
-// finite-element solutions of the printed section, within 2% from 12 to 35 mm over the whole range.
+// whole slab, `notch` the mean over a V notch, for two slab thicknesses (as a share of the bore) at er 2.75. The
+// sleeve's wall and the air around it do not scale with the bore: `fit` holds the factor a - b / bore that brings each
+// row to finite-element solutions of the printed section, within 2% from 12 to 35 mm over the whole range.
 export const CARTRIDGE = { wall: 0.8, clearance: 0.3, range: [200, 250], loss: 0.21, cutoffMargin: 0.12, room: 8 };
 const SLAB = {
   x: [200, 210, 220, 235, 250],
@@ -112,8 +112,8 @@ const CARTRIDGE_AR = {
 // STRIP DISC: a flat reflector, strips on a sheet of plastic over foil, facing the feed. It folds the focus back down to
 // a feed on the mast, h below the disc. `lip` is the plastic outside the strips.
 export const STRIPS = { lip: 1.5, loss: 0.3, tapes: [3, 4, 5, 6, 8, 10, 2, 1.5], pitch: [0.2, 0.3], margin: 1 };
-// Tape width (mm) for a frequency: the most common one whose pitch, two widths, is within the calculated range. At 30 GHz
-// the narrowest tape is a hair over it.
+// Tape width (mm) for a frequency: the most common one whose pitch, two widths, is within the calculated range. At 30
+// GHz the narrowest tape is a hair over it.
 export const stripWidth = (GHz) =>
   STRIPS.tapes.find(
     (w) => (2 * w) / wavelength(GHz) >= STRIPS.pitch[0] - 1e-9 && (2 * w) / wavelength(GHz) <= STRIPS.pitch[1] + 1e-3,

@@ -531,8 +531,8 @@ export function mastGeometry(p, cupRim, feed, n) {
       );
     };
   if (tubeTop < footTop + 8) refuse('would sit inside the hub');
-  // Over a pedestal the flare comes down toward the four mount nuts. Above the flange each needs a washer, the nut and up
-  // to 6.5 mm of screw end.
+  // Over a pedestal the flare comes down toward the four mount nuts. Above the flange each needs a washer, the nut and
+  // up to 6.5 mm of screw end.
   const F = FASTENER[p.mountBolt],
     nutAt = 30 - F.washer / 2; // the washer's edge toward the axis, on the 60 mm bolt circle
   if (!tubed && cupRadius > nutAt && tubeTop - (cupRadius - nutAt) < footTop + 1 + F.nutH + 6.5)
