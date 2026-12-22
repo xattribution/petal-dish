@@ -47,7 +47,9 @@ const steps = (x, size) => +(Math.round(x / size) * size).toFixed(3);
 
 // THROAT CARTRIDGE: a thin sleeve that fills the feed's round throat, with a slab across it whose ends are V-notched.
 // The table holds the difference between the phase constants along and across the slab, times the bore: `full` for the
-// whole slab, `notch` the mean over a V notch, for two slab thicknesses (as a share of the bore) at er 2.75.
+// whole slab, `notch` the mean over a V notch, for two slab thicknesses (as a share of the bore) at er 2.75. The sleeve's
+// wall and the air around it do not scale with the bore: `fit` holds the factor a - b / bore that brings each row to
+// finite-element solutions of the printed section, within 2% from 12 to 35 mm over the whole range.
 export const CARTRIDGE = { wall: 0.8, clearance: 0.3, range: [200, 250], loss: 0.21, cutoffMargin: 0.12, room: 8 };
 const SLAB = {
   x: [200, 210, 220, 235, 250],
@@ -60,6 +62,7 @@ const SLAB = {
     [0.416, 0.414, 0.419, 0.435, 0.459],
     [0.447, 0.446, 0.453, 0.473, 0.501],
   ],
+  fit: { full: [1.108, 2.57], notch: [1.033, 2.64] },
 };
 // Lowest frequency (GHz) that travels down an empty round throat of this bore (TE11 mode).
 export const cutoff = (bore) => 175.7 / bore;
@@ -76,15 +79,16 @@ export function cartridgeDimensions({ bore, GHz, er = 2.75, slab, notch }) {
   const t = slab ?? steps(0.124 * bore, 0.2),
     Ln = notch ?? steps(0.48 * wavelength(GHz), 1),
     contrast = (er - 1) / 1.75,
-    at = (rows) =>
+    at = (part) =>
       contrast *
+      (SLAB.fit[part][0] - SLAB.fit[part][1] / bore) *
       lerp(
         SLAB.thick,
-        rows.map((row) => lerp(SLAB.x, row, GHz * bore)),
+        SLAB[part].map((row) => lerp(SLAB.x, row, GHz * bore)),
         t / bore,
       ),
-    full = at(SLAB.full),
-    vee = at(SLAB.notch),
+    full = at('full'),
+    vee = at('notch'),
     Ls = (Math.PI / 2 - (2 * Ln * vee) / bore) / (full / bore);
   return {
     bore,
@@ -108,10 +112,11 @@ const CARTRIDGE_AR = {
 // STRIP DISC: a flat reflector, strips on a sheet of plastic over foil, facing the feed. It folds the focus back down to
 // a feed on the mast, h below the disc. `lip` is the plastic outside the strips.
 export const STRIPS = { lip: 1.5, loss: 0.3, tapes: [3, 4, 5, 6, 8, 10, 2, 1.5], pitch: [0.2, 0.3], margin: 1 };
-// Tape width (mm) for a frequency: the most common one whose pitch, two widths, is within the calculated range.
+// Tape width (mm) for a frequency: the most common one whose pitch, two widths, is within the calculated range. At 30 GHz
+// the narrowest tape is a hair over it.
 export const stripWidth = (GHz) =>
   STRIPS.tapes.find(
-    (w) => (2 * w) / wavelength(GHz) >= STRIPS.pitch[0] - 1e-9 && (2 * w) / wavelength(GHz) <= STRIPS.pitch[1] + 1e-9,
+    (w) => (2 * w) / wavelength(GHz) >= STRIPS.pitch[0] - 1e-9 && (2 * w) / wavelength(GHz) <= STRIPS.pitch[1] + 1e-3,
   );
 const tapeError = (GHz) =>
   `The polarizer disc is worked out for 3 to 30 GHz; ${+GHz.toFixed(3)} GHz would need strips of another width.`;
@@ -176,7 +181,8 @@ export function axialRatioAt(kind, dims, center, GHz) {
 export const axialRatioForThickness = (dims, GHz, error) =>
   Math.hypot(dims.exact, (255 * Math.abs(error)) / wavelength(GHz));
 // Where the axial ratio stays under 3 dB (`band`) and under 1 dB (`best`). The cartridge's low end is set by the
-// throat's cutoff, below which it reflects the signal, and the high end by the throat's next mode.
+// throat's cutoff, below which it reflects the signal, and the high end by the throat's TE21 mode (291.5 / bore). TM01
+// travels from 229.5 / bore, but a centered slab does not excite it.
 export function polarizerBand(kind, dims, center) {
   if (kind === 'strips') return { band: dims.band3, best: dims.band1 };
   const floor = (1 + CARTRIDGE.cutoffMargin) * dims.cutoff;

@@ -11,6 +11,7 @@ import {
 } from './feed-solids.js';
 import { mountChoice } from '../core/connections.js';
 import { FEED_IGNORES, memoKey } from '../core/memo-keys.js';
+import { FASTENER } from '../core/params.js';
 import { volume } from '../core/mesh.js';
 import { bowlBack } from './feed-solids.js';
 import { rad } from '../core/scene.js';
@@ -507,19 +508,35 @@ export function mastGeometry(p, cupRim, feed, n) {
   const cupDepth = cupDepthFor(feed),
     cupFloorTop = cupRim - cupDepth,
     tubeTop = cupFloorTop - G.cupFloor,
-    cupBottom = tubeTop - cupSocket,
-    footSocketTop = footTop + footSocket;
-  if (tubeTop < footTop + 8)
-    throw new SettingError(
-      p.feedMode === 4
-        ? 'The feed would sit inside the hub. Use a larger focal ratio, a smaller feed or a larger dish.'
-        : 'The insert would sit inside the hub. Widen the insert half-angle or use a smaller insert.',
-      p.feedMode === 4 ? 'fd' : 'collectorAngle',
-    );
-  // Deep dishes leave no room for a tube: the cup then stands on a printed column on the foot (one part).
-  const coaxR = Math.max(1.5, Math.min(G.coax, bore - 1.5)),
+    footSocketTop = footTop + footSocket,
+    cupRadius = feed / 2 + G.cupWall,
+    coaxR = Math.max(1.5, Math.min(G.coax, bore - 1.5)),
     socketAF = (w, b = bore) => 2 * b + 2 * w,
-    tubed = cupBottom >= footSocketTop + 5;
+    footAF = [socketAF(5), socketAF(3)],
+    cupAF = [socketAF(3), socketAF(4.5)];
+  // The 45 degree flare from the cup down to its socket. Under a wide cup it ends below the socket, with the same wall
+  // around the tube; the tube then runs through all of it.
+  const apothem = (z) => (cupAF[0] + (cupAF[1] - cupAF[0]) * Math.max(0, z / cupSocket + 1)) / 2;
+  let cupFlare = Math.max(0, cupRadius - apothem(0));
+  for (let i = 0; i < 4; i++) cupFlare = Math.max(0, cupRadius - apothem(-cupFlare) + 0.3);
+  const cupBottom = tubeTop - Math.max(cupSocket, cupFlare),
+    // Deep dishes leave no room for a tube: the cup then stands on a printed column on the foot (one part).
+    tubed = cupBottom >= footSocketTop + 5,
+    refuse = (what) => {
+      throw new SettingError(
+        p.feedMode === 4
+          ? `The feed ${what}. Use a larger focal ratio, a smaller feed or a larger dish.`
+          : `The insert ${what}. Widen the insert half-angle or use a smaller insert.`,
+        p.feedMode === 4 ? 'fd' : 'collectorAngle',
+      );
+    };
+  if (tubeTop < footTop + 8) refuse('would sit inside the hub');
+  // Over a pedestal the flare comes down toward the four mount nuts. Above the flange each needs a washer, the nut and up
+  // to 6.5 mm of screw end.
+  const F = FASTENER[p.mountBolt],
+    nutAt = 30 - F.washer / 2; // the washer's edge toward the axis, on the 60 mm bolt circle
+  if (!tubed && cupRadius > nutAt && tubeTop - (cupRadius - nutAt) < footTop + 1 + F.nutH + 6.5)
+    refuse('stands so close to the hub that its cup would cover the mount nuts');
   return {
     tube: tubed,
     diameter: p.mastDiameter,
@@ -539,9 +556,12 @@ export function mastGeometry(p, cupRim, feed, n) {
     cupRim,
     cupDepth,
     cupBore: feed / 2 + 0.2,
-    cupRadius: feed / 2 + G.cupWall,
-    footAF: [socketAF(5), socketAF(3)],
-    cupAF: [socketAF(3), socketAF(4.5)],
+    cupRadius,
+    cupFlare,
+    // The cup's set screw, below the tube's end: in the middle of the socket, or lower where the flare is in its way.
+    cupScrew: Math.max(cupSocket / 2, cupFlare - 5),
+    footAF,
+    cupAF,
     flange: G.flange,
     flangeRadius: G.footR,
   };
@@ -601,7 +621,7 @@ function feedContext(p) {
 const rodLoad = (p, { bowl, hung }) =>
   bowl ? 0.0325 * bowl.radius ** 2 : hung ? 92 + 0.033 * hung.radius ** 2 : p.feedPayload;
 // One rod from a petal datum d to its upper end, for rod diameter rodD: span, the solved front-face crossing and the cut.
-function rodSpan(p, d, { hung, bowl, offset }, rodD) {
+function rodSpan(p, d, { hung, bowl, disc, offset }, rodD) {
   // Collector rods end in sockets just outside the bowl rim, where no ray reaches (behind or beyond the bowl).
   const seat = bowl ? collectorSeat(p, bowl, d, rodD) : null,
     lowerZ = d.rear,
@@ -843,9 +863,16 @@ function feedHold(p, g) {
   if (p.feedMode === 1) {
     // The mouth is at the focus, but no nearer to the carrier than the parts around the feed allow. A feed that is
     // shorter, or whose length is not entered yet, is drawn at that length.
-    const need = Math.max(
+    const a = rad(g.rodAngle),
+      need = Math.max(
         (collar ? collar.height + COLLAR.ring : 0) + (ring ? ring.clamp + 1 : 0),
         cartridge ? (collar ? collar.seat : 0) + cartridge.total + CARTRIDGE.room : 0,
+        // the rods have to be 1 mm outside the ring's ears where these begin
+        ring
+          ? (ring.reach + 1 + g.rodDiameter / 2 / Math.sin(a) - g.topRadius) * Math.tan(a) -
+              (g.upperZ - g.carrierFace) +
+              ring.clamp
+          : 0,
       ),
       length = -g.offset;
     if (length !== 0 && length < need)

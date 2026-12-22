@@ -346,7 +346,8 @@ export function mastBodies(p, m) {
     // Pedestal: flange, a solid tapered column with the coax hole, and the cup on a 45° flare.
     const H = m.tubeTop - m.footZ,
       col = Math.max(m.footAF[1], 2 * m.coaxR + 8),
-      fl = Math.max(0, cupR - col / 2 + 0.3);
+      // the flare ends inside the flange when the cup stands low
+      fl = Math.min(H - 1, Math.max(0, cupR - col / 2 + 0.3));
     const ped0 = tube(m.flangeRadius, 0, F, 96).union(
       octFrustum(Math.max(m.footAF[0], col + 4), col, F - 0.01, H - 0.01),
     );
@@ -390,18 +391,21 @@ export function mastBodies(p, m) {
   }
   // Insert cup on the tube top: tapered socket below (narrow end down), 45° flare into the cup, cup above.
   const S = m.cupSocket,
-    apothem = (z) => (m.cupAF[0] + ((m.cupAF[1] - m.cupAF[0]) * (z + S)) / S) / 2;
-  let fl = Math.max(0, cupR - apothem(0));
-  for (let i = 0; i < 4; i++) fl = Math.max(0, cupR - apothem(-fl) + 0.3);
-  let cup = octFrustum(m.cupAF[0], m.cupAF[1], -S, -0.01).union(rib(-S, -0.01)).union(cupBody(0, fl));
+    fl = m.cupFlare,
+    low = Math.max(S, fl),
+    screwZ = -m.cupScrew,
+    // Where the flare still stands in front of the rib, it is opened wide enough for the insert and the iron.
+    covered = cupR + screwZ + 2.1 * Math.SQRT2 > ribY + 1;
+  let cup = octFrustum(m.cupAF[0], m.cupAF[1], -S, -0.01).union(rib(-low, -0.01)).union(cupBody(0, fl));
   const grip = p.feedCollar ? cupGrip(m, 0, rimZ) : null;
   if (grip) cup = cup.union(grip.rib);
   for (const c of [
-    tube(m.bore, -S - 1, 0),
+    tube(m.bore, -low - 1, 0),
     coaxCone(0),
     tube(m.coaxR, 0, 3.01),
     tube(m.cupBore, 3, rimZ + 1, 96),
-    ...insertScrewCuts(m.bore, -S / 2, ribY),
+    ...insertScrewCuts(m.bore, screwZ, ribY),
+    ...(covered ? [teardrop([0, cupR + 1, screwZ], [0, ribY, screwZ], 3, [0, 0, 1])] : []),
     ...(grip ? grip.cuts : []),
   ])
     cup = cup.subtract(c);

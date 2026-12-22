@@ -217,7 +217,8 @@ export function indexLayout(p) {
     chamber = flange + INDEX.gap,
     rim = Math.max(chamber + INDEX.wall, outer),
     clamp = Math.max(INDEX.clamp, rim - outer + 3),
-    front = INDEX.flange + INDEX.play + INDEX.lip + INDEX.gap + 0.6;
+    front = INDEX.flange + INDEX.play + INDEX.lip + INDEX.gap + 0.6,
+    ear = Math.max(outer, rim - 4);
   return {
     bore,
     outer,
@@ -228,7 +229,9 @@ export function indexLayout(p) {
     // how far the ring stands in front of the feed's mouth
     front,
     height: clamp + front,
-    ear: Math.max(outer, rim - 4),
+    ear,
+    // the corners of the ears, the farthest points from the feed's axis
+    reach: Math.hypot(ear + CLAMP.reach, CLAMP.slit / 2 + CLAMP.ear - 1),
     notch: chamber - 0.9,
   };
 }
