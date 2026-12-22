@@ -19,7 +19,7 @@ Nothing here was measured on a printed mount. The figures below are calculated.
 
 ![The drive: gear sector, housing with pointer, worm with knob](mount-drive-parts.png)
 
-The first version of this mount held elevation by friction: one bolt squeezed the cheek against the upright. It needed a lot of clamping force, slipped as the plastic crept, and took a rubber pad to hold a large dish. The drive replaces it for new designs. The clamp is still there under **Elevation**, for designs saved earlier and for anyone who wants the fewest parts.
+The first version of this mount held elevation by friction: one bolt squeezed the cheek against the upright. It needs a lot of clamping force, can slip as the plastic creeps, and takes a rubber pad to hold a large dish. The drive replaces it for new designs. The clamp is still there under **Elevation**, for designs saved earlier and for anyone who wants the fewest parts.
 
 | | |
 |---|---|
@@ -31,14 +31,18 @@ The first version of this mount held elevation by friction: one bolt squeezed th
 | Adjusting play | The housing slides on two slotted screws. Push it in until the teeth touch, back it off by a sheet of paper, tighten |
 | Stops | Ribs on the gear meet the housing 1.5° past each end |
 
-**What it holds.** The gear carries the dish on one tooth in the worst case. With ASA at 12 MPa for a gust and 8 MPa for good, that is about 8.6 and 5.7 N·m at the axis. A 500 mm dish with a 300 g feed needs about 2.6 N·m for its weight and about 3 N·m more in a 15 m/s wind.
+**What it holds.** The gear carries the dish on one tooth in the worst case. With ASA at 12 MPa for a gust and 8 MPa for good, that is about 8.6 and 5.7 N·m at the axis. A 500 mm dish with a 300 g feed needs about 2.9 N·m for its weight and about 3 N·m more in a 15 m/s wind.
 
 | Dish, 300 g feed | Weight | Wind at 10 m/s | at 15 m/s | at 20 m/s |
 |---|---|---|---|---|
-| 400 mm | 2.0 N·m | 0.8 N·m | 1.7 N·m | 3.1 N·m |
-| 500 mm | 2.6 N·m | 1.4 N·m | 3.1 N·m | 5.5 N·m |
-| 600 mm | 3.8 N·m | 2.2 N·m | 5.0 N·m | 9.0 N·m |
-| 800 mm | 5.6 N·m | 4.9 N·m | 11.0 N·m | 19.6 N·m |
+| 400 mm | 2.2 N·m | 0.8 N·m | 1.7 N·m | 3.1 N·m |
+| 500 mm | 2.9 N·m | 1.4 N·m | 3.1 N·m | 5.5 N·m |
+| 600 mm | 3.7 N·m | 2.2 N·m | 5.0 N·m | 9.0 N·m |
+| 800 mm | 6.0 N·m | 4.9 N·m | 11.0 N·m | 19.6 N·m |
+
+Calculated with a prime feed on 6.35 mm rods and petals for a 300 mm bed. On a 220 mm bed the larger dishes have more seams and weigh more: 3.9 N·m at 600 mm and 6.6 N·m at 800 mm.
+
+At 800 mm the weight alone is over the 5.7 N·m the gear takes for good, on either bed. Support that dish from behind or choose a smaller one.
 
 Every kit states these figures for its own dish, along with the wind speed at which they add up to what the gear takes. For a tripod it also estimates the wind that tips it and the ballast that keeps it up in 10 m/s. Those are estimates for choosing a size. They are not ratings.
 
@@ -56,43 +60,47 @@ Set them in PETAL on the **Mount** step, or in `cad/simple-mount.scad`:
 
 | App setting | SCAD parameter | Effect |
 |---|---|---|
-| Azimuth base: *Printed base with azimuth scale* (default) | `stand_holes = false` | Base + yoke turntable with the azimuth clamp and the scale |
-| Azimuth base: *No base · turntable bolts to the stand* | `stand_holes = true` | No base part. The yoke plate gets 4 counterbored stand screw holes (M5 by default) from its top and screws straight onto a flat stand. No azimuth clamp: turn the stand to aim in azimuth |
-| Azimuth base: *Tripod leg sockets* | `base_screws = false`, plus sockets added by the app | The base without its stand screw holes, with three splayed, tapered leg sockets on its underside. See [Tripod base](#tripod-base) |
-| Elevation: *Geared drive* (default), *Friction clamp* | (app only) | The drive above, or the clamp the rest of this page describes. The clamp reaches −10° to 100° |
-| Azimuth clamp: *Hand knob* (default), *Hex key* | (app only) | A printed knob on top, or a socket head reached with a hex key |
-| Elevation lock: *Add arc-slot bolt* | `arc_lock = true` | An M6 bolt runs in an arc slot through the upright, from a captive head in the cheek, for extra grip. It covers the whole −10° to 100° range |
-| Arm: *Right side* (default), *Left side*, *Both sides* | `sides = "right"`, `"left"`, `"both"` | With the drive, both sides means a pivot on each side and the gear on the right. Seen from behind the dish. Left is the mirror image of right. Both sides is a U: a second upright and cheek, mirrored, on the left, so the dish is clamped at two faces and nothing twists it sideways. The bolt heads stay captive inside the cheeks and the wing nuts outside. With both sides the arc lock goes on the right. See [Keeping the clamp from slipping](#keeping-the-clamp-from-slipping) |
+| Stands on: *Printed base* | `stand_holes = false` | Base + yoke turntable with the azimuth clamp and the scale |
+| Stands on: *Three legs* | `base_screws = false`, plus sockets added by the app | The base without its stand screw holes, with three splayed, tapered leg sockets on its underside. See [Tripod base](#tripod-base) |
+| Stands on: *Your stand* | `stand_holes = true` | No base part. The yoke plate gets 4 counterbored stand screw holes (M5 by default) from its top and screws straight onto a flat stand. No azimuth clamp: turn the stand to aim in azimuth |
+| Elevation: *Turn a knob* (default), *Friction clamp* | (app only) | The geared drive above, or the clamp the rest of this page describes. The clamp reaches −10° to 100° |
+| Arm: *Right* (default), *Left*, *Both* | `sides = "right"`, `"left"`, `"both"` | Seen from behind the dish. Left is the mirror image of right. Both is a U: a second upright and cheek, mirrored, on the left, so the dish is clamped at two faces and nothing twists it sideways. The bolt heads stay captive inside the cheeks and the wing nuts outside. The arc lock goes on the right. With the drive, both means a pivot on each side and the gear on the right. See [Keeping the clamp from slipping](#keeping-the-clamp-from-slipping) |
+| Second lock in an arc slot (friction clamp only) | `arc_lock = true` | An M6 bolt runs in an arc slot through the upright, from a captive head in the cheek, for extra grip. It covers the whole −10° to 100° range |
+| Hand knob on top (on by default) | (app only) | A printed knob on the azimuth bolt. Switched off, a socket head goes in from above and is reached with a hex key |
+
+**Stands on** starts at *No mount*.
 
 ### Bolt sizes
 
+These are under **Fasteners** on the **Mount** step. The hub's screws are on the **Joints** step.
+
 | App setting | SCAD parameter | Sizes (default) | What changes |
 |---|---|---|---|
-| Clamp bolts | `clamp_m` | M6, **M8**, M10 | Azimuth hole and captive nut pocket in the base; elevation holes and the head pocket in the cheek. Azimuth M × 25 socket head; elevation hex bolt 40 mm (M6, M8) or 45 mm (M10) |
-| Joint screws | `joint_m` | M3, **M4**, M5 | Counterbores in the yoke and cradle plates (Ø6.5 / 8 / 9.5, 3.5 / 4.5 / 5.5 deep); insert pilots in the upright and cheek (Ø4.2 / 5.6 / 6.4). Socket heads 10 mm (upright) and 12 mm (cheek) at every size |
+| Pivot and azimuth bolts | `clamp_m` | M6, **M8**, M10 | Azimuth hole and captive nut pocket in the base; elevation holes and the head pocket in the cheek. Azimuth hex bolt 40 mm with the hand knob, socket head 25 mm without it; elevation hex bolt 40 mm (M6, M8) or 45 mm (M10) |
+| Plate screws | `joint_m` | M3, **M4**, M5 | Counterbores in the yoke and cradle plates (Ø6.5 / 8 / 9.5, 3.5 / 4.5 / 5.5 deep); insert pilots in the upright and cheek (Ø4.2 / 5.6 / 6.4). Socket heads 10 mm (upright) and 12 mm (cheek) at every size |
 | Stand screws | `stand_m` | M4, **M5**, M6 | Counterbored holes in the base or, without the base, the yoke plate |
-| Hub-to-mount fastening (Joints tab) | `hub_m` | M3, **M4**, M5 | The four cradle holes, matching the hub's mount bolts |
-| Leg cross bolt | (app only) | **Auto**, M3–M6 | Auto picks M3, M4 or M5 by leg diameter. The hole may take up to half the leg diameter |
+| Hub to mount: Screw size (**Joints** step) | `hub_m` | M3, **M4**, M5 | The four cradle holes, matching the hub's mount bolts |
+| Leg bolts | (app only) | **Automatic**, M3–M6 | Automatic picks M3, M4 or M5 by leg diameter. The hole may take up to half the leg diameter |
 
 ### Seats
 
 | App setting | SCAD parameter | Options (default) | What changes |
 |---|---|---|---|
-| Clamp heads | `head_pockets` | **Hex pocket**, plain hole | Pocket: the elevation (and arc lock) bolt head is held in the cheek, so one hand turns the wing nut. Plain: a through hole; the head and a washer sit on the cheek's inner face. The bolts grow to M8 × 50 and M6 × 50 |
-| Azimuth nut | `nut_pocket` | **Pocket**, plain hole | Pocket: the nut is captured under the base. Plain: a through hole; the nut and a washer sit under the base. The screw grows to M8 × 40. A stand under the printed base needs a clearance hole; the tripod base has room between its sockets |
-| Stand seats (no base) | `stand_counterbore` | **Counterbored**, plain hole | Plain: socket heads and washers on top of the yoke plate |
+| Pivot bolt heads | `head_pockets` | **Held**, Loose | Held: the elevation (and arc lock) bolt head sits in a hex pocket in the cheek, so one hand turns the wing nut. Loose: a through hole; the head and a washer sit on the cheek's inner face. The bolts grow to M8 × 50 and M6 × 50 |
+| Azimuth nut | `nut_pocket` | **Held**, Loose | Held: a hex pocket under the base holds the bolt head with the hand knob, or the nut without it. Loose: a through hole; the head or nut and a washer sit under the base. The bolt grows to M8 × 50 with the knob, the screw to M8 × 40 without it. A stand under the printed base needs a clearance hole; the tripod base has room between its sockets |
+| Stand screw heads (*Your stand* only) | `stand_counterbore` | **Recessed**, Flat | Flat: socket heads and washers on top of the yoke plate |
 
-The joint screws stay counterbored, and so do the printed base's stand screws: their heads sit in the faces the yoke and the dish hub bear on.
+The plate screws stay counterbored, and so do the printed base's stand screws: their heads sit in the faces the yoke and the dish hub bear on.
 
-The arc lock stays M6. The insert pilots follow the **Insert pilot** setting, which is the M4 value; M3 and M5 move by the same amount.
+The arc lock stays M6. The insert pilots follow **Heat-set insert hole** on the **Joints** step, which is the M4 value; M3 and M5 move by the same amount.
 
 The STLs in `cad/STL/` are the default sizes. For other sizes export the parts from the app, or set the parameters above in the SCAD.
 
 ## Generator integration
 
-Turn the mount on in the **Mount** tab. The app embeds blank parts for the selected options (`cad/STL/blank/`, exported with `fasteners = false`) and cuts every bolt hole, counterbore, insert pilot and nut or head pocket for the selected sizes, with the SCAD's own transforms and 32-sided holes ([`src/mount/mount-fasteners.js`](../src/mount/mount-fasteners.js)). At the default sizes the result matches `cad/STL/simple-*.stl` to float rounding. It applies the same assembly transforms in the viewer/PDF/SCAD snapshot, includes mount parts in plate packing, and checks printed-part interference at the selected pose. It reports the clearance below the lowest mount face at that pose and the geometric minimum stand height across the displayed elevation range. Add stand/cable/handling margin. The stand, hardware envelopes and complete collision sweep are not runtime-certified.
+Turn the mount on under **Stands on** on the **Mount** step. The app embeds blank parts for the selected options (`cad/STL/blank/`, exported with `fasteners = false`) and cuts every bolt hole, counterbore, insert pilot and nut or head pocket for the selected sizes, with the SCAD's own transforms and 32-sided holes ([`src/mount/mount-fasteners.js`](../src/mount/mount-fasteners.js)). At the default sizes the result matches `cad/STL/simple-*.stl` to float rounding. It applies the same assembly transforms in the viewer/PDF/SCAD snapshot, includes mount parts in plate packing, and checks printed-part interference at the selected pose. It reports the clearance below the lowest mount face at that pose and the geometric minimum stand height across the displayed elevation range. Add stand/cable/handling margin. The stand, hardware envelopes and complete collision sweep are not runtime-certified.
 
-For **blind hub inserts**, use M4 × 18 through the 12 mm cradle with a 1 mm head washer, nominal 5 mm entry (M3 × 16 and M5 × 18 for the other sizes). Never use the through-bolt length in a blind insert. For **through bolts**, use the generated schedule; M4 × 35 is the default 400 mm setup.
+For **blind hub inserts**, use M4 × 18 through the 12 mm cradle with a 1 mm head washer, nominal 5 mm entry (M3 × 16 and M5 × 18 for the other sizes). Never use the through-bolt length in a blind insert. For **through bolts**, use the generated schedule; M4 × 30 is the default 400 mm setup.
 
 The kinematic frame is the same for every option: elevation axis 94 mm above the base bottom (base 14 + yoke plate 10 + 70), hub face 75 mm ahead of the axis, clamp faces at x = 40. Without the base the yoke bottom, 14 mm up in that frame, is the lowest face, and the app measures stand clearance from it.
 
@@ -122,18 +130,20 @@ The elevation clamp holds the dish by friction alone, so how much it holds depen
 
 | Setup | Estimated hold | Usable (half) | Holds, with a 100 g feed |
 |---|---|---|---|
-| One clamp, hand-tight M8 wing nut | 5.1 N·m | 2.5 N·m | up to about 600 mm |
-| Both sides | 10.2 N·m | 5.1 N·m | up to about 800 mm |
-| One clamp with a 1 mm rubber or cork pad between the cheek and the upright | 12.2 N·m | 6.1 N·m | up to about 900 mm |
-| One clamp plus the arc lock, its M6 nyloc snug with a wrench | 16.8 N·m | 8.4 N·m | up to about 1100 mm |
-| Both sides plus the arc lock | 21.8 N·m | 10.9 N·m | up to 1200 mm, with little margin |
+| One clamp, hand-tight M8 wing nut | 5.1 N·m | 2.5 N·m | up to about 500 mm |
+| Both sides | 10.2 N·m | 5.1 N·m | up to about 700 mm |
+| One clamp with a 1 mm rubber or cork pad between the cheek and the upright | 12.2 N·m | 6.1 N·m | up to about 800 mm |
+| One clamp plus the arc lock, its M6 nyloc snug with a wrench | 16.8 N·m | 8.4 N·m | up to about 900 mm |
+| Both sides plus the arc lock | 21.8 N·m | 10.9 N·m | up to about 1000 mm, or 1100 mm with petals for a 300 mm bed |
+
+The last column was calculated in steps of 100 mm, for petals that fit a 220 mm and a 300 mm bed. None of these setups holds a 1200 mm dish.
 
 How the estimates are made:
 
 - **Preload.** A hand-tight M8 wing nut takes about 1.5 N·m, which with a nut factor of 0.2 clamps with about 940 N.
 - **Friction.** PETG or ASA on itself has a friction coefficient of about 0.25; a rubber or cork pad about 0.6. The clamp disc's mean friction radius is 21.7 mm.
 - **Arc lock.** The arc lock bolt is tightened with a wrench (about 2 N·m on M6, roughly 1,700 N) and sits 28 mm from the axis, so it adds more than the wing nut does. Snug it; do not crush the plastic under its 12 mm washer.
-- **Dish torque.** The app's own masses: the printed parts solid at 1.24 g/cm³, the rods, and the feed payload at its focus, at the elevation where the torque is largest.
+- **Dish torque.** The app's own masses: the printed parts solid at 1.24 g/cm³, the 6.35 mm rods, and the feed payload at its focus, at the elevation where the torque is largest. The chart is for a 300 mm bed.
 
 These are estimates for comparing options. Test the real thing (see [Validation](#validation)).
 
@@ -143,13 +153,13 @@ These are estimates for comparing options. Test the real thing (see [Validation]
 
 **Pads.** A thin rubber, EPDM or cork disc between the cheek and the upright more than doubles the grip and keeps some preload as the plastic creeps. It works with one clamp. With both sides there is no room for it: the cradle fits between the uprights with no designed gap.
 
-**Larger dishes.** Past about 1000 mm, friction is not a dependable way to hold elevation. Use the geared drive, and read the loads your kit prints: a 1200 mm dish outgrows it in wind.
+**Larger dishes.** Past about 1000 mm, friction is not a dependable way to hold elevation, and the geared drive is no way out: its 5.7 N·m for good is reached at about 800 mm with a 100 g feed. Support a larger dish from behind, and read the loads your kit prints.
 
 ## Tripod base
 
 ![Tripod base from below with 20 mm legs](simple-mount-tripod.png)
 
-Pick **Tripod leg sockets** as the azimuth base, enter your leg diameter (8–25.4 mm, in mm or inches) and set the splay with its slider (10–30° from vertical, default 20°). Legs are whatever round stock you have: dowel, aluminum tube or conduit.
+Pick **Three legs** under **Stands on**, enter your **Leg diameter** (8–25.4 mm, in mm or inches) and set **Leg splay** with its slider (10–30° from vertical, default 20°). Legs are whatever round stock you have: dowel, aluminum tube or conduit.
 
 | | Rule | 20 mm legs, 20° splay |
 |---|---|---|
@@ -157,7 +167,7 @@ Pick **Tripod leg sockets** as the azimuth base, enter your leg diameter (8–25
 | Engagement | max(35 mm, 2.5 × leg Ø) | 50 mm |
 | Wall | max(5 mm, 0.25 × Ø) at the base, tapering to max(3 mm, 0.15 × Ø) at the mouth | 5 → 3 mm |
 | Shape | Octagon, flats facing the cross bolt | 30.4 → 26.4 mm across flats |
-| Cross bolt | Auto: M3 below Ø14, M4 below Ø20, M5 above; or pick M3–M6. Mid-engagement, nyloc and two washers | M5 × 40 |
+| Cross bolt | Automatic: M3 below Ø14, M4 below Ø20, M5 above; or pick M3–M6. Mid-engagement, nyloc and two washers | M5 × 40 |
 | Placement | As far out as the Ø116 disc allows, clear of the azimuth nut | root at r 37 mm |
 
 Leg 1 points along azimuth zero. Each socket's flats face the tangential direction, so the cross bolt clamps two flat faces. Push the leg home, drill it through the socket hole, and bolt it.
@@ -169,15 +179,25 @@ Leg 1 points along azimuth zero. Each socket's flats face the tangential directi
 - **Stability.** It sums every printed part, the aluminum rods and mast, and the feed payload at its focus, and finds the worst center-of-mass offset from the azimuth axis over the elevation range. A tripod tips first over the edge between two feet, which sits at half the foot radius. The legs must put that edge 1.5 times farther out than the offset.
 - **Ground clearance.** The dish's lowest point over the elevation range must stay 20 mm off the ground.
 
-The default 400 mm dish needs 370 mm legs at 20° splay, on a 334 mm foot circle. With the Gregorian collector the center of mass moves forward and the answer becomes 540 mm. More splay shortens the legs.
+The default 400 mm dish needs 340 mm legs at 20° splay, on a 314 mm foot circle. With the friction clamp it needs 420 mm on a 368 mm circle. With the Gregorian collector the center of mass moves forward and the answers become 500 and 580 mm. More splay shortens the legs.
 
-**Leg clearance.** The dish turns in azimuth over fixed legs. For every elevation the app checks whether any part of the dish comes within 3 mm of a leg or socket at any azimuth, and reports the lowest elevation that is clear all the way round. It also checks the selected pose exactly. The default dish touches a leg only below −8°, and only when it faces that leg.
+**Leg clearance.** The dish turns in azimuth over fixed legs. For every elevation the app checks whether any part of the dish comes within 3 mm of a leg or socket at any azimuth, and reports the lowest elevation that is clear all the way round. It also checks the selected pose exactly. With the friction clamp the default dish comes that close from −8° down, and only when it faces a leg. The geared drive stops at 0°, where it is clear.
 
 These are static checks with no wind rating. Stake or weight the feet outdoors.
 
-## Parts
+## Parts of the clamp version
 
-STLs are in `cad/STL/`, already in print orientation, at the default bolt sizes. Use the variant that matches your options.
+The geared drive has its own upright and cheek, and adds the housing and the worm. The azimuth knob is one more part. Export these from the app; `cad/STL/` does not have them:
+
+| Part from the app | Size (mm) |
+|---|---|
+| Upright | 112 × 140 × 36 |
+| Cheek | 93 × 126 × 22 |
+| Drive housing | 23 × 46 × 75 |
+| Worm | 40 × 39 × 69 |
+| Azimuth knob | 49 × 49 × 20 |
+
+The clamp version's STLs are in `cad/STL/`, already in print orientation, at the default bolt sizes. Use the variant that matches your options.
 
 | Part | STL | Prints | Size (mm) |
 |---|---|---|---|
@@ -208,12 +228,12 @@ With the drive or the azimuth knob the list differs; the generated list and shop
 
 | Qty | Item | Use |
 |---|---|---|
-| 1 | M8 × 25 socket head, washer, nut | Azimuth (base only). The nut sits in the pocket under the base |
+| 1 | M8 × 25 socket head, washer, nut | Azimuth (base only, without the hand knob). The nut sits in the pocket under the base |
 | 1 | M8 × 40 hex bolt, fender washer (24–30 mm OD), wing nut | Elevation. The head sits in a hex pocket on the inside of the cheek |
 | 7 | M4 heat-set insert, 6 mm long or shorter, for a Ø5.6 pilot | 4 in the bottom of the upright, 3 in the cheek's end face |
 | 4 | M4 × 10 socket head (ISO 4762) | Upright → yoke plate, up from below |
 | 3 | M4 × 12 socket head (ISO 4762) | Cheek → cradle plate, from the hub face |
-| 4 | M4 × 35 socket head, 2 washers, nut | Cradle → PETAL hub. Head behind the cradle plate; washer and nut in the seats on the hub front |
+| 4 | M4 × 30 socket head, 2 washers, nut | Cradle → PETAL hub. Head behind the cradle plate; washer and nut in the seats on the hub front |
 | 4 | M5 socket head (ISO 4762), length from your stand | Base → your stand, or yoke plate → your stand without the base |
 | 1 | M6 × 45 hex bolt (ISO 4017), M6 washer 12 mm OD, M6 nyloc nut | Arc lock only. Head captive in the cheek; washer and nyloc on the upright's outside |
 
@@ -242,7 +262,7 @@ Default sizes; the generated PDF uses yours.
    - Drive the 4 × M5 socket heads down through its counterbores, heads below the top face. They are reached from above beside the upright, so do this before the cradle goes on.
 5. **Cheek on the cradle.** Drop the cheek's tenon into the pocket in the back of the cradle plate, then fit it with the 3 × M4 × 12 from the hub face, heads below the face. Do this before the dish hub covers that face.
 6. **Cradle on the dish.**
-   - Push the 4 × M4 × 35 with washers through the cradle plate from behind, then through the hub.
+   - Push the 4 × M4 × 30 with washers through the cradle plate from behind, then through the hub.
    - Put a washer and nut on each in the Ø10 seats on the hub front and tighten.
 7. **Elevation bolt.** Seat the M8 × 40 head in its pocket on the inside of the cheek. With the arc lock, also seat the M6 × 45 head in the second pocket.
 8. **Both sides.** Do steps 1, 2, 5 and 7 for each arm. The cradle fits between the uprights with no designed gap; each upright's tenon has 0.2 mm of play. Screw the left upright down, offer the cradle with both cheeks fitted, then screw the right upright down while pressing it against its cheek. Build the whole U on the bench before setting the yoke on the base: the upright screws are reached from under the yoke plate. Tighten both wing nuts evenly.
@@ -267,7 +287,7 @@ Default sizes; the generated PDF uses yours.
 ## Loads
 
 - **Elevation:**
-  - About 1.2 N·m per kg of dish at the horizon.
+  - About 1.2 N·m per kg of a 400 mm dish at the horizon, and 1.8 N·m per kg at 1200 mm.
   - Grip depends on actual preload, friction, contact and temperature; no allowable holding torque is established. The arc lock adds a second clamp point 28 mm from the axis; it is not rated either.
   - If it creeps, stop and review preload, material, bearing stress and clamp design. Do not solve slip by indefinitely increasing torque.
 - **Off-center load:** the dish sits about 40 mm off the clamp. The single joint carries that sideways moment through the full face and the bolt.
@@ -277,7 +297,7 @@ Default sizes; the generated PDF uses yours.
 ## Validation
 
 ### `scripts/check-simple-mount.py <stl dir>`
-It reads the print transforms from the SCAD, places all eight STLs with them, and checks the default, arc-lock and no-base variants:
+It reads the print transforms from the SCAD, places all 13 STLs with them, and checks the default, arc-lock, no-base and both-sides variants:
 
 - **Bed fit and printability:** closed, single-body meshes that fit the bed, and an overhang scan (below).
 - **Joints:**
@@ -298,13 +318,13 @@ It reads the print transforms from the SCAD, places all eight STLs with them, an
 - **Hub interface:** the M4 holes and the Ø34 port are open with straight access from behind. The root nuts and washers behind the hub and the hub bolt heads behind the plate are clear. The joint counterbores sit between the port, the hub bolts and the rim.
 
 ### `scripts/check-printability.py cad/STL/simple-*.stl`
-All eight parts pass. A part fails on any downward face more than 60° from vertical, unless it is a flat ceiling (within 20° of flat) no more than 10 mm across, which prints as a bridge, or a step within 0.3 mm of the bed. Faces between 45° and 60° are listed but pass: at 0.2 mm layers each layer steps out at most 0.35 mm, under one extrusion width. The counterbore ceilings are the bridges here, 4.5 to 6.5 mm across. The same holds for parts exported from the app at the smallest (M3 / M6 / M4) and largest (M5 / M10 / M6) sizes, and for the tripod base with M10 clamps and M6 leg bolts.
+All 13 files pass. A part fails on any downward face more than 61° from vertical, unless it is a flat ceiling (within 20° of flat) no more than 10 mm across, which prints as a bridge, or a step within 0.3 mm of the bed. Faces between 45° and 61° are listed but pass: at 0.2 mm layers each layer steps out at most 0.36 mm, under one extrusion width. The counterbore ceilings are the bridges here, at most 5.5 mm across. The same holds for parts exported from the app at the smallest (M3 / M6 / M4) and largest (M5 / M10 / M6) sizes, and for the tripod base with M10 clamps and M6 leg bolts.
 
 ### Bolt sizes
-- `tests/integration.test.mjs`: at the default sizes, the app's cuts on the blanks reproduce all eight complete STLs (difference under 0.5 mm³, the same number of holes), the hole diameters follow each size setting, and each plain-hole seat option removes its pocket or counterbore.
+- `tests/integration.test.mjs`: at the default sizes, the app's cuts on the blanks reproduce all 13 complete STLs (difference under 0.5 mm³, the same number of holes), the hole diameters follow each size setting, and each plain-hole seat option removes its pocket or counterbore.
 - `scripts/check-scad.mjs`: `cad/simple-mount.scad` rendered with `joint_m = 5`, `clamp_m = 10`, `stand_m = 6` and `hub_m = 3` matches the app's parts to float rounding, including the dual yoke and cradle and a left upright with `sides = "both"`.
 
 ### Regenerating
-`python3 scripts/pack-mount.py --export` re-exports every complete STL variant and every blank (`cad/STL/blank/`) from the SCAD and rebuilds `src/mount/mount-meshes.js` from the blanks, with each part's frame, the inverse of its SCAD print transform and the constants the cuts need. `python3 scripts/render-mount.py` redraws these images.
+`python3 scripts/pack-mount.py --export` re-exports every complete STL variant and every blank (`cad/STL/blank/`) from the SCAD and rebuilds `src/mount/mount-meshes.js` from the blanks, with each part's frame, the inverse of its SCAD print transform and the constants the cuts need. `python3 scripts/render-mount.py` redraws these images, and with `--holding` only the chart of weight against clamp hold.
 
 These are geometry checks. Grip and creep need a physical test: set the dish at 0°, tighten everything, leave it somewhere warm for 48–72 hours, re-tighten once after the first day, then check the angle again.

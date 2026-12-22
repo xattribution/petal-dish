@@ -6,8 +6,10 @@ simple-mount-print.png (all parts in print orientation), simple-mount-joints.png
 simple-mount-tripod.png (the tripod base from the app's generator with its default 20 mm legs, from below).
 mount-drive.png and mount-drive-parts.png (the geared mount, all from the app's generator) are drawn first; pass
 --drive after the directory to draw only those two.
+mount-holding.png (the dish's weight against the clamp's hold, with matplotlib) takes its numbers from the app as well;
+pass --holding to draw only that one.
 """
-import sys, pathlib, shutil, subprocess, tempfile
+import sys, json, pathlib, shutil, subprocess, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCAD = ROOT / 'cad/simple-mount.scad'
@@ -61,10 +63,53 @@ for(const k in g){const b=Buffer.alloc(84+50*g[k].length);b.writeUInt32LE(g[k].l
         t.write_text(show([n for n in COLORS if n not in ('dish', 'base')], {'housing': [0, -60, 0], 'worm': [0, -60, 75], 'azimuth-knob': [0, 0, 22]}))
         render('mount-drive-parts.png', '-265,-480,330,14,-42,118', src=t)
 
+def holding_chart():
+    # Weight about the elevation axis for a 100 g prime feed on a 300 mm bed, and the friction estimate the app uses.
+    js = '''Promise.all([import('./src/build.js'),import('./src/mount/loads.js')]).then(([{build},{HOLD}])=>{
+const at=(diameter)=>build({diameter,bedX:300,bedY:300,bedZ:330,feedMode:1,feedPayload:100,rodDiameter:6.35,mountMode:1,mountDrive:0,packPlates:0}).mount.loads.gravity;
+console.log(JSON.stringify({hold:HOLD.friction*HOLD.preload[8]*HOLD.radius/1000,friction:HOLD.friction,weight:[400,500,600,700,800,900,1000,1100,1200].map(d=>[d,at(d)])}))})'''
+    data = json.loads(subprocess.run(['node', '-e', js], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
+    clamp = data['hold']
+    arc = data['friction'] * 2 / (0.2 * 0.006) * 0.028  # M6 at 2 N·m with a nut factor of 0.2, 28 mm from the axis
+    lines = [('One clamp', clamp, '#eb6834'), ('Both sides', 2 * clamp, '#1baf7a'),
+             ('One clamp + arc lock', clamp + arc, '#4a3aa7'), ('Both sides + arc lock', 2 * clamp + arc, '#e87ba4')]
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    plt.rcParams.update({'font.family': ['Inter', 'DejaVu Sans'], 'font.size': 10})
+    paper, ink, soft = '#fcfcfb', '#0b0b0b', '#52514e'
+    fig = plt.figure(figsize=(8.6, 4.6), dpi=160, facecolor=paper)
+    ax = fig.add_axes((0.0625, 0.165, 0.7, 0.735), facecolor=paper)
+    x = range(len(data['weight']))
+    ax.bar(x, [w for _, w in data['weight']], width=0.56, color='#2a78d6', zorder=2)
+    for i, (_, w) in zip(x, data['weight']):
+        ax.annotate(f'{w:.1f}', (i, w), (0, 4), textcoords='offset points', ha='center', color=ink, zorder=5,
+                    bbox={'facecolor': paper, 'edgecolor': 'none', 'pad': 0.4})
+    for name, hold, color in lines:
+        ax.axhline(hold / 2, color=color, linewidth=2, zorder=3)
+        ax.annotate(f'{name}, {hold / 2:.1f}', (1, hold / 2), (5, 0), xycoords=('axes fraction', 'data'),
+                    textcoords='offset points', va='center', color=ink)
+    ax.set_xticks(list(x), [f'{d} mm' for d, _ in data['weight']])
+    ax.set_ylim(0, 14)
+    ax.set_yticks(range(0, 15, 2))
+    ax.grid(axis='y', color='#e6e5e2', linewidth=0.8)
+    ax.set_axisbelow(True)
+    ax.tick_params(length=0, colors=soft)
+    for side in ax.spines.values(): side.set_visible(False)
+    ax.set_ylabel('N·m about the elevation axis', color=soft)
+    ax.set_title('Dish weight torque (bars) against usable clamp hold (lines)', loc='left', fontsize=12, color=ink, pad=10)
+    fig.text(0.01, 0.02, 'Bars: the printed dish, its 6.35 mm aluminum rods and a 100 g feed, at the elevation where they pull hardest. '
+             '300 mm bed. Calculated.\nLines: half the estimated friction hold. Hand-tight M8 wing nut, PETG or ASA on itself; '
+             'arc lock M6 snug with a wrench.', fontsize=8, color=soft, va='bottom', linespacing=1.3)
+    fig.savefig(OUT / 'mount-holding.png')
+    print('rendered', OUT / 'mount-holding.png', [(d, round(w, 2)) for d, w in data['weight']], [round(h / 2, 2) for _, h, _ in lines], flush=True)
+
 if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
+    if '--holding' in sys.argv: sys.exit(holding_chart())
     drive_images()
     if '--drive' in sys.argv: sys.exit()
+    holding_chart()
     render('simple-mount.png', '520,-330,330,10,60,60', ['el=20', 'arc_lock=true'])
     render('simple-mount-clamps.png', '330,-220,210,30,10,75', ['el=20', 'show_dish=false', 'arc_lock=true'])
     render('simple-mount-both.png', '300,-330,250,0,20,75', ['el=20', 'show_dish=false', 'sides="both"'])
