@@ -48,7 +48,7 @@ Z_el = yoke_z + yoke_t + H;         // 94
 L = 75;                             // hub rear face ahead of the elevation axis
 cap_r = 40;                         // upright cap radius around the elevation axis (holds the arc slot)
 cr_in = 26; cr_out = 40;            // cheek x 26..40 (clear of the hub M4 heads, inside the plate)
-ch_r = 32;                          // cheek clamp disc radius: about 8 N·m of hand-tight friction hold, several times a 400 mm dish's moment
+ch_r = 32;                          // cheek clamp disc radius: about 5 N·m of hand-tight friction hold
 up_in = 40; up_out = 60;            // upright x 40..60; clamp face at x = 40
 up_half = 44;                       // upright foot half-width (Y)
 foot_out = 76; foot_h = 14;         // outer foot flange x 60..76, 14 tall at its edge, 45° up into the upright

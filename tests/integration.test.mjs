@@ -57,6 +57,8 @@ assert.deepEqual(
 );
 for (const f of fs.readdirSync('cad/STL/blank')) assert(mountMeshes[f.slice(7, -4)], 'Obsolete blank STL ' + f);
 // At the default sizes the app's cuts reproduce the complete OpenSCAD parts (float32 STL rounding only).
+// The SCAD source is the friction-clamp mount.
+const clamp = { ...defaults, mountDrive: 0 };
 {
   const read = (f) => {
     const b = fs.readFileSync(f),
@@ -82,7 +84,7 @@ for (const f of fs.readdirSync('cad/STL/blank')) assert(mountMeshes[f.slice(7, -
   };
   solidScope(() => {
     for (const name of COMPLETE) {
-      const body = name.endsWith('-left') ? solid(mountMesh(name, defaults)) : mountSolid(name, defaults).body,
+      const body = name.endsWith('-left') ? solid(mountMesh(name, clamp)) : mountSolid(name, clamp).body,
         ref = solid(read(`cad/STL/simple-${name}.stl`)),
         diff = body.subtract(ref).raw.volume() + ref.subtract(body).raw.volume();
       assert(diff < 0.5, `${name}: app cuts differ from the complete STL by ${diff.toFixed(3)} mm³`);
@@ -95,7 +97,7 @@ for (const f of fs.readdirSync('cad/STL/blank')) assert(mountMeshes[f.slice(7, -
 {
   const probe = (variant, cfg, a, b, r) =>
     solidScope(() => {
-      const { body, src } = mountSolid(variant, { ...defaults, ...cfg }),
+      const { body, src } = mountSolid(variant, { ...clamp, ...cfg }),
         M = src.toModel,
         R = [0, 1, 2].map((i) => M[i].slice(0, 3)),
         inv = (q) => {
@@ -117,6 +119,9 @@ for (const f of fs.readdirSync('cad/STL/blank')) assert(mountMeshes[f.slice(7, -
       probe('upright', { clampBolt: m }, [39, 0, 94], [61, 0, 94], clear / 2 + 0.3) > 1,
       'M' + m + ' elevation hole is not oversize',
     );
+    // with the gear drive the pivot is a sliding fit, which keeps the gears' distance
+    const pivot = (r) => probe('upright', { clampBolt: m, mountDrive: 1 }, [39, 0, 94], [61, 0, 94], r);
+    assert(pivot(m / 2 + 0.05) < 0.01 && pivot(m / 2 + 0.2) > 1, 'M' + m + ' pivot is a sliding fit');
   }
   for (const [m, clear] of [
     [3, 3.4],
@@ -239,6 +244,7 @@ for (const cfg of [
     'mount-upright',
     'mount-cradle',
     'mount-cheek',
+    ...(base ? ['mount-azimuth-knob'] : []),
   ]);
   assert.equal(m.mount.base, !!base);
   assert.equal(m.mount.arcLock, !!arc);

@@ -2,13 +2,15 @@
 // where they should, the knob has the play it was given, and the parts are closed, single bodies that fit small printers.
 import assert from 'node:assert/strict';
 import { build } from '../src/build.js';
-import { mountParts, mountHardware, mountGuide, mountBolts } from '../src/mount/mount.js';
+import { mountParts, mountHardware, mountGuide, mountBolts, elevationRange } from '../src/mount/mount.js';
+import { knobStack } from '../src/mount/azimuth-knob.js';
+import { toothStress } from '../src/mount/loads.js';
 import { mountMesh } from '../src/mount/mount-fasteners.js';
 import { DRIVE as D, degreesPerTurn, leadAngle, wormAngle, wormPlace } from '../src/mount/drive.js';
 import { configOf, encodeConfig, readConfig, resolveConfig } from '../src/core/config.js';
 import { cylinder, solid } from '../src/core/solid.js';
 import { apply, rx, rad } from '../src/core/scene.js';
-import { defaults } from '../src/core/params.js';
+import { defaults, FASTENER } from '../src/core/params.js';
 
 const near = (a, b, tolerance, what) => assert(Math.abs(a - b) <= tolerance, `${what}: ${a} against ${b}`);
 
@@ -128,4 +130,40 @@ for (const elevation of [-5, 95])
 const old = configOf({ ...defaults, mountMode: 1, mountDrive: 0, elevation: -5 });
 assert(!('mountDrive' in old.p), 'the friction clamp is the baseline, as before the drive');
 assert.equal(resolveConfig(readConfig(encodeConfig(old))).params.mountDrive, 0);
+// the azimuth hand knob: its bolt fits every clamp size and it clears whatever swings above it
+for (const cfg of [
+  {},
+  { mountDrive: 0, mountArcLock: 1 },
+  { mountSides: 2, clampBolt: 10 },
+  { mountSides: 1, clampBolt: 6, nutSeat: 1 },
+]) {
+  const p = { ...defaults, mountMode: 1, ...cfg },
+    k = knobStack(p),
+    knob = solid(mountMesh('azimuth-knob', p)).transform(([x, y, z]) => [x, y, z + k.bottom]),
+    [lo, hi] = elevationRange(p);
+  assert(k.seat - k.bottom >= 12 && k.tip - k.seat >= FASTENER[p.clampBolt].nutH + 1, 'knob: nut fully on the bolt');
+  for (const [name, variant] of mountParts(p)) {
+    const part = mountMesh(variant, p);
+    if (part.frame !== 'cradle') continue;
+    const s = solid(part).transform((q) => apply(part.toModel, q));
+    for (let el = lo; el <= hi; el += 7.5) {
+      const over = s.transform((q) => rx(q, rad(el)).map((v, i) => v + (i === 2 ? 94 : 0))).intersect(knob);
+      assert(over.raw.volume() < 0.01, `azimuth knob under ${name} at ${el}°`);
+    }
+  }
+}
+assert(
+  !mountParts({ ...defaults, mountMode: 1, mountBase: 0 }).some(([n]) => n === 'azimuth-knob'),
+  'no base, no knob',
+);
+// loads: 500 mm with a 300 g feed against the mechanical review's independent figures (2.6 N·m, 3.1 N·m of wind at 15 m/s)
+const heavy = build({ diameter: 500, bedX: 300, bedY: 300, bedZ: 330, mountMode: 1, feedMode: 1, feedPayload: 300 })
+  .mount.loads;
+near(heavy.gravity, 2.63, 0.4, 'weight about the axis');
+near(heavy.wind[1].torque, 3.1, 0.1, 'wind at 15 m/s');
+assert(
+  heavy.holdsWeight && heavy.hold > heavy.gravity + heavy.wind[1].torque,
+  'the gear holds a 500 mm dish at 15 m/s',
+);
+assert(toothStress(heavy.gravity) < 6, 'the teeth carry its weight for good');
 console.log('PASS drive in a design: hardware, guide, bolt lengths, clearance straight up, limits and old codes');

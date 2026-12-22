@@ -95,7 +95,7 @@ try {
     );
     assert.equal(run.status, 0, run.stderr);
     solidScope(() => {
-      const { body } = mountSolid(part, { ...defaults, ...sizes }),
+      const { body } = mountSolid(part, { ...defaults, mountDrive: 0, ...sizes }),
         ref = solid(readSTL(output)),
         diff = body.subtract(ref).raw.volume() + ref.subtract(body).raw.volume();
       assert(diff < 0.5, `${part}: SCAD and app cuts differ by ${diff} mm³`);
@@ -132,7 +132,7 @@ try {
     );
     assert.equal(run.status, 0, run.stderr);
     solidScope(() => {
-      const { body } = mountSolid(variant, { ...defaults, ...cfg }),
+      const { body } = mountSolid(variant, { ...defaults, mountDrive: 0, ...cfg }),
         ref = solid(readSTL(output)),
         diff = body.subtract(ref).raw.volume() + ref.subtract(body).raw.volume();
       assert(diff < 0.5, `${variant}: SCAD and app plain holes differ by ${diff} mm³`);
@@ -166,7 +166,7 @@ try {
     );
     assert.equal(run.status, 0, run.stderr);
     solidScope(() => {
-      const cfg = { ...defaults, ...sizes },
+      const cfg = { ...defaults, mountDrive: 0, ...sizes },
         body = variant.endsWith('-left') ? solid(mountMesh(variant, cfg)) : mountSolid(variant, cfg).body,
         ref = solid(readSTL(output)),
         diff = body.subtract(ref).raw.volume() + ref.subtract(body).raw.volume();

@@ -7,6 +7,7 @@ import { mountMeshes, mountFrame as F } from './mount-meshes.js';
 import { hullPoints, solid } from '../core/solid.js';
 import { apply } from '../core/scene.js';
 import { sector, worm, housing, ear, DRIVE } from './drive.js';
+import { azimuthKnob, knobStack } from './azimuth-knob.js';
 import { FASTENER, insertPilot } from '../core/params.js';
 const { PI, cos, sin, sqrt } = Math,
   deg = PI / 180;
@@ -108,6 +109,7 @@ const cbHole = (d, cb, cbh, depth, bridge) => {
       : []),
   ];
 };
+const PIVOT_PLAY = 0.25; // mm on the diameter
 const place = (M, ...shapes) => shapes.map((pts) => pts.map((q) => apply(M, q)));
 const sides = (pts, dual) => (dual ? [...pts, ...pts.map(([a, b]) => [-a, b])] : pts);
 // Cuts for one part in its model frame (world or cradle frame), as lists of points whose hulls are subtracted.
@@ -122,6 +124,8 @@ export function mountCuts(part, s, p, { stand = false, baseScrews = true, arc = 
     [crIn, crOut] = F.cheek,
     ins = F.insert.inset,
     deep = C.pilotDepth,
+    // The gears' distance depends on the pivot: with the drive its bolt gets a sliding fit instead of a clearance hole.
+    pivot = p?.mountDrive ? s.clamp + PIVOT_PLAY : c.clear,
     out = [];
   // Seats: p.nutSeat, p.headSeat and p.standSeat set to 1 leave plain holes instead of the nut pocket, the cheek's head
   // pockets and the counterbored stand holes (cad/simple-mount.scad: nut_pocket, head_pockets, stand_counterbore = false).
@@ -150,7 +154,7 @@ export function mountCuts(part, s, p, { stand = false, baseScrews = true, arc = 
         );
   }
   if (part === 'upright') {
-    out.push(...place(chain(T(upIn - 1, 0, F.axisZ), Ry(90)), cyl(c.clear, 0, upOut - upIn + 2)));
+    out.push(...place(chain(T(upIn - 1, 0, F.axisZ), Ry(90)), cyl(pivot, 0, upOut - upIn + 2)));
     for (const [x, y] of F.uprightScrews.at)
       out.push(...place(T(x, y, C.top - ins - 0.01), tdrop(j.pilot, 0, 0, deep + ins + 0.01)));
   }
@@ -173,7 +177,7 @@ export function mountCuts(part, s, p, { stand = false, baseScrews = true, arc = 
       A = F.arc,
       arcAt = chain(T(crIn - 1, A.radius * cos(A.phi * deg), A.radius * sin(A.phi * deg)), Ry(90));
     out.push(
-      ...place(at, ...(p?.headSeat ? [] : [hexPrism(c.af, 90 + 30, 0, c.head + 1)]), cyl(c.clear, 0, crOut - crIn + 2)),
+      ...place(at, ...(p?.headSeat ? [] : [hexPrism(c.af, 90 + 30, 0, c.head + 1)]), cyl(pivot, 0, crOut - crIn + 2)),
     );
     if (arc && !p?.headSeat) out.push(...place(arcAt, hexPrism(A.headAF, 90 + 30, 0, A.head + 1)));
     for (const z of F.cheekScrews.z)
@@ -220,16 +224,21 @@ export function mountSolid(variant, p, { add = null, cut = [] } = {}) {
   for (const c of cut) body = body.subtract(print(c));
   return { body, src };
 }
-// The two parts of the elevation drive that have no blank: built whole in drive.js. The housing stands on its bottom; the
-// worm prints knob down.
-function driveMesh(variant, p, mirror) {
-  const [s, frame, toModel] =
-    variant === 'housing'
-      ? [housing(insertPilot(p, p.jointBolt)), 'world', T(0, DRIVE.block.y[0], F.axisZ + DRIVE.block.z[0])]
-      : [worm(mirror ? 1 : -1, mirror), 'worm', chain(T(0, 0, DRIVE.knob.z[1]), Rx(180))];
-  const toPrint = invert(toModel),
-    lift = variant === 'housing' ? F.axisZ : 0,
-    mesh = s.transform(([x, y, z]) => apply(toPrint, [x, y, z + lift])).mesh();
+// Parts with no blank, built whole: [solid, frame, print -> model frame]. The housing and the azimuth knob print as they
+// stand, the worm knob down.
+const WHOLE = {
+  housing: (p) => [
+    housing(insertPilot(p, p.jointBolt)).transform(([x, y, z]) => [x, y, z + F.axisZ]),
+    'world',
+    T(0, DRIVE.block.y[0], F.axisZ + DRIVE.block.z[0]),
+  ],
+  worm: (p, mirror) => [worm(mirror ? 1 : -1, mirror), 'worm', chain(T(0, 0, DRIVE.knob.z[1]), Rx(180))],
+  'azimuth-knob': (p) => [azimuthKnob(p), 'world', T(0, 0, knobStack(p).bottom)],
+};
+function wholeMesh(variant, p, mirror) {
+  const [s, frame, toModel] = WHOLE[variant](p, mirror),
+    toPrint = invert(toModel),
+    mesh = s.transform((q) => apply(toPrint, q)).mesh();
   return { v: mesh.v, f: mesh.f, frame, toModel };
 }
 // What the drive adds to the cheek (the gear sector) and to the upright (the ear that carries the housing).
@@ -254,7 +263,7 @@ export function mountMesh(variant, p, options, mirror = false) {
       mirrored: true,
     };
   }
-  if (variant === 'housing' || variant === 'worm') return driveMesh(variant, p, mirror);
+  if (WHOLE[variant]) return wholeMesh(variant, p, mirror);
   if (variant.endsWith('-geared')) options = driveOptions(variant, p, mirror);
   const { body, src } = mountSolid(variant, p, options),
     mesh = body.mesh();

@@ -18,6 +18,7 @@ export const localPoint = (i, q) => rz(apply(i.matrix, q), i.a || 0);
 const MOUNT_EXPLODE = {
   base: { z: -60 },
   yoke: { z: -30 },
+  'azimuth-knob': { z: 12 },
   upright: { x: 40 },
   housing: { x: 40, y: -45 },
   worm: { x: 40, y: -45, z: 65 },
@@ -43,7 +44,7 @@ export function explodeOffset(m, i) {
       { x = 0, y = 0, z = 0, forward = 0 } = MOUNT_EXPLODE[name] || {},
       side = p.id.endsWith('-left') || m.p.mountSides === 1 ? -1 : 1,
       // with one arm its base and yoke stay under the upright
-      carried = m.p.mountSides !== 2 && (name === 'base' || name === 'yoke') ? MOUNT_EXPLODE.upright.x : 0,
+      carried = m.p.mountSides !== 2 && ['base', 'yoke', 'azimuth-knob'].includes(name) ? MOUNT_EXPLODE.upright.x : 0,
       f = rx([0, forward, 0], rad(m.p.elevation));
     return rz([side * (x + carried), y + f[1], z + f[2]], rad(-m.p.azimuth));
   }

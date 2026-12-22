@@ -18,7 +18,7 @@ const M = 1.65,
 export const DRIVE = {
   module: M,
   teeth: TEETH,
-  flank: 30, // pressure angle in the worm's axial plane; its underside prints at 60° from vertical like any screw thread
+  flank: 32, // pressure angle in the worm's axial plane: the thread's underside prints at 58° from vertical, without support
   wormD: WORM_D,
   pitchR: (M * TEETH) / 2,
   tipR: (M * TEETH) / 2 + M,
@@ -29,7 +29,7 @@ export const DRIVE = {
   x: 33, // middle of the cheek slab
   range: [0, 90],
   stop: 1.5, // the hard stops act this many degrees beyond the range
-  thread: [-11, 11], // worm thread, z
+  thread: [-11, 14.5], // worm thread, z; both ends taper to the core, the upper one so that it prints
   foot: { d: 12, z: [-15.5, -11], bore: 12.4 }, // lower bearing; its end face takes the dish's push downward
   journal: { d: 22.2, z: [22.5, 31], bore: 22.6 }, // upper bearing: wider than the thread, so the worm drops in from above
   knob: { d: 40, z: [39, 53], marks: 10 }, // high enough to pass over the sector's rim
@@ -38,7 +38,7 @@ export const DRIVE = {
   gap: 0.8, // around the sector's rim and sides
   scale: { ticks: [50, 57], digits: 43.5 }, // radii on the sector's inner face
   screws: { y: -89.5, z: [-14, 20], slot: 1.2, depth: 11 }, // housing to ear, into inserts; slots let the mesh be set
-  ear: { x: [40, 54], groove: 11.8 },
+  ear: { x: [40, 54], groove: 11.6 },
   bolt: 6,
   nut: 6.5, // lock nut pocket depth in the knob
 };
@@ -73,8 +73,8 @@ function thread(z0, z1, hand, steps = 48) {
     );
   }
   return loft(rings)
-    .union(cylinder([0, 0, z0 - D.lead], [0, 0, z1 + D.lead], root, steps))
-    .intersect(cylinder([0, 0, z0], [0, 0, z1], crest + 1, 48));
+    .union(cylinder([0, 0, z0 - D.lead], [0, 0, z1 + D.lead], root - 0.3, 24))
+    .intersect(cylinder([0, 0, z0 - 1], [0, 0, z1 + 1], crest + 1, 48));
 }
 // Worm axis frame -> model frame (relative to the elevation axis). The thread faces the sector at +y.
 const onAxis = ([x, y, z]) => [DRIVE.x - y, x - DRIVE.center, z];
@@ -249,11 +249,13 @@ export function worm(hand, mirror = false) {
     c = crest - root;
   const threads = thread(z0, z1, hand).intersect(
     revolve([
-      [0, z0],
-      [root, z0],
-      [crest, z0 + c * 0.6],
-      [crest, z1],
-      [0, z1],
+      // both tapers start inside the core, so no face lies on its surface and no thread root shows past its end
+      [0, z0 + 0.3],
+      [root - 0.3, z0 + 0.3],
+      [crest, z0 + 0.3 + c * 0.6],
+      [crest, z1 - c],
+      [root - 0.3, z1 + 0.3],
+      [0, z1 + 0.3],
     ]),
   );
   const [kz, top] = K.z,
@@ -271,7 +273,7 @@ export function worm(hand, mirror = false) {
         [root, J.z[0]],
         [J.d / 2, J.z[0]],
         [J.d / 2, J.z[1]],
-        [root + 1, J.z[1] + 0.01],
+        [root + 1, J.z[1] + J.d / 2 - root - 1],
         [root + 1, kz],
         [r - 1.2, kz],
         [r, kz + 1.2],
@@ -306,6 +308,32 @@ export function worm(hand, mirror = false) {
   // M6 bore, and a pocket for the lock nut in the knob's top
   cuts.push(cylinder([0, 0, F.z[0] - 1], [0, 0, top + 1], 3.3, 24));
   cuts.push(hullPoints(hex(10.3).flatMap(([x, y]) => [top - D.nut, top + 1].map((z) => [x, y, z]))));
+  // its ceiling (it prints upside down) steps in over a slot and a square, one layer pair each, so it is only bridges
+  const [r6] = hex(10.3)[0],
+    in6 = r6 - 3.3 / Math.sqrt(3);
+  for (const [outline, k] of [
+    [
+      [
+        [in6, -3.3],
+        [r6, 0],
+        [in6, 3.3],
+        [-in6, 3.3],
+        [-r6, 0],
+        [-in6, -3.3],
+      ],
+      1,
+    ],
+    [
+      [
+        [3.3, -3.3],
+        [3.3, 3.3],
+        [-3.3, 3.3],
+        [-3.3, -3.3],
+      ],
+      2,
+    ],
+  ])
+    cuts.push(prism(outline, top - D.nut - 0.4 * k, top - D.nut + 0.01));
   return body.subtract(unionAll(cuts));
 }
 const hex = (af) => Array.from({ length: 6 }, (_, i) => polar(af / Math.sqrt(3), 60 * i));
@@ -402,7 +430,17 @@ export function ear(screwClear) {
   return {
     add: hullPoints([...pts(foot, x0), ...pts(0, x0 + foot), ...pts(0, x1 - 1.5), ...pts(1.5, x1)]),
     cut: [
-      cylinder([D.x, -D.center, B.z[0] - 30], [D.x, -D.center, B.z[1] + 30], D.ear.groove, 72),
+      // the worm's groove: clear of a circle around the worm, with 45° sides and a ceiling narrow enough to bridge
+      prism(
+        [
+          [D.x, -D.ear.groove * Math.SQRT2],
+          [D.x + D.ear.groove, -D.ear.groove * (Math.SQRT2 - 1)],
+          [D.x + D.ear.groove, D.ear.groove * (Math.SQRT2 - 1)],
+          [D.x, D.ear.groove * Math.SQRT2],
+        ].map(([x, y]) => [x, y - D.center]),
+        B.z[0] - 30,
+        B.z[1] + 30,
+      ),
       ...D.screws.z.map((z) =>
         hullPoints(
           [x0 - 1, x1 + 1].flatMap((x) =>
