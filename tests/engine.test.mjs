@@ -69,7 +69,7 @@ const build = (key) => ({ key, params: { diameter: key }, plates: null });
   assert(e instanceof SettingError);
   assert.deepEqual([e.message, e.field, e.suggestion], ['Too wide.', 'diameter', { diameter: 400 }]);
 }
-// restart() cancels: the running call rejects as cancelled, the old worker is gone and cannot answer any more. The next
+// restart() cancels: the running call rejects as canceled, the old worker is gone and cannot answer any more. The next
 // request about the design on screen builds it again first, without sending the model back.
 {
   const { engine, worker } = start();
@@ -83,7 +83,7 @@ const build = (key) => ({ key, params: { diameter: key }, plates: null });
   await later();
   engine.restart();
   const e = await fit;
-  assert.equal(e.cancelled, true);
+  assert.equal(e.canceled, true);
   assert.equal(old.alive, false);
   assert.notEqual(worker(), old);
   old.answer(); // late reply: no effect
@@ -99,11 +99,11 @@ const build = (key) => ({ key, params: { diameter: key }, plates: null });
   assert.equal(worker().got.at(-1).op, 'kit');
   worker().answer();
   assert.equal(await kit, 'kit');
-  // cancelled while the kernel still loads
+  // canceled while the kernel still loads
   engine.restart();
   const early = failure(engine.call('build', build(2)));
   engine.restart();
-  assert.equal((await early).cancelled, true);
+  assert.equal((await early).canceled, true);
 }
 // A crash: one new worker takes the same request again, unseen by the caller. A second crash is final and is reported;
 // restart() makes the engine usable again.

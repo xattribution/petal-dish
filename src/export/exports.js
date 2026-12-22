@@ -83,9 +83,9 @@ This version has no perforation mode. Conductive mesh must be chosen for the int
 
 ## Feed and alignment
 
-This configuration has focal length ${m.focal.toFixed(2)} mm from the parabola vertex, dish depth ${m.depth.toFixed(2)} mm, and rim half-angle ${((2 * Math.atan(1 / (4 * m.p.fd)) * 180) / Math.PI).toFixed(2)} degrees as seen from the focus. The vertex is the extrapolated center of the parabola, not the rear hub surface or rim plane. Place the feed phase center at the focus and match its illumination to that rim angle. Provide rigid, adjustable axial/lateral positioning and polarization adjustment. Route and strain-relieve the cable so it cannot move the feed. ${m.feed ? 'Support parts and rod cuts are included; see FEED-SUPPORT.md. The RF feed and its specific adapter remain separate.' : 'Enable the optional rod support to generate mounting parts and rod cuts. The RF feed is not supplied.'}
+This configuration has focal length ${m.focal.toFixed(2)} mm from the parabola vertex, dish depth ${m.depth.toFixed(2)} mm, and rim half-angle ${((2 * Math.atan(1 / (4 * m.p.fd)) * 180) / Math.PI).toFixed(2)} degrees as seen from the focus. The vertex is the extrapolated center of the parabola, not the rear hub surface or rim plane. Place the feed phase center at the focus and match its illumination to that rim angle. Provide rigid, adjustable axial/lateral positioning and polarization adjustment. Route and strain-relieve the cable so it cannot move the feed. ${m.feed ? 'Support parts and rod cuts are included; see FEED-SUPPORT.md. The RF feed and its specific adapter remain separate.' : 'Choose a layout on the Feed step to get the rods, the feed holder and the rod cuts. The RF feed is not supplied.'}
 
-Choose an operating band before setting surface tolerances. As an engineering starting budget, allocate no more than wavelength/50 RMS to structural/assembly error, then account separately for finish, feed and pointing. This is a proposed test criterion, not a verified capability. Use the shortest wavelength in a band. Measure at several azimuths and elevations; systematic seam steps and defocus need attention beyond a single RMS number.
+Choose an operating band before setting surface tolerances. As an engineering starting budget, allocate no more than wavelength/50 RMS to structural/assembly error, then account separately for finish, feed and pointing. This is a proposed test criterion, not a verified capability. The app shows wavelength/40 for all causes together. Use the shortest wavelength in a band. Measure at several azimuths and elevations; systematic seam steps and defocus need attention beyond a single RMS number.
 
 Check feed return loss if equipment is available, but also compare received level and beam pattern against a known reference with fixed polarization, cable, receiver gain and geometry. Good impedance matching alone does not prove reflector gain. Use a suitable far-field range or a properly characterized near-field method, rather than a nearby transmitter of unknown geometry. RF background: https://www.cv.nrao.edu/~sransom/web/Ch3.html
 
@@ -179,6 +179,7 @@ export function manifest(m) {
           spares: w.spares,
           end_for_end: w.flipped,
           thumb_screw_stations: w.thumb,
+          open_stations: w.open ?? 0,
         }))(wedgeStats(m))
       : null,
     seam_levers: m.parts.some((p) => p.id.startsWith('seam-lever-lever'))
@@ -313,7 +314,7 @@ const fitTestReadme = (m, f, drive) => {
     size = and(seamSizes(f).map((s) => 'M' + s));
   return (
     (m.connectionCounts
-      ? 'Print ONE copy of each matching A/B seam-strip pair to test every selected method and size. Filenames use method numbers: 0 bolts, 1 clips, 2 both, 3 levers, 4 wedge keys; M3/M4 identifies the bore size. See CONNECTIONS.csv and ASSEMBLY.md.\n'
+      ? 'Print ONE copy of each matching A/B seam-strip pair to test every selected method and size. Filenames use method numbers: 0 bolts, 1 clips, 2 bolts + clips, 3 levers, 4 wedge keys; M3/M4 identifies the bore size. See CONNECTIONS.csv and ASSEMBLY.md.\n'
       : 'Print TWO copies of the seam strip. These retain the real side-print orientation. Bring their neighboring edges together at the dish angle, align the flat faces and fit ' +
         [
           `one ${size} screw`,

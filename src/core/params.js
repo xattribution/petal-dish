@@ -382,7 +382,7 @@ export const PARAMS = {
   clipMaterial: {
     def: 0,
     values: [0, 1, 2],
-    affects: ['text'],
+    affects: ['plates', 'text'],
     when: (p) => anySeam(p, [1, 2]),
     label: 'Clip material',
     tab: 'joints',
@@ -701,7 +701,7 @@ export const PARAMS = {
     label: 'Plastic permittivity',
     tab: 'feed',
   },
-  filament: { def: 0, values: [0, 1, 2, 3], affects: ['text'], label: 'Filament', tab: 'printing' },
+  filament: { def: 0, values: [0, 1, 2, 3], affects: ['plates', 'text'], label: 'Filament', tab: 'printing' },
 };
 const allowed = (s) => s.values ?? [s.min, s.max];
 export const defaults = Object.fromEntries(Object.entries(PARAMS).map(([k, s]) => [k, s.def]));

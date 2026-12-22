@@ -2,6 +2,7 @@
 // one in the assembled dish, seam faces that touch over their whole area without overlapping, and a chamfered front edge.
 import assert from 'node:assert/strict';
 import { build, boltY, defaults, rearDrop, seamBolt, stationFrame, zAt } from '../src/dish/geometry.js';
+import { connectionCoupon } from '../src/dish/coupons.js';
 import { solid, solidScope, cylinder } from '../src/core/solid.js';
 import { RIM, rimReach } from '../src/dish/stiffeners.js';
 const rotate = (a) => (q) => [Math.cos(a) * q[0] - Math.sin(a) * q[1], Math.sin(a) * q[0] + Math.cos(a) * q[1], q[2]];
@@ -129,6 +130,11 @@ for (const c of [
     label,
     `${n} × ${rows}: ${stations} stations, last bolt ${toRim.toFixed(1)} mm from the rim`,
   );
+}
+// A seam with a single bolt still gets a strip to test it with.
+{
+  const [strip] = connectionCoupon(build({ ...defaults, diameter: 500, sectors: 6, rows: 3, packPlates: 0 }));
+  assert(strip.mesh.f.length > 100, `fit strip of a one-bolt seam: ${strip.mesh.f.length} triangles`);
 }
 // The shell is `thickness` thick square to its surface, at the rim as at the hub.
 for (const fd of [0.25, 0.42, 0.8]) {

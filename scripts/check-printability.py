@@ -5,7 +5,7 @@ Reported but not counted, because they print without support:
   bridge  - a ceiling within 20° of flat whose shorter side spans at most 10 mm (the stepped ceiling over a counterbore,
             a pocket roof)
   ledge   - a downward face within 0.3 mm of the bed (a first-layer step: it can only droop onto the bed)
-  minor   - steeper than 45° but within 60° of vertical: at a 0.2 mm layer each layer steps out at most 0.35 mm, under
+  minor   - steeper than 45° but within 61° of vertical: at a 0.2 mm layer each layer steps out at most 0.35 mm, under
             one extrusion width, which slicers print without support by default (small ridges and grooves on seams)
 Usage: python3 scripts/check-printability.py part1.stl [part2.stl ...]
 """

@@ -59,5 +59,9 @@ export function dishWarnings(m) {
         `Without the rim support, ${low[1].name.toLowerCase()} can tip over on the bed: its center of mass is ${low[0] < 0 ? `${(-low[0]).toFixed(1)} mm outside` : `only ${low[0].toFixed(1)} mm inside`} the edge of its foot. Turn the rim support on, or print with a brim.`,
       );
   }
+  if (m.wedgeCounts?.open)
+    out.push(
+      `${m.wedgeCounts.open} seam stations have no room for a wedge key or a thumb screw, because four petals meet beside them. Offset the rings by half a petal, or use bolts.`,
+    );
   return out;
 }

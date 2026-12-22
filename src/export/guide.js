@@ -213,7 +213,11 @@ export function guideSections(m) {
         petalWalls(m) +
         ' walls of 0.45 mm on the petals, so that the shell and the flanges print as walls without infill between them; ' +
         (m.p.packPlates ? 'the 3MF plates already set these walls' : 'set these walls in your slicer') +
-        '. Preview thin walls and use locally solid root bosses. Exported petals stand on their flat radial flange; the curved underside is sideways. A full-depth upper-flange gusset, ramped inner end and bed-connected root boss reduce broad unsupported projections. The underside is a smooth curved shell by default; optional small tangent-plane facets add material without changing the RF face. ' +
+        '. Preview thin walls and use locally solid root bosses. Exported petals stand on their flat radial flange; the curved underside is sideways. ' +
+        (!m.p.seamJoint && m.layout.n <= 8
+          ? 'A ramped inner end and a root boss that reaches the bed'
+          : 'A full-depth gusset on the upper flange, a ramped inner end and a root boss that reaches the bed') +
+        ' keep broad surfaces from printing in mid-air. The underside is a smooth curved shell by default; optional small tangent-plane facets add material without changing the RF face. ' +
         (m.p.rimBand
           ? `Each outer petal has a band behind its rim, square to the dish: a ${m.p.rimDepth} mm wall${['', ' alone', ' whose foot bends 90° toward the hub', ' whose foot bends 45° toward the hub'][m.p.rimBand]}${m.p.rimLip ? `, standing ${m.p.rimLip} mm above the reflecting face` : ''}. In the side print every layer ends in it instead of a free edge, so the tall rim edge does not flex when the nozzle turns there, and its end adds bed contact. Assembled, the bands form one frame around the dish. `
           : '') +

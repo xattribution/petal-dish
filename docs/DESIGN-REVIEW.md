@@ -85,7 +85,7 @@ This pass took up the open recommendations below. Every number here comes from g
 | Change | Before | Now | Code |
 |---|---|---|---|
 | Shell edge at radial seams | Set back 0.2 mm, so layer 2 stuck out over layer 1 along the whole seam | Flush with the flange face, with a 0.4 mm chamfer at 45° on the front edge | `clipped()` and `chamferSeams()` in `src/dish/petal.js` |
-| Bolts on a radial seam | 2 per seam up to 240 mm of length; the last one 35 mm from the rim at 400 mm and 47 mm at 500 mm | At most 60 mm apart; the first one 20 mm in, the last one 17 to 19 mm from the rim with a rim band and 13 mm without | `boltStations()` in `src/dish/flange.js` |
+| Bolts on a radial seam | 2 per seam up to 240 mm of length; the last one 35 mm from the rim at 400 mm and 47 mm at 500 mm | At most 60 mm apart; the first one 20 mm in, the last one 17 to 19 mm from the rim with a rim band and 13 mm without. One in the middle where an inner seam is too short for two | `boltStations()` in `src/dish/flange.js` |
 | Flanges with bolts, up to 8 petals | Bed side 14 mm deep with a 4 mm fillet, upper side with a full 45° gusset | Both 17 mm deep with a 4 mm fillet | `flange()` in `src/dish/flange.js` |
 | Shell thickness | Measured along the dish axis, so the rim was thinner than the hub | Measured square to the surface; 2.5 mm by default | `rearDrop()` in `src/dish/datums.js` |
 | Breakaway wall at the rim | 2.5 mm thick, with 2 ribs | 1.7 mm thick, with 1 rib; it can go down to 1.6 mm | `src/dish/rim-support.js`, defaults in `src/core/params.js` |

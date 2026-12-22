@@ -20,7 +20,8 @@ export function createPlates({ form, apply, pack, select }) {
   const status = el('p', { class: 'status', id: 'plate-status', role: 'status' });
   const nameOf = (r) => {
     const part = model.parts.find((q) => q.id === r.part);
-    return `${part?.name ?? r.part}${part?.qty > 1 ? `, copy ${r.copy.split(':')[1]}` : ''}`;
+    // ledger: how the model's part names are put together; the page shows a comma
+    return `${(part?.name ?? r.part).replaceAll(' · ', ', ')}${part?.qty > 1 ? `, copy ${r.copy.split(':')[1]}` : ''}`;
   };
   function drawList() {
     const rows = plateRowsFor(model);
@@ -57,7 +58,12 @@ export function createPlates({ form, apply, pack, select }) {
             return el(
               'tr',
               {},
-              el('th', { scope: 'row' }, String(i + 1), el('small', {}, r.parts + (r.flex ? ', TPU' : ''))),
+              el(
+                'th',
+                { scope: 'row' },
+                String(i + 1),
+                el('small', {}, r.parts + (r.filament ? ', ' + r.filament : '')),
+              ),
               el('td', {}, r.grams ? weightText(r.grams) : ''),
               el('td', {}, r.hours ? hoursText(r.hours) : '', bar),
               el('td', {}, r.height ? `${Math.round(r.height)}\u00a0mm` : ''),

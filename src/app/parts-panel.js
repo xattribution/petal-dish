@@ -2,6 +2,7 @@
 import { $, el, fill, facts, plural } from './dom.js';
 import { weightText } from './design-facts.js';
 import { colorName } from './part-colors.js';
+import { filamentOf } from '../export/filament.js';
 const GROUPS = [
   ['Dish', (p) => p.kind !== 'mount' && p.kind !== 'feed'],
   ['Feed', (p) => p.kind === 'feed'],
@@ -60,7 +61,7 @@ export function createPartsPanel({ drawer, chosen, stl }) {
         ['Weight', e ? weightText(e.grams) : '', { note: p.qty > 1 ? 'each' : '' }],
         ['Wall', range(p.wallRange)],
         ['Grip', range(p.gripRange)],
-        ['Material', p.flex ? 'TPU' : ''],
+        ['Filament', filamentOf(p, model.p).name],
         ['Left out', p.printIncluded === false ? 'not on the plates' : ''],
       ]),
       el('button', { type: 'button', id: 'export-part', disabled: !enabled, onclick: () => stl(p) }, 'Download STL'),

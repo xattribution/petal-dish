@@ -147,3 +147,11 @@ assert.throws(
   /strain/,
 );
 console.log('PASS connection input validation');
+// A wedge seam beside a corner where four petals meet can have room for neither fastener; the app has to say so.
+{
+  const m = build({ ...defaults, diameter: 700, seamJoint: 4, staggerRings: 0, packPlates: 0 }),
+    told = m.warnings.filter((w) => /no room for a wedge key/.test(w));
+  assert.equal(told.length, m.wedgeCounts.open ? 1 : 0, `${m.wedgeCounts.open} open stations`);
+  assert(m.wedgeCounts.open > 0, 'this layout has open stations');
+  console.log('PASS open wedge stations are named');
+}

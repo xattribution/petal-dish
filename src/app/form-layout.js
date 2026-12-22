@@ -592,7 +592,7 @@ export const TABS = [
               [2, 'PCTG'],
               [3, 'PLA'],
             ],
-            tip: 'For the weights and the shopping list. ASA stands sun and heat best. PLA goes soft in a hot car.',
+            tip: 'For the dish, the feed support and the mount. ASA stands sun and heat best. PLA goes soft in a hot car. Clips and levers print in their own plastic, on their own plates.',
           },
           { slot: 'print-facts' },
         ],
@@ -657,7 +657,6 @@ export const TABS = [
           {
             key: 'zScale',
             step: 0.05,
-            name: 'Height scale',
             tip: 'If your printer shrinks height more than width, the ring of petals opens a gap at the rim. Print the sector gauge from the kit, measure it, and enter the value its sheet gives.',
           },
         ],

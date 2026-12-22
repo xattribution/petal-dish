@@ -2,6 +2,7 @@
 // model the engine sent (its figures, `estimate` and `hardware`), nothing is worked out again here.
 import { plural } from './dom.js';
 import { seamBolt, usesClips, usesLevers, clipStrain, FASTENER } from '../core/params.js';
+import { dishFilament, filamentOf } from '../export/filament.js';
 const mm = (x, digits = 0) => `${x.toFixed(digits)}\u00a0mm`; // a number stays on the line of its unit
 const kg = (g) => (g < 995 ? `${Math.round(g)}\u00a0g` : `${(g / 1000).toFixed(g < 9950 ? 2 : 1)}\u00a0kg`);
 export const weightText = kg;
@@ -10,6 +11,12 @@ const trim = (x, digits) => String(+x.toFixed(digits));
 export const printed = (m) => m.parts.filter((p) => p.printIncluded !== false);
 // Plates for the whole kit: packed plates, or one print per copy when packing is off.
 export const plateCount = (m) => (m.p.packPlates ? m.plates.length : printed(m).reduce((s, q) => s + q.qty, 0));
+// What a plate prints in, when that is not the dish's plastic.
+const ownFilament = (plate, p) => {
+  const [first] = plate.placements,
+    filament = first && filamentOf(first.part, p);
+  return filament && filament !== dishFilament(p) ? filament.name : '';
+};
 export const titleOf = (m) => `${m.p.diameter} mm, ${plural(m.layout.n * m.layout.rows, 'petal')}`;
 export const splitText = (m) =>
   `${m.layout.n}${m.layout.rows > 1 ? ` in each of ${m.layout.rows} rings` : ' in one ring'}`;
@@ -182,7 +189,7 @@ export const plateRowsFor = (m) =>
       name: 'Plate ' + (i + 1),
       parts: [...kinds].map(([one, n]) => (one === 'hub' && n === 1 ? 'hub' : plural(n, one))).join(', '),
       count: plate.placements.length,
-      flex: plate.placements.some((q) => q.part.flex),
+      filament: ownFilament(plate, m.p),
       grams: e?.grams,
       hours: e?.hours,
       height: e?.height,

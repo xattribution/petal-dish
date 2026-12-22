@@ -63,7 +63,7 @@ export function connectionCoupon(m) {
       c = Math.cos(PI / m.layout.n),
       lo = f.stations[0] * c - 9,
       // bolts: two whole stations, so the strips also show the pitch; the others: to the middle of the seam
-      hi = (m.p.seamJoint ? f.key : f.stations[1]) * c + 9;
+      hi = (m.p.seamJoint ? f.key : (f.stations[1] ?? f.stations[0])) * c + 9;
     const cropped = solid(part.mesh).trim([1, 0, 0], lo).trim([-1, 0, 0], -hi).mesh();
     const clips = usesClips(m.p)
       ? [

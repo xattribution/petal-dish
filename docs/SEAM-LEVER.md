@@ -8,7 +8,7 @@ In the app, choose **Seam levers** on the **Joints** step. The petals get the sa
 
 | | |
 |---|---|
-| Parts | Lever, draw bar, keeper (PCTG), spring (TPU 95A, or disc/coil springs in the same 7 mm pocket) |
+| Parts | Lever, draw bar, keeper (PETG or PCTG), spring (TPU 95A, or disc/coil springs in the same 7 mm pocket) |
 | Stations | As with **Bolts + clips**: 5 mm flat walls, clip window, guide ridges 10.8 mm apart, bore 2.2 mm below station level |
 | Holes | `cad/STL/seam-lever-M3` fits the Ø3.4 holes cut with **Seam bolt size M3**; `cad/STL/seam-lever-M4` fits the Ø4.5 holes cut with **M4** |
 | Action | About 1.1 mm draw, a 0.3 mm over-center hump, then the cam seats on a flat; clamp load pushes it further closed |
