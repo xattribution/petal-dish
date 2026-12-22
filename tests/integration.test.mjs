@@ -363,7 +363,7 @@ assert(100 * clipStrain(defaults) < defaults.clipAllowableStrain);
   console.log('PASS tripod sockets, bolt sizes, leg length and leg clearance');
 }
 console.log('PASS strain gate, unique coupons and clip orientation');
-// Hub-to-mount through bolts: grip from the hub rear to the nut in the front seat, or on top of a collector mast foot.
+// Hub-to-mount through bolts: grip from the hub rear to the nut in the front seat, or on top of a mast foot.
 {
   const { mountScrew, mountGrip, hubMountGrip, rootBottom } = await import('../src/dish/geometry.js');
   const plain = build({}),
@@ -382,11 +382,11 @@ console.log('PASS strain gate, unique coupons and clip orientation');
   );
   assert(mountScrew(collector) >= mountScrew(plain) + t.flange, 'the foot flange adds to the grip');
   assert(
-    row(collector).note.includes('collector mast foot') &&
+    row(collector).note.includes('mast foot') &&
       row(collector).spec.includes(`× ${Math.ceil((mountScrew(collector) + 12) / 5) * 5} `),
   );
   assert(
-    guide(collector).includes(`on top of the ${t.flange} mm collector mast foot`) &&
+    guide(collector).includes(`on top of the ${t.flange} mm mast foot`) &&
       guide(collector).includes(`as ${mountScrew(collector)} mm plus`),
   );
   assert(

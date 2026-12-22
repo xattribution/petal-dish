@@ -1,11 +1,11 @@
 // Plate packing. Every part stands on the bed in its print orientation. Its space on a plate is described per 4 mm
-// height band by a footprint on a grid, grown by half the gap between parts (p.plateGap, 6 mm by default). Two parts clash only where their footprints meet in
-// the same band, so parts that lean the same way, like side-printed petals, can nest ("spoon") far closer than their
-// bounding boxes allow. Identical parts are packed as nested stacks; everything else as rectangles (guillotine cut).
+// height band by a footprint on a grid, grown by half the gap between parts (gapOf: p.plateGap rounded up to the grid).
+// Two parts clash only where their footprints meet in the same band, so parts that lean the same way, like side-printed
+// petals, can nest ("spoon") far closer than their bounding boxes allow. Identical parts are packed as nested stacks;
+// everything else as rectangles (guillotine cut).
 // Plate coordinates: the usable area (bed less the margin) is W × H with its corner at 0; a placement's x, y move the
 // part's yaw-rotated print mesh so that the bed center is the origin, as before.
 export const PACK = { gap: 6, band: 4 };
-export const gapOf = (p) => p?.plateGap ?? PACK.gap;
 const EPS = 1e-6,
   PI = Math.PI;
 function boundsOf(v) {
@@ -28,11 +28,18 @@ const turn = (v, yaw) => {
     s = Math.sin((yaw * PI) / 180);
   return v.map(([x, y, z]) => [c * x - s * y, s * x + c * y, z]);
 };
-// Grid cell (mm): 1 mm up to a 320 mm bed, then 1.5 mm up to 480 mm and 3 mm beyond, to bound the work. The default
-// gap (6 mm) is a whole number of cells at each size, so its half-gap growth is exact; other gaps round up.
+// Grid cell (mm): 1 mm up to a 320 mm bed, then 1.5 mm up to 480 mm and 3 mm beyond, to bound the work.
 export const packCell = (p) => {
   const m = Math.max(p.bedX, p.bedY);
   return m <= 320 ? 1 : m <= 480 ? 1.5 : 3;
+};
+// The gap kept between parts (mm): p.plateGap, rounded up until half of it is a whole number of cells. Footprints grow by
+// half the gap in whole cells, so rectangles spaced at an unrounded gap would fail the clearance check on their own
+// plate. The default 6 mm is exact at every cell size. The gap follows the bed's own grid even where plan() packs on a
+// coarser one to rank layouts.
+export const gapOf = (p) => {
+  const c = packCell(p);
+  return 2 * c * Math.ceil((p.plateGap ?? PACK.gap) / 2 / c - EPS);
 };
 const usable = (p) => ({ W: p.bedX - 2 * p.margin, H: p.bedY - 2 * p.margin });
 const cellRange = (a, b) => {

@@ -1,14 +1,16 @@
 import { connectionCatalog, CONNECTION_METHODS } from '../core/connections.js';
-import { scenePoint, dishPoint } from '../core/scene.js';
 import { INTERFACE_REVISION } from '../core/interface.js';
 import { jsPDF } from 'jspdf';
 import { volume } from '../core/mesh.js';
 import { feedHardware } from '../feed/feed.js';
 import { VERSION, BUILD_ID } from '../core/version.js';
 import { configInfo } from '../core/config.js';
+import { drawModel, colors } from './draw.js';
+import { drivePage } from './drive-page.js';
+import { estimateModel, partEstimate } from './estimate.js';
+import { printSettings } from './print-settings.js';
+import { plainName } from './threemf.js';
 
-// Vector views use the exported triangles. No WebGL, screenshots or network.
-const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
 const clean = (s) =>
   String(s)
     .replace(/[–—−]/g, '-')
@@ -29,166 +31,6 @@ const clean = (s) =>
     .replace(/→/g, ' -> ')
     .replace(/[≤≥]/g, (c) => (c === '≤' ? '<=' : '>='))
     .replace(/[^\x20-\x7e\n]/g, ' ');
-const colors = {
-  panel: [105, 147, 174],
-  hub: [194, 143, 67],
-  feed: [74, 144, 119],
-  mount: [85, 115, 150],
-  clip: [219, 142, 65],
-  lever: [196, 86, 72],
-  wedge: [214, 158, 46],
-};
-// Hidden-surface pass: rasterize every front-facing triangle into a depth buffer at 3 samples per point and keep only
-// triangles that are nearest at some sample. Fully hidden structure never reaches the PDF, which keeps large dishes
-// small and fast; the painter's order of what remains is unchanged.
-function visible(triangles, pt, w, h, x0, y0) {
-  const S = 3,
-    W = Math.ceil(w * S),
-    H = Math.ceil(h * S),
-    depth = new Float32Array(W * H).fill(-Infinity),
-    owner = new Int32Array(W * H).fill(-1);
-  triangles.forEach((t, i) => {
-    const p = t.v.map((v) => {
-        const q = pt(v);
-        return [(q[0] - x0) * S, (q[1] - y0) * S, v[2]];
-      }),
-      [a, b, c] = p,
-      area = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-    if (Math.abs(area) < 1e-12) return;
-    const x1 = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0]))),
-      x2 = Math.min(W - 1, Math.ceil(Math.max(a[0], b[0], c[0]))),
-      y1 = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1]))),
-      y2 = Math.min(H - 1, Math.ceil(Math.max(a[1], b[1], c[1])));
-    let hit = false;
-    for (let py = y1; py <= y2; py++)
-      for (let px = x1; px <= x2; px++) {
-        const X = px + 0.5,
-          Y = py + 0.5,
-          l1 = ((b[0] - X) * (c[1] - Y) - (b[1] - Y) * (c[0] - X)) / area,
-          l2 = ((c[0] - X) * (a[1] - Y) - (c[1] - Y) * (a[0] - X)) / area,
-          l3 = 1 - l1 - l2;
-        if (l1 < -1e-9 || l2 < -1e-9 || l3 < -1e-9) continue;
-        hit = true;
-        const z = l1 * a[2] + l2 * b[2] + l3 * c[2],
-          k = py * W + px;
-        if (z >= depth[k]) {
-          depth[k] = z;
-          owner[k] = i;
-        }
-      }
-    // A triangle smaller than one sample still marks the sample it sits on.
-    if (!hit) {
-      const px = Math.min(W - 1, Math.max(0, Math.floor((a[0] + b[0] + c[0]) / 3))),
-        py = Math.min(H - 1, Math.max(0, Math.floor((a[1] + b[1] + c[1]) / 3))),
-        k = py * W + px,
-        z = (a[2] + b[2] + c[2]) / 3;
-      if (z >= depth[k]) {
-        depth[k] = z;
-        owner[k] = i;
-      }
-    }
-  });
-  const keep = new Uint8Array(triangles.length);
-  for (const i of owner) if (i >= 0) keep[i] = 1;
-  return triangles.filter((_, i) => keep[i]);
-}
-function bestAzimuth(mesh, el) {
-  let best = -Math.PI / 3,
-    area = -1;
-  for (let k = 0; k < 4; k++) {
-    const az = -Math.PI / 3 + (k * Math.PI) / 2,
-      e = [Math.cos(az) * Math.cos(el), Math.sin(az) * Math.cos(el), Math.sin(el)];
-    let sum = 0;
-    for (const f of mesh.f) {
-      const [a, b, c] = f.map((i) => mesh.v[i]),
-        u = b.map((v, j) => v - a[j]),
-        w = c.map((v, j) => v - a[j]);
-      sum += Math.abs(
-        e[0] * (u[1] * w[2] - u[2] * w[1]) + e[1] * (u[2] * w[0] - u[0] * w[2]) + e[2] * (u[0] * w[1] - u[1] * w[0]),
-      );
-    }
-    if (sum > area * 1.05) {
-      area = sum;
-      best = az;
-    }
-  }
-  return best;
-}
-export function drawModel(doc, m, { x, y, w, h, exploded = false, rear = false, part = null, labels = false }) {
-  // A single part is drawn from whichever of four azimuths shows the most of it, so a petal standing on its flange
-  // is seen across its face instead of edge-on.
-  const el = ((rear ? -38 : 30) * Math.PI) / 180,
-    az = part ? bestAzimuth(part.output, el) : -Math.PI / 3,
-    eye = [Math.cos(az) * Math.cos(el), Math.sin(az) * Math.cos(el), Math.sin(el)],
-    right = [-Math.sin(az), Math.cos(az), 0],
-    up = [-Math.cos(az) * Math.sin(el), -Math.sin(az) * Math.sin(el), Math.cos(el)];
-  const project = (v) => [dot(v, right), -dot(v, up), dot(v, eye)],
-    triangles = [],
-    points = [],
-    centers = new Map();
-  const instances = part ? [{ part, a: 0 }] : m.instances;
-  for (const inst of instances) {
-    const p = inst.part,
-      mesh = part ? p.output : p.mesh;
-    const vs = mesh.v.map((v) => project(part ? v : scenePoint(m, inst, v, exploded ? 1 : 0)));
-    for (const q of vs) points.push(q);
-    if (!centers.has(p.id)) {
-      const used = [...new Set(mesh.f.flat())];
-      centers.set(
-        p.id,
-        used.reduce((a, i) => a.map((v, k) => v + vs[i][k] / used.length), [0, 0, 0]),
-      );
-    }
-    for (const face of mesh.f) {
-      const [a, b, c] = face.map((i) => vs[i]),
-        u = b.map((v, k) => v - a[k]),
-        v = c.map((v, k) => v - a[k]),
-        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
-        l = Math.hypot(...n);
-      if (n[2] >= -1e-9 || l < 1e-9) continue;
-      const light = 0.62 + 0.38 * Math.abs((n[0] * 0.25 + n[1] * -0.4 + n[2] * -0.88) / l),
-        base = colors[p.kind] || colors.panel;
-      triangles.push({
-        v: [a, b, c],
-        z: (a[2] + b[2] + c[2]) / 3,
-        color: base.map((v) => Math.round(Math.min(255, v * light))),
-      });
-    }
-  }
-  const lo = [0, 1].map((k) => points.reduce((a, v) => Math.min(a, v[k]), Infinity)),
-    hi = [0, 1].map((k) => points.reduce((a, v) => Math.max(a, v[k]), -Infinity)),
-    scale = Math.min(w / (hi[0] - lo[0]), h / (hi[1] - lo[1])) * 0.93,
-    pt = (v) => [x + w / 2 + (v[0] - (lo[0] + hi[0]) / 2) * scale, y + h / 2 + (v[1] - (lo[1] + hi[1]) / 2) * scale];
-  doc.setLineWidth(0.3);
-  triangles.sort((a, b) => a.z - b.z);
-  for (const t of visible(triangles, pt, w, h, x, y)) {
-    doc.setFillColor(...t.color);
-    doc.setDrawColor(...t.color);
-    doc.triangle(...t.v.flatMap(pt), 'FD');
-  }
-  if (!part && !exploded && m.feed) {
-    doc.setDrawColor(49, 85, 69);
-    doc.setLineWidth(1.3);
-    for (const l of [...m.feed.legs, ...(m.feed.mast?.tube ? [m.feed.mast] : [])])
-      doc.line(...pt(project(dishPoint(m, l.lower))), ...pt(project(dishPoint(m, l.upper))));
-  }
-  if (labels) {
-    const entries = [...centers.entries()].slice(0, 12);
-    entries.forEach(([id, v], i) => {
-      const target = pt(v),
-        lx = x + w - 12,
-        ly = y + 14 + i * Math.min(25, (h - 28) / Math.max(1, entries.length - 1));
-      doc.setDrawColor(80, 91, 100);
-      doc.setLineWidth(0.6);
-      doc.line(target[0], target[1], lx - 10, ly);
-      doc.setFillColor(30, 47, 61);
-      doc.circle(lx, ly, 9, 'F');
-      doc.setTextColor(255);
-      doc.setFontSize(9);
-      doc.text(String(m.parts.findIndex((p) => p.id === id) + 1), lx, ly + 3, { align: 'center' });
-    });
-  }
-}
 const hull = (pts) => {
   const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (p.length < 3) return p;
@@ -210,7 +52,7 @@ const hull = (pts) => {
 function platePages(doc, m, page, text, getY, setY, B) {
   page('Print plates');
   text(
-    `${m.manualPacking ? 'Manual arrangement' : 'Automatic packing'}. Print the packed plates OR the individual part files, never both. Numbers match the part key; PLATES.csv has every copy's X / Y offset and rotation. Empty plate numbers are reserved and have no STL.`,
+    `${m.manualPacking ? 'Manual arrangement' : 'Automatic packing'}. Print the packed plates OR the individual part files, never both. Numbers match the part key; PLATES.csv has every copy's position, rotation and estimated filament. The .3mf plates carry names and settings, the .stl plates only the shapes. Empty plate numbers have no file.`,
     10,
   );
   const L = 44,
@@ -425,7 +267,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
   };
   header('Your dish / assembly manual');
   text(
-    'Model-specific instructions and views. Print the fit strips before a complete article. Geometry is an unprinted prototype; these views do not qualify strength or RF performance.',
+    'Bare plastic does not reflect radio waves: the front needs conductive foil or conductive paint, see Reflective finish. Print the fit strips before the whole dish. This design is an unprinted prototype; its strength and gain have not been measured.',
     10,
   );
   drawModel(doc, m, { x: L, y: 145, w: R - L, h: 310 });
@@ -442,10 +284,15 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     'Solid CAD volume',
     `${(m.parts.reduce((s, p) => s + volume(p.mesh) * p.qty, 0) / 1000).toFixed(1)} cm3 (not sliced weight)`,
   );
+  const estimate = estimateModel(m);
+  row(
+    'Filament / print time',
+    `about ${(estimate.grams / 1000).toFixed(1)} kg / ${Math.round(estimate.hours)} h, estimated at 0.2 mm layers`,
+  );
   row('Printer volume', `${m.p.bedX} x ${m.p.bedY} x ${m.p.bedZ} mm`);
   row(
     'Rear / shell',
-    `${m.p.rearStyle ? 'Faceted, ' + m.p.facetSize + ' mm pitch' : 'Curved'} / ${m.p.thickness} mm vertical thickness`,
+    `${m.p.rearStyle ? 'Faceted, ' + m.p.facetSize + ' mm pitch' : 'Curved'} / ${m.p.thickness} mm thick, square to the surface`,
   );
   if (m.p.rimBand)
     row(
@@ -482,6 +329,10 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     'Units: mm. Focus is measured from the extrapolated parabola vertex. The image shows the printed parts and, when enabled, rod centerlines; screws and the user-supplied RF feed are not modeled.',
     9,
   );
+  if (m.warnings?.length) {
+    heading('Check before printing');
+    m.warnings.forEach((x) => text(x, 10));
+  }
   page('Rear assembly / exploded view');
   drawModel(doc, m, { x: L, y: 95, w: 225, h: 180, rear: true });
   doc.setFont('helvetica', 'normal');
@@ -515,16 +366,23 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(12);
     doc.setTextColor(24, 68, 93);
-    doc.text(`${i + 1}. ${clean(p.name)}`, L + 204, y, { maxWidth: 260 });
+    doc.text(`${i + 1}. ${clean(plainName(p))}`, L + 204, y, { maxWidth: 260 });
     y += 42;
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
+    const e = partEstimate(p, m.p),
+      s = printSettings(p, m.p);
     const facts = [
       p.printIncluded === false
         ? 'Reuse compatible existing parts'
         : `Print ${p.qty} ${p.qty === 1 ? 'copy' : 'copies'}${p.spares ? ` (${p.spares} spares)` : ''}`,
       p.dim.map((v) => v.toFixed(1)).join(' x ') + ' mm',
-      `${(volume(p.mesh) / 1000).toFixed(1)} cm3 per copy`,
+      ...(p.printIncluded === false
+        ? []
+        : [
+            `About ${e.grams < 10 ? e.grams.toFixed(1) : Math.round(e.grams)} g and ${e.hours.toFixed(1)} h per copy`,
+            `${s.walls} walls, ${s.infill}% infill, ${s.brim ? s.brim + ' mm brim' : 'no brim'}`,
+          ]),
       p.kind === 'panel' ? 'Flat radial flange on bed' : 'Keep the exported orientation',
       p.printIncluded === false ? 'STL excluded from kit' : `${p.id}_qty-${p.qty}.stl`,
     ];
@@ -598,18 +456,42 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
         t.tube ? 'Mast tube' : 'Insert support',
         t.tube ? `Ø${t.diameter} mm, cut ${t.cutLength.toFixed(2)} mm` : 'printed pedestal',
       );
-    } else row('Puck lower face z', `${m.feed.carrierFace.toFixed(2)} mm`);
+    } else if (m.feed.disc) {
+      const d = m.feed.disc,
+        t = m.feed.mast;
+      row('Disc face z', `${d.faceZ.toFixed(2)} mm`);
+      row('Disc diameter', `${d.outerDiameter.toFixed(1)} mm`);
+      row('Plastic under the strips', `${d.plastic.toFixed(2)} mm`);
+      row('Feed phase center z', `${d.feedZ.toFixed(2)} mm`);
+      row('Mast', t.tube ? `Ø${t.diameter} mm, cut ${t.cutLength.toFixed(2)} mm` : 'printed pedestal');
+    } else row('Carrier lower face z', `${m.feed.carrierFace.toFixed(2)} mm`);
+    if (m.feed.provisional) row('Rod length', 'provisional: enter the feed length before cutting');
     row('Phase-center offset', `${m.feed.offset.toFixed(2)} mm`);
     for (const leg of m.feed.legs)
       text(
         `Rod ${leg.number}: ${leg.cutLength.toFixed(2)} mm; azimuth ${((leg.angle * 180) / Math.PI).toFixed(2)} deg; lower endpoint [${leg.lower.map((x) => x.toFixed(2)).join(', ')}]; upper endpoint [${leg.upper.map((x) => x.toFixed(2)).join(', ')}].`,
         10,
       );
-    if (m.feed.warnings.length) {
-      heading('Configuration warnings');
-      m.feed.warnings.forEach((x) => text(x, 10));
-    }
+    for (const [title, list] of [
+      ['Check before printing', m.feed.warnings],
+      ['Notes', m.feed.notes],
+    ])
+      if (list.length) {
+        heading(title);
+        list.forEach((x) => text(x, 10));
+      }
   }
+  if (m.mount?.drive)
+    drivePage(doc, m, {
+      page,
+      text,
+      heading,
+      left: L,
+      right: R,
+      setY: (v) => {
+        y = v;
+      },
+    });
   page('Print / fit / assembly');
   for (const s of sections) {
     if (s.title === 'Rod support') {

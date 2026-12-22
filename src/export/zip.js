@@ -1,6 +1,6 @@
-// ZIP archive writer. Entries are deflated when that makes them smaller (STL and PDF text shrink by roughly half)
-// and stored otherwise; `stored: true` skips the attempt for data that is already compressed. Synchronous, so it runs the
-// same in a browser, a worker and Node.
+// ZIP archive writer. Entries are deflated when that makes them smaller (STL and text shrink by more than half) and stored
+// otherwise. `stored: true` skips the attempt for data that is already compressed; `level` trades size for speed (6).
+// Synchronous, so it runs the same in a browser, a worker and Node.
 import { deflateSync, inflateSync } from 'fflate';
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -23,9 +23,14 @@ export function zipBytes(entries) {
   let offset = 0;
   for (const entry of entries) {
     const name = enc.encode(entry.name),
-      data = typeof entry.data === 'string' ? enc.encode(entry.data) : new Uint8Array(entry.data),
+      data =
+        typeof entry.data === 'string'
+          ? enc.encode(entry.data)
+          : ArrayBuffer.isView(entry.data)
+            ? entry.data
+            : new Uint8Array(entry.data),
       crc = crc32(data);
-    const packed = data.length > 64 && !entry.stored ? deflateSync(data, { level: 6 }) : null,
+    const packed = data.length > 64 && !entry.stored ? deflateSync(data, { level: entry.level ?? 6 }) : null,
       deflated = packed && packed.length < data.length,
       body = deflated ? packed : data,
       method = deflated ? 8 : 0;
