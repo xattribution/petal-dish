@@ -41,7 +41,21 @@ export const cautions = (texts) =>
         texts.map((t) => el('li', {}, t)),
       )
     : null;
-export const fill = (node, ...children) => node?.replaceChildren(...present(children));
+// Replaces what is in a node. Focus stays with the control it was on when the new content has one with the same ID.
+export function fill(node, ...children) {
+  if (!node) return;
+  const id = node.contains(document.activeElement) && document.activeElement.id;
+  node.replaceChildren(...present(children));
+  if (id) $(id)?.focus({ preventScroll: true });
+}
+// Whether a note in the form can be read now: its tab and its section are open, and it is not scrolled away.
+export function inSight(node) {
+  if (node.closest('[hidden], details:not([open])') || !(node.checkVisibility?.() ?? true)) return false;
+  const at = node.getBoundingClientRect(),
+    room = (node.closest('.scroller') ?? document.documentElement).getBoundingClientRect(),
+    line = Math.min(at.height, 20);
+  return at.top + line <= room.bottom && at.bottom - line >= room.top;
+}
 // Roving focus for tab lists and radio groups: the chosen item is the group's one stop in the tab order. Arrow keys, Home
 // and End move to another item and choose it.
 const items = (group) => [...group.querySelectorAll('[role=tab],[role=radio]')].filter((b) => !b.hidden && !b.disabled);

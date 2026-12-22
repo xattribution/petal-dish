@@ -6,6 +6,7 @@ import { $, el, plural, rove, arrowKeys, fill } from './dom.js';
 const hubFamily = (f) => f === 'root' || f === 'mount';
 const NAMES = { radial: 'every petal seam', ring: 'every seam between rings' };
 export function createJoints({ form, changed, getModel, showJoint }) {
+  let opener = null; // the button that opened the dialog
   let set = {}; // {families, joints, roots, mounts}, as the model takes it (core/connections.js)
   const dialog = $('joints-dialog'),
     cards = $('connection-cards'),
@@ -23,9 +24,13 @@ export function createJoints({ form, changed, getModel, showJoint }) {
     return { scope, j, family: scope === 'specific' ? j?.family : scope, catalog };
   }
   function method({ scope, j, family }) {
-    if (scope === 'specific') return Number(j?.method);
-    if (hubFamily(family)) return form.value(family === 'root' ? 'rootThrough' : 'mountThrough');
-    return set.families?.[family]?.seamJoint ?? form.value('seamJoint');
+    const own = scope === 'specific' ? j : null;
+    if (hubFamily(family))
+      return (
+        set[family === 'root' ? 'roots' : 'mounts']?.[own?.index] ??
+        form.value(family === 'root' ? 'rootThrough' : 'mountThrough')
+      );
+    return set.joints?.[own?.id]?.seamJoint ?? set.families?.[family]?.seamJoint ?? form.value('seamJoint');
   }
   // A choice for a whole family that is the default, or the petal seams of a one-ring dish (which are every seam), sets
   // the default itself instead of an exception that would hide the default.
@@ -150,14 +155,21 @@ export function createJoints({ form, changed, getModel, showJoint }) {
     delete set.joints;
     changed(null);
     draw();
+    $('open-overrides').focus();
   }
   function open(scope = $('connection-scope').value) {
+    opener = document.activeElement?.id;
     $('connection-scope').value = scope;
     draw();
     dialog.showModal();
   }
   arrowKeys(cards);
   $('joints-close').onclick = () => dialog.close();
+  // the button that opened it may have been drawn again since
+  dialog.addEventListener('close', () => {
+    const at = document.activeElement;
+    if (at === document.body || dialog.contains(at)) ($(opener) ?? $('open-overrides')).focus({ preventScroll: true });
+  });
   $('connection-scope').onchange = $('connection-joint').onchange = () => draw();
   $('connection-size').onchange = () => commit(method(current()), Number($('connection-size').value));
   $('connection-preview').onclick = () => {
@@ -174,6 +186,7 @@ export function createJoints({ form, changed, getModel, showJoint }) {
     tidy();
     changed(null);
     draw();
+    cards.querySelector('[tabindex="0"]')?.focus();
   };
   $('connection-clear').onclick = () => {
     if (!count()) return;
@@ -188,9 +201,9 @@ export function createJoints({ form, changed, getModel, showJoint }) {
       tidy();
     },
     draw,
-    // After each build: drop the choices whose joint the new dish does not have (another petal or ring count moves the
-    // joints), and return how many went.
-    prune() {
+    // After each build: list its joints, drop the choices whose joint it does not have (another petal or ring count moves
+    // the joints), and return how many went. Not while the form is already ahead of this build (settled is false).
+    prune(settled) {
       const m = getModel(),
         select = $('connection-joint'),
         old = select.value,
@@ -202,7 +215,7 @@ export function createJoints({ form, changed, getModel, showJoint }) {
         ['roots', (i) => 'root:' + i],
       ])
         for (const x of Object.keys(set[group] || {}))
-          if (!ids.has(id(x))) {
+          if (settled && !ids.has(id(x))) {
             delete set[group][x];
             dropped++;
           }

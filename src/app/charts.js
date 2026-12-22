@@ -18,7 +18,7 @@ export function crossSection(m) {
     rays = [-0.94, -0.55, 0.55, 0.94].map((k) => rayAt(k * R, f, mirrorAt, top)),
     W = 280,
     H = 112,
-    scale = Math.min((W - 90) / (2 * R), H / (top - bottom)),
+    scale = Math.min((W - 100) / (2 * R), H / (top - bottom)),
     X = (x) => +(W / 2 + x * scale).toFixed(1),
     Y = (z) => +(H - (z - bottom) * scale).toFixed(1),
     line = (pts) => pts.map(([x, z], i) => `${i ? 'L' : 'M'}${X(x)} ${Y(z)}`).join(''),

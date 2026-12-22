@@ -3,6 +3,7 @@ import { validate } from '../core/params.js';
 import { el, fill, plural } from './dom.js';
 //   search(params, plates, step)   the engine's search; step(text) reports progress
 //   stop()                         give it up
+//   settings()                     what the search is about
 export function createLargest({ form, search, stop, settings, use, running }) {
   let busy = false;
   const count = el('input', {
@@ -28,8 +29,8 @@ export function createLargest({ form, search, stop, settings, use, running }) {
     status,
     answer,
   );
-  // What an answer is about; it goes away when any of it changes.
-  const question = () => JSON.stringify([count.value, form.values()]);
+  // What an answer is about; it goes away when any of it changes. The page calls forget() for changes that are not typed.
+  const question = () => JSON.stringify([count.value, settings()]);
   let asked = '';
   const forget = () => {
     if (!busy && asked && asked !== question()) {
@@ -66,6 +67,7 @@ export function createLargest({ form, search, stop, settings, use, running }) {
     try {
       const r = await search(p, plates, (text) => (status.textContent = text));
       if (question() !== was) {
+        asked = question();
         status.textContent = 'The settings changed while this ran. Find again.';
         return;
       }
@@ -80,6 +82,7 @@ export function createLargest({ form, search, stop, settings, use, running }) {
             onclick: () => {
               fill(answer);
               status.textContent = '';
+              go.focus();
               use(r);
             },
           },
@@ -87,11 +90,12 @@ export function createLargest({ form, search, stop, settings, use, running }) {
         ),
       );
     } catch (e) {
-      status.textContent = e.cancelled ? 'Stopped.' : e.message;
+      status.textContent = e.message;
     } finally {
       busy = false;
       running(false);
       go.textContent = 'Find';
     }
   };
+  return { forget };
 }

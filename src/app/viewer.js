@@ -976,8 +976,10 @@ export class Viewer {
       el.className = 'scene-note' + (note.floor ? ' floor' : '');
       el.textContent = note.text;
       el.hidden = !spots.length || (note.floor && Math.cos(this.pitch) < 0.05);
-      el.style.left = x.toFixed(1) + 'px';
-      el.style.top = y.toFixed(1) + 'px';
+      // the style puts it 8 px to the right of its spot and centers it on the height
+      const half = el.offsetHeight / 2;
+      el.style.left = Math.max(0, Math.min(x, width - el.offsetWidth - 8)).toFixed(1) + 'px';
+      el.style.top = Math.max(half, Math.min(y, height - half)).toFixed(1) + 'px';
     });
   }
   // Plate numbers (and part names on single beds) as HTML over the layout view, each under its bed's nearest corner on screen.

@@ -2,9 +2,10 @@
 import { Viewer } from './viewer.js';
 import { $ } from './dom.js';
 import { plateRowsFor, plateNote } from './design-facts.js';
+//   viewed()         another view is shown
 //   picked(id)       a part was clicked ('' for the background)
 //   dropped(drop)    a part was dragged onto a plate; resolves to why it cannot stay there, or ''
-export function createStage({ narrow, flash, blocked, picked, dropped }) {
+export function createStage({ narrow, flash, blocked, viewed, picked, dropped }) {
   let viewer = null,
     glError = '',
     model = null,
@@ -29,6 +30,7 @@ export function createStage({ narrow, flash, blocked, picked, dropped }) {
     document.querySelector('.looks').hidden = name === 'layout';
     for (const id of ['show-size', 'show-signal']) $(id).hidden = name !== 'assembled';
     aimBar();
+    viewed();
     if (!viewer || viewer.mode === name) return;
     viewer.mode = name;
     viewer.reset();

@@ -896,6 +896,8 @@ canvas:focus-visible {
   right: 12px;
   bottom: 12px;
   max-width: 560px;
+  max-height: calc(100% - 24px);
+  overflow: auto;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -951,7 +953,8 @@ canvas:focus-visible {
   }
 }
 .aim {
-  gap: 24px;
+  flex-wrap: wrap;
+  gap: 8px 24px;
   padding: 0 4px;
 }
 .aim label {
@@ -960,6 +963,10 @@ canvas:focus-visible {
   align-items: center;
   gap: 10px;
   min-width: 0;
+}
+.aim .field-error {
+  order: 1;
+  flex: 1 0 100%;
 }
 .aim .number input {
   width: 58px;
@@ -1200,6 +1207,7 @@ kbd {
 }
 .saved .load {
   display: grid;
+  overflow-wrap: anywhere;
   text-align: left;
   background: transparent;
 }
@@ -1258,8 +1266,12 @@ kbd {
   }
   .aim {
     gap: 0 16px;
-    flex-direction: column;
+    flex-flow: column;
     align-items: stretch;
+  }
+  .aim .field-error {
+    order: 0;
+    flex: none;
   }
   .aim label > span:first-child {
     width: 66px;

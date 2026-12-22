@@ -68,6 +68,7 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
   };
   const number = (key, step, extra = {}) => {
     const [min, max] = limits[key],
+      lowest = PARAMS[key].zero ? PARAMS[key].min : min,
       unit = PARAMS[key].unit;
     return el(
       'span',
@@ -75,7 +76,8 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
       el('input', {
         type: 'number',
         id: key,
-        min: PARAMS[key].zero ? PARAMS[key].min : min,
+        // the arrow keys count their steps from here
+        min: lowest > 0 && step > lowest ? step : lowest,
         max,
         step: step ?? 'any',
         inputmode: min < 0 ? null : 'decimal',
@@ -102,7 +104,7 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     if (f.triple) {
       const box = el(
         'div',
-        { class: 'field triple' },
+        { class: 'field triple', hidden: true }, // the print volume: start.js shows it when no known printer is chosen
         f.triple.map((key, i) => {
           const one = el('label', { 'data-key': key }, el('span', { class: 'name' }, f.names[i]), number(key, 1));
           places[key] = { field: { key }, box: one, tab, group };
@@ -297,6 +299,8 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
   // ---- values ----
   const scale = (key) => ($(key + '-units')?.value === 'in' ? INCH : 1);
   const lastScale = {};
+  // An inch value is shown with 12 digits; back in mm it is the size it stands for, not a hair below its limit.
+  const rounded = (mm) => Math.round(mm * 1e6) / 1e6;
   // A length measured the other way for some designs is typed as a plain length: `reversed` says when.
   const sign = (key, p) => (places[key]?.field.reversed?.(p ?? { feedMode: Number($('feedMode').value) }) ? -1 : 1);
   const value = (key) => {
@@ -304,20 +308,23 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     if (places[key]?.field.automatic && $(key + '-auto').checked) return 0;
     if (node.type === 'checkbox') return Number(node.checked);
     if (node.value.trim() === '') return places[key]?.field.placeholder ? 0 : NaN;
-    return Number(node.value) * scale(key) * sign(key) + 0; // + 0: never -0
+    const v = Number(node.value) * scale(key) * sign(key) + 0; // + 0: never -0
+    return places[key]?.field.stock ? rounded(v) : v;
   };
   const values = () => Object.fromEntries(Object.keys(defaults).map((k) => [k, value(k)]));
   function put(key, v, p) {
     const node = $(key),
       f = places[key]?.field ?? {};
     if (node.type === 'checkbox') node.checked = Boolean(v);
+    else if (v === null)
+      node.value = ''; // a step back to a field that was left empty
     else if (f.placeholder) node.value = v || '';
     else if (f.stock) {
       if (f.automatic) $(key + '-auto').checked = v === 0;
       node.value = Number(((v || defaults[key]) / scale(key)).toPrecision(12));
     } else node.value = v * sign(key, p) + 0;
     const range = $(key + '-range');
-    if (range) range.value = v;
+    if (range && v !== null) range.value = v;
   }
   const offered = (key, p = values()) => {
     const at = places[key];
@@ -338,7 +345,6 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
       at.draw?.();
     }
     for (const [box, on] of visible) box.hidden = !on;
-    for (const box of root.querySelectorAll('.field.triple')) box.hidden = ![...box.children].some((c) => !c.hidden);
     // a group with nothing left in it goes too
     for (const g of groups)
       if (!g.box.hidden && !g.fields.some((f) => f.slot))
@@ -375,9 +381,12 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     lastScale[key] = 1;
     units?.addEventListener('input', () => {
       const s = scale(key);
-      node.value = Number(((Number(node.value) * lastScale[key]) / s).toPrecision(12));
+      if (node.value.trim() !== '')
+        node.value = Number((rounded(Number(node.value) * lastScale[key]) / s).toPrecision(12));
       lastScale[key] = s;
-      node.min = PARAMS[key].min / s;
+      // the arrow keys step by 1/16 in, counted from `min`
+      node.step = s === INCH ? 1 / 16 : 'any';
+      node.min = s === INCH ? Math.ceil((PARAMS[key].min / s) * 16) / 16 : PARAMS[key].min;
       node.max = Number((PARAMS[key].max / s).toPrecision(12));
       changed(key);
     });
@@ -397,22 +406,26 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     for (const e of document.querySelectorAll('.field-error')) e.remove();
     for (const e of document.querySelectorAll('[aria-invalid]')) e.removeAttribute('aria-invalid');
   }
-  // Says under the field what is wrong with it, with a button that puts it right when there is a way to.
+  // Says under the field what is wrong with it, with a button that puts it right when there is a way to. Returns the note.
   function showError(key, text, fix) {
     clearError();
     const box = field(key);
-    if (!box) return false;
+    if (!box) return null;
     $(key).setAttribute('aria-invalid', 'true');
-    const host = box.closest('.triple') ?? box;
-    host.after(
-      el(
-        'p',
-        { class: 'field-error', role: 'alert' },
-        el('span', {}, text),
-        fix && el('button', { type: 'button', onclick: fix.run }, fix.label),
-      ),
+    const note = el(
+      'p',
+      { class: 'field-error', role: 'alert' },
+      el('span', {}, text),
+      fix && el('button', { type: 'button', onclick: fix.run }, fix.label),
     );
-    return true;
+    (box.closest('.triple') ?? box).after(note);
+    return note;
+  }
+  // The control of a setting: its number, list or switch, or the chosen one of its cards.
+  function focus(key) {
+    const node = $(key),
+      target = node?.hidden ? places[key].box.querySelector('[tabindex="0"]') : node;
+    target?.focus({ preventScroll: true });
   }
   return {
     slots,
@@ -424,9 +437,7 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     offered,
     clearError,
     showError,
-    get tab() {
-      return current;
-    },
+    focus,
     set(p) {
       for (const k in defaults) if (k in p) put(k, p[k], p);
       refresh();
@@ -442,20 +453,15 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
       const unit = PARAMS[key].unit;
       return unit === 'M' ? 'M' + v : unit === '°' ? v + '°' : unit ? `${v} ${unit}` : String(v);
     },
-    tabOf: (key) => places[key]?.tab ?? '',
     // Bring a setting into view: its tab, the closed section around it, then focus.
     reveal(key) {
       const at = places[key];
-      if (!at) {
-        $(key)?.focus();
-        return;
+      if (at) {
+        show(at.tab);
+        for (let d = at.box.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
+        at.box.scrollIntoView?.({ block: 'center' });
       }
-      show(at.tab);
-      for (let d = at.box.closest('details'); d; d = d.parentElement?.closest('details')) d.open = true;
-      const node = $(key),
-        target = node.hidden ? at.box.querySelector('[tabindex="0"]') : node;
-      target?.focus({ preventScroll: true });
-      at.box.scrollIntoView?.({ block: 'center' });
+      focus(key);
     },
     prints: () => ({ ...prints }),
     setPrints(next) {

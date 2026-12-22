@@ -5,7 +5,7 @@ import { PARAMS, defaults, limits, isAllowed, validate } from '../core/params.js
 import { binarySTL, plateRows, manualPlates } from '../core/mesh.js';
 import { modelConfig, configId, encodeConfig, isBaseline, readConfig, resolveConfig } from '../core/config.js';
 import { rfSummary } from '../feed/rf.js';
-import { $, el, fill, facts, cautions, plural, download } from './dom.js';
+import { $, el, fill, facts, cautions, plural, download, inSight } from './dom.js';
 import { setupTips } from './tips.js';
 import { NAV_ICONS } from './icons.js';
 import { createForm } from './form.js';
@@ -31,12 +31,14 @@ let model = null,
   building = null,
   again = false,
   queued = false,
+  held = false, // a number in the form is half typed
   timer = 0,
   sequence = 0,
   changedField = null,
-  pendingRows, // the plates of a loaded design, waiting for its build: rows, or null when it was packed automatically
+  pendingRows, // the plates of a loaded design until it is shown: rows, or null when it was packed automatically
   kept = { ...defaults },
-  problem = null; // {text, field, fix}
+  problem = null, // {text, field, fix}
+  reason = null; // where the form says so: the note under the field, or the line at its foot
 const history = createHistory();
 const undoButtons = () => {
   $('undo').disabled = !history.canUndo;
@@ -49,26 +51,31 @@ $('redo').innerHTML = NAV_ICONS.redo;
 
 const phone = matchMedia('(max-width:600px)'),
   narrow = matchMedia('(max-width:1000px)'),
-  drawer = matchMedia('(max-width:1240px)');
+  drawer = matchMedia('(max-width:1240px)'),
+  touch = matchMedia('(pointer:coarse)');
 
 const form = createForm({
   root: $('form-root'),
   nav: $('tabs'),
   changed(key) {
-    changedField = key;
+    edited(key);
     if (key?.startsWith('bed')) start.printerChosen();
     if (key === 'elevation' || key === 'azimuth') {
       stage.aim(form.value('elevation'), form.value('azimuth'));
       schedule(500);
     } else schedule();
   },
-  typing: hold,
+  typing(key) {
+    edited(key);
+    history.unfinished();
+    hold();
+  },
   settled: generate,
   tabShown(id, previous, byPerson) {
     document.body.dataset.tab = id;
     if (phone.matches && byPerson) document.body.toggleAttribute('data-folded', id === previous && !isFolded());
     stage.forTab(id, previous);
-    if (problem) showProblem();
+    overModel();
   },
 });
 const isFolded = () => document.body.hasAttribute('data-folded');
@@ -87,6 +94,7 @@ const stage = createStage({
   narrow,
   flash,
   blocked,
+  viewed: () => overModel(),
   picked: (id) => parts.select(id),
   async dropped({ copy, plate, x, y }) {
     const [id, n] = copy.split(':'),
@@ -119,7 +127,7 @@ const parts = createPartsPanel({
 const joints = createJoints({
   form,
   changed(key) {
-    changedField = key;
+    edited(key);
     generate();
   },
   getModel: () => model,
@@ -147,17 +155,14 @@ const plates = createPlates({
 });
 const start = createStart({
   form,
-  load: (p) => {
-    joints.restore();
-    form.setPrints();
-    form.set(p);
-    pendingRows = null;
-    changedField = null;
-    return generate();
+  load: (params) => {
+    fillForm({ params });
+    edited(null);
+    generate();
   },
   loadCode: (code) => open(code).catch((e) => flash(e.message, 8000)),
   rebuild: () => {
-    changedField = 'bedX';
+    edited('bedX');
     generate();
   },
 });
@@ -169,7 +174,7 @@ const largest = createLargest({
   use(found) {
     for (const k of ['diameter', 'sectors', 'rows']) form.put(k, found[k]);
     form.refresh();
-    changedField = null;
+    edited(null);
     generate();
   },
   running(on) {
@@ -181,7 +186,7 @@ const share = createShare({
   shown: () => shown,
   title: () => say.titleOf(model),
   load: open,
-  listed: () => start.draw(shown?.id),
+  listed: () => start.draw(shown, model.p),
 });
 const engine = startEngine(globalThis.PETAL_ENGINE_SOURCE, (e) => {
   valid = false;
@@ -221,9 +226,28 @@ function working(on) {
   } else if (!building && !queued) document.querySelector('.stage').removeAttribute('aria-busy');
 }
 
+// ---- steps to undo ----
+// What the form holds, whether it works or not: its settings with the joints set one at a time and what is printed, and
+// the plates arranged by hand.
+const snapshot = () => JSON.stringify({ params: read(), rows: placed() });
+const placed = () => (pendingRows === undefined ? (model?.p.packPlates && arrangement()) || null : pendingRows);
+function fillForm({ params, rows }) {
+  joints.restore(params.connections);
+  form.setPrints(params.printSelection);
+  form.set(params);
+  pendingRows = rows ?? null;
+}
+// The person changed a setting, or several at once (null): one more step to undo, before it is built. joins: the change
+// finishes the step before it.
+function edited(field, joins = false) {
+  changedField = field;
+  history.push(snapshot(), $(field)?.type === 'number' ? field : null, joins);
+  undoButtons();
+}
+
 // ---- building ----
 function schedule(ms = 260) {
-  valid = false;
+  valid = held = false;
   queued = true;
   working(true);
   buttons();
@@ -233,6 +257,7 @@ function schedule(ms = 260) {
 // A number that is not usable yet (5 on the way to 500) waits, without an error, until the person leaves the field.
 function hold() {
   clearTimeout(timer);
+  held = true;
   queued = false;
   valid = false;
   working(false);
@@ -242,7 +267,7 @@ function hold() {
 // One build at a time: changes made while one runs are folded into a single one after it.
 function generate() {
   clearTimeout(timer);
-  queued = false;
+  queued = held = false;
   if (building) {
     again = true;
     return building;
@@ -265,9 +290,7 @@ function generate() {
   buttons();
   // A hand arrangement goes along; the engine keeps it if every copy still fits where it was put.
   // A loaded design brings its own plates, or none, so an undone move is not put back.
-  const placed = pendingRows === undefined ? model?.p.packPlates && arrangement() : pendingRows;
-  const rows = (p.packPlates && placed) || null;
-  pendingRows = undefined;
+  const rows = p.packPlates ? placed() : null;
   building = engine
     .call('build', { key, params: p, plates: rows })
     .then(
@@ -276,7 +299,8 @@ function generate() {
     )
     .then(({ m, error }) => {
       building = null;
-      if (again) {
+      // changed meanwhile, or lost when a search was stopped
+      if (again || error?.canceled) {
         again = false;
         return generate();
       }
@@ -295,7 +319,10 @@ const arrangement = () => (model?.manualPacking ? plateRows(model.plates) : null
 function failed(e) {
   valid = false;
   const field = e.field && e.field in defaults ? e.field : null;
-  problem = { text: readable(e.message), field, fix: fixFor(e.suggestion) };
+  problem = { text: readable(e.message), field, fix: fixFor(e.suggestion, field) };
+  history.unfinished();
+  start.showBed();
+  largest.forget();
   joints.failed(problem.text);
   $('first-load').hidden = true;
   state(model ? 'Showing the last design that works' : 'Needs a change', true);
@@ -303,36 +330,46 @@ function failed(e) {
   working(false);
   buttons();
 }
-function fixFor(suggestion) {
+function fixFor(suggestion, field) {
   const entries = Object.entries(suggestion || {}).filter(([k, v]) => k in defaults && isAllowed(k, v));
   if (!entries.length) return null;
   return {
     label: 'Set ' + entries.map(([k, v]) => `${form.nameOf(k).toLowerCase()} to ${form.describe(k, v)}`).join(' and '),
-    run() {
+    run(e) {
       for (const [k, v] of entries) form.put(k, v);
       form.refresh();
-      changedField = null;
+      edited(null, true);
       generate();
+      // The button is gone. A tap does not go on in the field: that would open the keyboard over the model.
+      if (!e.detail || !touch.matches) form.focus(field ?? entries[0][0]);
     },
   };
 }
-// Under the field when there is one; over the model when that field is out of sight; else at the foot of the form.
+// Under the field when there is one, else at the foot of the form.
 function showProblem() {
   form.clearError();
-  const at = $('view-error'),
-    foot = $('error');
-  const under = problem?.field && form.showError(problem.field, problem.text, problem.fix);
-  const outOfSight = under && (form.tabOf(problem.field) !== form.tab || (phone.matches && isFolded()));
+  const foot = $('error'),
+    under = problem?.field ? form.showError(problem.field, problem.text, problem.fix) : null;
   foot.hidden = !problem || Boolean(under);
   foot.textContent = problem?.text ?? '';
-  const texts = [outOfSight || (problem && phone.matches && isFolded()) ? problem.text : '', stage.glError].filter(
-    Boolean,
-  );
-  at.hidden = !texts.length;
+  reason = problem && (under ?? foot);
+  overModel();
+}
+// While that is out of sight (another tab, a closed section, scrolled away, a folded form) it also stands over the model,
+// with a way to the field.
+let overText = '';
+function overModel() {
+  const at = $('view-error'),
+    away = Boolean(reason) && !inSight(reason),
+    text = [away && problem.text, stage.glError].filter(Boolean).join(' ');
+  if (text === overText) return;
+  overText = text;
+  at.hidden = !text;
   fill(
     at,
-    texts.length && el('p', {}, texts.join(' ')),
-    outOfSight &&
+    text && el('p', {}, text),
+    away &&
+      reason !== $('error') &&
       el(
         'button',
         {
@@ -340,13 +377,14 @@ function showProblem() {
           onclick: () => {
             document.body.removeAttribute('data-folded');
             form.reveal(problem.field);
-            showProblem();
+            overModel();
           },
         },
         'Show the setting',
       ),
   );
 }
+for (const type of ['toggle', 'scroll', 'resize']) addEventListener(type, overModel, true);
 
 // ---- showing a design ----
 function display(m) {
@@ -354,22 +392,28 @@ function display(m) {
   model = m;
   model.rf = m.feed?.rf ?? rfSummary(m.p);
   kept = Object.fromEntries(Object.keys(defaults).map((k) => [k, m.p[k]]));
-  valid = !queued;
+  valid = !queued && !held;
+  pendingRows = undefined;
   problem = null;
   $('error').hidden = true;
   showProblem();
-  const dropped = joints.prune();
+  const dropped = joints.prune(valid);
   form.showPrints(new Set(m.parts.map((p) => p.kind)));
   $('elevation').min = $('elevation-range').min = m.mount?.elevationRange[0] ?? 0;
   $('elevation').max = $('elevation-range').max = m.mount?.elevationRange[1] ?? 90;
+  // the slider could not go past its old ends
+  if (Number.isFinite(form.value('elevation'))) $('elevation-range').value = form.value('elevation');
   tell(before);
   parts.update(m);
   stage.show(m);
   remember();
+  if (valid) history.replace(snapshot());
+  undoButtons();
+  largest.forget();
   document.body.dataset.ready = 'true';
   $('first-load').hidden = true;
   working(false);
-  if (!queued) state('');
+  if (!queued) state(held ? 'Waiting for a number' : '');
   buttons();
   if (m.arrangementLost) flash('The arrangement made by hand no longer fits, so the plates were packed again.');
   // choices for single joints this dish does not have are gone: build once more, so the code and the kit match the page
@@ -434,19 +478,22 @@ const notes = (texts) =>
         texts.map((t) => el('p', {}, t)),
       )
     : null;
-// The ID, the address and the undo steps follow the design. The address always holds its code (nothing for the
-// defaults), so a reload or a copied address keeps it.
+// The ID and the address follow the design.
 function remember() {
   const cfg = modelConfig(model),
     code = encodeConfig(cfg);
   shown = { cfg, id: configId(cfg), code };
-  history.push(code, changedField);
-  undoButtons();
   $('design-id').textContent = shown.id;
   $('share-open').setAttribute('aria-label', 'Share, save or load design ' + shown.id);
   share.redraw();
-  start.draw(shown.id, model.p);
-  const want = isBaseline(cfg) ? '' : '#' + code;
+  start.draw(shown, model.p);
+  keepAddress();
+}
+// The address always holds the code of the design on screen (nothing for the defaults), so a reload or a copied address
+// keeps it.
+function keepAddress() {
+  if (!shown) return;
+  const want = isBaseline(shown.cfg) ? '' : '#' + shown.code;
   if (location.hash === want) return;
   try {
     globalThis.history.replaceState(globalThis.history.state, '', want || location.pathname + location.search);
@@ -465,7 +512,7 @@ function arrange(rows, byHand, trusted) {
     return readable(e.message);
   }
   model.manualPacking = byHand;
-  changedField = null;
+  edited(null);
   tell(null);
   stage.show(model);
   remember();
@@ -480,7 +527,7 @@ async function during(request) {
   buttons();
   try {
     const result = await request();
-    return model.key === key ? result : Error('The design changed. Try again.');
+    return model.key === key && !building && !queued ? result : Error('The design changed. Try again.');
   } catch (e) {
     return e;
   } finally {
@@ -496,11 +543,8 @@ function prepare(text) {
   return { cfg, ...resolveConfig(cfg) };
 }
 async function load({ cfg, params, rows, unknown }) {
-  joints.restore(params.connections);
-  form.setPrints(params.printSelection);
-  form.set(params);
-  pendingRows = rows ?? null;
-  changedField = null;
+  fillForm({ params, rows });
+  edited(null);
   const m = await generate();
   if (!m) throw Error(problem?.text || 'This design does not build.');
   const text = [`Loaded ${shown.id}.`];
@@ -516,10 +560,12 @@ async function open(text) {
   if (busy) throw Error('Wait for the update to finish.');
   flash(await load(ready), 6000);
 }
-async function step(code) {
-  if (!code) return;
+function step(state) {
+  if (!state) return;
+  fillForm(JSON.parse(state));
+  changedField = null;
   undoButtons();
-  await load(prepare(code)).catch((e) => flash(e.message));
+  generate();
 }
 $('undo').onclick = () => step(history.undo());
 $('redo').onclick = () => step(history.redo());
@@ -529,14 +575,16 @@ addEventListener('keydown', (e) => {
   if (key !== 'z' && key !== 'y') return;
   if (/^(textarea|text)$/.test(document.activeElement?.type)) return;
   e.preventDefault();
-  // a field left half typed is not a step of its own
-  document.activeElement?.blur?.();
   $(key === 'y' || e.shiftKey ? 'redo' : 'undo').click();
 });
 // Another code pasted into this tab's address loads without a reload.
 addEventListener('hashchange', () => {
   const code = codeInAddress(location.hash);
-  if (code && code !== shown?.code) open(code).catch((e) => flash(e.message, 12000));
+  if (code && code !== shown?.code)
+    open(code).catch((e) => {
+      flash(e.message, 12000);
+      keepAddress();
+    });
 });
 
 // ---- downloads ----
@@ -606,8 +654,8 @@ for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.c
       (e) => flash(e.message, 12000),
     );
   else {
-    form.setPrints();
-    form.set({ ...defaults, ...start.printer() });
+    fillForm({ params: { ...defaults, ...start.printer() } });
+    edited(null);
     generate();
   }
 }
@@ -646,7 +694,7 @@ if (document.modelContext?.registerTool) {
       if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('Expected an object.');
       for (const k in input) if (!(k in defaults)) throw Error(`Unknown setting: ${k}`);
       form.set(validate({ ...read(), ...input }));
-      changedField = null;
+      edited(null);
       if (building) await building;
       const m = await generate();
       if (!m) throw Error(problem?.text || 'The dish could not be built.');

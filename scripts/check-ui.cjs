@@ -126,6 +126,23 @@ function open(hash = '', { modelContext } = {}) {
       page.fire(node, 'input');
       await page.settle();
     },
+    // the same without waiting for the build
+    type(id, value) {
+      $(id).value = String(value);
+      page.fire($(id), 'input');
+    },
+    async press(id) {
+      $(id).focus();
+      page.click(id);
+      await page.settle();
+    },
+    focus: () => d.activeElement.id,
+    // typed to the end: a number that is too low is not held against the person before that
+    async enter(id, value) {
+      await page.set(id, value);
+      page.fire($(id), 'change');
+      await page.settle();
+    },
     async choose(id, value) {
       $(id).value = value;
       page.fire($(id), 'change');
@@ -199,6 +216,21 @@ const SECTIONS = {
     assert.equal(p.$('diameter').value, '420');
     await p.set('diameter', 400);
     assert.equal(p.$('diameter-range').value, '400');
+    // a depth of three digits has room beside the drawing, about 40 units wide
+    await p.set('diameter', 1000);
+    await p.set('fd', 0.3);
+    const depth = p.d.querySelector('#size-facts .section text');
+    assert.match(depth.textContent, /^\d{3} mm$/);
+    assert(Number(depth.getAttribute('x')) <= 280 - 40, depth.getAttribute('x'));
+    await p.start('dish');
+    // the note on the floor's squares stays inside the model, however wide it is
+    const floor = p.d.querySelector('.scene-note.floor');
+    Object.defineProperty(floor, 'offsetWidth', { value: 700 });
+    p.click('show-size');
+    await wait(100);
+    assert.equal(p.d.querySelector('.scene-note.floor'), floor);
+    assert(parseFloat(floor.style.left) <= 800 - 700 - 8, floor.style.left);
+    p.click('show-size');
     // a tip describes its field and leaves the tab order
     const tip = p.d.querySelector('[data-key=thickness] .tip');
     assert.equal(tip.getAttribute('aria-hidden'), 'true');
@@ -364,6 +396,10 @@ const SECTIONS = {
     p.valid();
     const rods = () => Number(/Rods(\d) of/.exec(p.text('feed-facts'))[1]);
     assert.equal(rods(), Number(/, (\d+) petals/.exec(p.text('model-title'))[1]) % 4 ? 3 : 4);
+    // the arrow keys count the weight in whole tens
+    p.$('feedPayload').stepUp();
+    assert.equal(p.$('feedPayload').value, '110');
+    p.$('feedPayload').stepDown();
     // stock sizes in inches or millimeters are the same rod
     await p.set('rodDiameter-auto', 0);
     await p.set('rodDiameter', 6.35);
@@ -376,6 +412,13 @@ const SECTIONS = {
     await p.set('rodDiameter-units', 'mm');
     assert.equal(Number(p.$('rodDiameter').value), 7.9375);
     assert.match(p.text('feed-facts'), /7\.94 mm/);
+    // the smallest size is allowed in both units
+    await p.set('rodDiameter', 2);
+    await p.set('rodDiameter-units', 'in');
+    p.valid();
+    await p.set('rodDiameter-units', 'mm');
+    p.valid();
+    assert.equal(p.$('rodDiameter').value, '2');
     // the frequency sizes the second reflector of a Cassegrain, up to where it no longer fits
     await p.set('feedMode', 2);
     await p.set('frequencyGHz', 20);
@@ -482,6 +525,30 @@ const SECTIONS = {
     await p.set('legDiameter-units', 'mm');
     assert.equal(Number(p.$('legDiameter').value), 20);
     const at20 = p.text('stand-facts');
+    // the ends of the range are allowed in inches too, and so is what the button under a refused size sets
+    for (const mm of [8, 25.4]) {
+      await p.set('legDiameter', mm);
+      await p.set('legDiameter-units', 'in');
+      p.valid();
+      await p.enter('legDiameter', mm === 8 ? 0.3 : 2);
+      assert.match(p.problem(), /^Leg diameter must be 8 to 25\.4 mm\./);
+      p.d.querySelector('.field-error button').click();
+      await p.settle();
+      p.valid();
+      await p.set('legDiameter-units', 'mm');
+      p.valid();
+      assert.equal(p.$('legDiameter').value, String(mm));
+    }
+    // the arrow keys step by 1/16 in, and an empty field stays empty when the unit changes
+    await p.set('legDiameter-units', 'in');
+    await p.set('legDiameter', 0.75);
+    p.$('legDiameter').stepUp();
+    assert.equal(p.$('legDiameter').value, '0.8125');
+    await p.set('legDiameter', '');
+    await p.set('legDiameter-units', 'mm');
+    assert.equal(p.$('legDiameter').value, '');
+    await p.set('legDiameter', 20);
+    p.valid();
     await p.set('legSplay-range', 28);
     assert.equal(p.$('legSplay').value, '28');
     assert.notEqual(p.text('stand-facts'), at20);
@@ -495,6 +562,18 @@ const SECTIONS = {
     assert.equal(p.id(), id);
     assert.notEqual(p.code(), code);
     assert.equal(await resolved(p, 'elevation'), 60);
+    // the friction clamp goes past 90 degrees, and the slider goes along when such a design is loaded
+    await p.set('mountDrive', 0);
+    await p.set('elevation', 100);
+    p.valid();
+    const steep = p.code();
+    await p.start('dish');
+    p.w.location.hash = '#' + steep;
+    await wait(20);
+    await p.settle();
+    p.valid();
+    assert.equal(p.$('elevation').value, '100');
+    assert.equal(p.$('elevation-range').value, '100');
     await stand(0);
     assert(p.$('aim').hidden);
   },
@@ -538,6 +617,39 @@ const SECTIONS = {
     assert(!p.$('page-dish').hidden && p.$('view-error').hidden);
     assert.equal(p.d.activeElement.id, 'thickness');
     await p.set('thickness', 2.4);
+    await p.start('dish');
+    // in a closed section of the open tab: named over the model, with a way to it
+    await p.set('frequencyGHz', 3);
+    p.tab('feed');
+    const section = p.$('secondaryWaves').closest('details');
+    assert(!section.open);
+    await p.set('feedMode', 2);
+    assert.match(p.problem(), /secondary exceeds 25% of dish diameter/);
+    assert.match(p.text('view-error'), /secondary exceeds 25% of dish diameter/);
+    p.$('view-error').querySelector('button').click();
+    assert(section.open && p.$('view-error').hidden);
+    assert.equal(p.focus(), 'secondaryWaves');
+    section.open = false;
+    p.fire(section, 'toggle');
+    assert(!p.$('view-error').hidden, 'and again when the section is closed');
+    section.open = true;
+    p.tab('dish');
+    await p.start('dish');
+    // the aim stands under the model on every tab, so its message is there once; one click puts it right
+    await p.set('mountMode', 1);
+    for (const [aim, stop] of [
+      [200, '90'],
+      [-50, '0'],
+    ]) {
+      await p.enter('elevation', aim);
+      assert.match(p.problem(), /elevation must be between 0 and 90°/);
+      assert.equal(p.all('.field-error').length, 1);
+      assert(p.$('view-error').hidden, 'the message is under the aim, not twice');
+      p.d.querySelector('.field-error button').click();
+      await p.settle();
+      p.valid();
+      assert.equal(p.$('elevation').value, stop);
+    }
     await p.start('dish');
     // one that does not apply goes back to the design's value, in the form too
     await p.set('ribs', 1);
@@ -635,7 +747,17 @@ const SECTIONS = {
       p.w.location.hash = bad;
       await wait(60);
       assert.match(p.message(), /incomplete or damaged/, bad);
+      assert.equal(p.w.location.hash, '', 'the address is that of the design on screen again');
     }
+    p.w.location.hash = '#' + code;
+    await loaded();
+    const here = p.w.location.hash;
+    assert.equal(here, '#' + p.code());
+    p.w.location.hash = '#' + code.slice(0, -5);
+    await wait(60);
+    assert.match(p.message(), /incomplete or damaged/);
+    assert.equal(p.w.location.hash, here);
+    await p.start('dish');
     const second = open('#P1.AAAA%');
     await second.ready();
     assert.match(second.message(), /incomplete or damaged/);
@@ -669,6 +791,220 @@ const SECTIONS = {
     await p.settle();
     assert.equal(p.id(), last, 'starting over can be undone');
   },
+  // One step for one change, whatever became of it: refused, still being built, or changed by its build.
+  async steps(p) {
+    const base = p.id(),
+      step = async (way, ...expected) => {
+        assert(!p.$(way).disabled, way);
+        p.click(way);
+        await p.settle();
+        await p.settle();
+        assert.deepEqual([p.$('diameter').value, p.$('rimBand').value, p.$('rows').value], expected);
+      };
+    // the first change is refused
+    await p.set('diameter', 5000);
+    assert.notEqual(p.problem(), '');
+    await step('undo', '400', '3', '0');
+    p.valid();
+    assert.equal(p.id(), base);
+    assert(p.$('undo').disabled);
+    await step('redo', '5000', '3', '0');
+    assert.match(p.problem(), /^Dish diameter/);
+    await step('undo', '400', '3', '0');
+    // undo while the change is still being built takes back that one only, and redo brings it back
+    await p.set('rimBand', 1);
+    p.type('diameter', 440);
+    await step('undo', '400', '1', '0');
+    p.valid();
+    await step('redo', '440', '1', '0');
+    p.valid();
+    const wide = p.id();
+    // after a refused number too; the button that puts it right makes one step with it
+    await wait(1050);
+    await p.set('diameter', 5000);
+    await step('undo', '440', '1', '0');
+    p.valid();
+    assert.equal(p.id(), wide);
+    await p.set('diameter', 5000);
+    p.d.querySelector('.field-error button').click();
+    await p.settle();
+    p.valid();
+    assert.equal(p.$('diameter').value, '1200');
+    await step('undo', '440', '1', '0');
+    assert.equal(p.id(), wide);
+    // a number half typed
+    p.$('diameter').focus();
+    p.type('diameter', 4);
+    assert.equal(p.text('state'), 'Waiting for a number');
+    p.key(p.$('diameter'), 'z', { ctrlKey: true });
+    await p.settle();
+    p.valid();
+    assert.equal(p.$('diameter').value, '440');
+    assert.equal(p.id(), wide);
+    p.$('diameter').blur();
+    // a change that drops the choice for one joint: every step before it can be reached
+    p.click('open-overrides');
+    await p.choose('connection-scope', 'specific');
+    p.$('connection-joint').selectedIndex = [...p.$('connection-joint').options].findIndex((o) =>
+      o.value.startsWith('seam:'),
+    );
+    p.fire(p.$('connection-joint'), 'change');
+    p.$('connection-cards').children[1].click();
+    await p.settle();
+    p.click('joints-close');
+    p.valid();
+    const own = p.id();
+    assert.notEqual(own, wide);
+    await p.set('rows', 2);
+    await p.settle();
+    p.valid();
+    assert.match(p.message(), /1 choice for single joints was dropped/);
+    const rings = p.id();
+    await step('undo', '440', '1', '0');
+    assert.equal(p.id(), own);
+    assert.match(p.text('seam-overrides'), /^1 seam is set differently/);
+    await step('undo', '440', '1', '0');
+    assert.equal(p.id(), wide);
+    await step('undo', '400', '1', '0');
+    await step('undo', '400', '3', '0');
+    assert.equal(p.id(), base);
+    assert(p.$('undo').disabled);
+    for (const expected of [
+      ['400', '1', '0'],
+      ['440', '1', '0'],
+      ['440', '1', '0'],
+      ['440', '1', '2'],
+    ])
+      await step('redo', ...expected);
+    assert.equal(p.id(), rings);
+    assert(p.$('redo').disabled);
+  },
+  // The keyboard stays where it was when a control draws its own section again.
+  async focus(p) {
+    await p.set('diameter', 5000);
+    const fix = p.d.querySelector('.field-error button');
+    fix.focus();
+    fix.click();
+    assert.equal(p.focus(), 'diameter');
+    await p.settle();
+    await p.start('dish');
+    // the plates
+    p.tab('printing');
+    const pick = p.$('plate-copy');
+    pick.focus();
+    pick.selectedIndex = pick.options.length - 1;
+    const chosen = pick.value;
+    p.fire(pick, 'change');
+    assert.equal(p.focus(), 'plate-copy');
+    assert.equal(p.$('plate-copy').value, chosen);
+    const plate = p.d.querySelector('[data-place=plate]');
+    plate.value = String(Number(p.text('figure-plates')) + 1);
+    await p.press('apply-plates');
+    for (let i = 0; i < 100 && p.$('auto-plates').disabled; i++) await wait(50);
+    assert.equal(p.focus(), 'apply-plates');
+    await p.press('auto-plates');
+    for (let i = 0; i < 100 && p.focus() !== 'apply-plates'; i++) await wait(50);
+    assert(p.$('auto-plates').disabled);
+    assert.equal(p.focus(), 'apply-plates');
+    // the joints
+    p.tab('joints');
+    await p.press('open-overrides');
+    p.$('joints-close').focus();
+    p.click('joints-close');
+    assert.equal(p.focus(), 'open-overrides');
+    p.click('open-overrides');
+    await p.choose('connection-scope', 'specific');
+    const cards = p.$('connection-cards');
+    p.$('connection-joint').value = 'root:0';
+    p.fire(p.$('connection-joint'), 'change');
+    cards.children[1].focus();
+    cards.children[1].click();
+    await p.settle();
+    await p.press('connection-inherit');
+    assert(cards.contains(p.d.activeElement) && p.d.activeElement.getAttribute('aria-checked') === 'true');
+    p.$('connection-joint').value = [...p.$('connection-joint').options].find((o) => o.value.startsWith('seam:')).value;
+    p.fire(p.$('connection-joint'), 'change');
+    cards.children[1].click();
+    await p.settle();
+    p.click('joints-close');
+    await p.press('seam-overrides-clear');
+    assert.equal(p.focus(), 'open-overrides');
+    // the saved designs
+    p.click('share-open');
+    for (const name of ['One', 'Two', 'Three']) {
+      p.$('config-name').value = name;
+      p.click('save-config');
+      await wait(5);
+    }
+    const bins = () => [...p.$('config-list').querySelectorAll('.close')];
+    assert.deepEqual(
+      bins().map((b) => b.getAttribute('aria-label')),
+      ['Delete Three', 'Delete Two', 'Delete One'],
+    );
+    for (const [at, next] of [
+      [1, 'Delete One'],
+      [1, 'Delete Three'],
+      [0, null],
+    ]) {
+      bins()[at].focus();
+      bins()[at].click();
+      assert.equal(p.d.activeElement.getAttribute('aria-label'), next);
+    }
+    assert.equal(p.focus(), 'save-config');
+  },
+  // Which saved design is on screen.
+  async saved(p) {
+    const save = (name) => {
+        p.click('share-open');
+        p.$('config-name').value = name;
+        p.click('save-config');
+        p.$('share').close();
+      },
+      option = (name) => [...p.$('start').options].find((o) => o.textContent === name).value,
+      shown = () => p.$('start').selectedOptions[0].textContent,
+      current = () => {
+        p.click('share-open');
+        const names = [...p.$('config-list').querySelectorAll('[aria-current=true] .load span')].map(
+          (n) => n.textContent,
+        );
+        p.$('share').close();
+        return names;
+      };
+    // two that differ only in where they point
+    await p.set('mountMode', 1);
+    const id = p.id();
+    save('East');
+    await wait(5);
+    await p.set('elevation', 45);
+    assert.equal(p.id(), id);
+    save('West');
+    for (const [name, elevation] of [
+      ['East', '30'],
+      ['West', '45'],
+      ['East', '30'],
+    ]) {
+      await p.choose('start', option(name));
+      p.valid();
+      assert.equal(p.$('elevation').value, elevation);
+      assert.equal(shown(), name);
+      assert.deepEqual(current(), [name]);
+    }
+    // turned since: still one of them, by its parts
+    await p.set('elevation', 60);
+    assert.match(shown(), /^(East|West)$/);
+    // saved by a version that gave it another ID
+    const key = 'petal.configurations',
+      list = JSON.parse(p.w.localStorage.getItem(key)).filter((x) => x.name === 'West');
+    list[0].id = 'AAAA-AAAA';
+    p.w.localStorage.setItem(key, JSON.stringify(list));
+    await p.start('dish');
+    await p.choose('start', option('West'));
+    p.valid();
+    assert.equal(shown(), 'West');
+    assert.deepEqual(current(), ['West']);
+    assert.doesNotMatch(p.text('config-list'), /AAAA/);
+    assert.match(p.text('config-list'), new RegExp(id));
+  },
   // The printer stays the person's own, whatever is loaded.
   async printer(p) {
     const { configOf, encodeConfig } = await import('../src/core/config.js'),
@@ -681,12 +1017,26 @@ const SECTIONS = {
     assert.equal(bed(), '325,320,325');
     assert.equal(p.$('bedPreset').selectedOptions[0].textContent, 'Bambu Lab H2D');
     assert(p.$('bedX').closest('.triple').hidden, 'a known printer needs no numbers');
+    // nor while the dish is updated or refused
+    p.type('diameter', 420);
+    assert(p.$('bedX').closest('.triple').hidden);
+    await wait(300);
+    assert(p.$('bedX').closest('.triple').hidden);
+    await p.settle();
+    await p.set('diameter', 5000);
+    assert.notEqual(p.problem(), '');
+    assert(p.$('bedX').closest('.triple').hidden);
     await p.start('dish');
     assert.equal(bed(), '325,320,325', 'starting over keeps the printer');
     await p.choose('bedPreset', '220,220,250');
     assert.equal(p.id(), base);
     await p.choose('bedPreset', 'custom');
     assert(!p.$('bedX').closest('.triple').hidden);
+    p.type('diameter', 420);
+    assert(!p.$('bedX').closest('.triple').hidden, 'another size stays open');
+    await p.settle();
+    assert(!p.$('bedX').closest('.triple').hidden);
+    await p.set('diameter', 400);
     const code = encodeConfig(configOf({ ...defaults, bedX: 300, bedY: 310, bedZ: 330, filament: 2 }));
     p.w.location.hash = '#' + code;
     await p.settle();
@@ -753,13 +1103,18 @@ const SECTIONS = {
     p.click('undo');
     await p.settle();
     assert.equal(p.id(), base, 'a move can be undone');
+    assert.equal(p.text('plate-status'), '', 'the note on the move goes with it');
     assert.equal(moved(), undefined);
     p.click('redo');
     await p.settle();
     assert.equal(p.id(), byHand, 'and made again');
+    field('yaw').value = String(Number(field('yaw').value) + 180);
+    await send();
+    assert.match(p.text('plate-status'), /moved\.$/);
     p.click('auto-plates');
     for (let i = 0; i < 100 && p.id() !== base; i++) await wait(50);
     assert.equal(p.id(), base);
+    assert.equal(p.text('plate-status'), '');
     assert.equal(p.w.location.hash, before);
     assert.equal(count(), n);
     await p.set('packPlates', 0);
@@ -829,6 +1184,55 @@ const SECTIONS = {
     await p.settle();
     p.valid();
     assert.equal(p.$('diameter').value, '400');
+  },
+  // An answer goes away with the settings it was about, also when they do not change in the form's own fields.
+  async answers(p) {
+    const find = async () => {
+        p.$('plateBudget').value = '1';
+        await p.press('fit-plates');
+        for (let i = 0; i < 400 && p.text('fit-plates') === 'Stop'; i++) await wait(100);
+        assert.match(p.text('fit-status'), /^\d+ mm: /);
+        assert(p.$('use-largest'));
+      },
+      gone = (why) => {
+        assert.equal(p.text('fit-status'), '', why);
+        assert.equal(p.d.getElementById('use-largest'), null, why);
+      };
+    await p.set('rimSupport', 0);
+    await p.choose('bedPreset', '325,320,325');
+    await find();
+    await p.choose('bedPreset', '350,350,350');
+    gone('another printer');
+    await find();
+    p.click('undo');
+    await p.settle();
+    gone('undo');
+    await find();
+    await p.start('portable');
+    gone('another start');
+    p.click('undo');
+    await p.settle();
+    // the button that takes the answer is gone afterwards
+    await find();
+    await p.press('use-largest');
+    p.valid();
+    assert.equal(p.focus(), 'fit-plates');
+    // Stopping gives up the search, not a change that waits for it. Without workers a search cannot be interrupted, only
+    // called off before its turn: so everything here happens at once.
+    const sent = async () => {
+      for (let i = 0; i < 20; i++) await null;
+    };
+    p.click('fit-plates');
+    await sent();
+    p.type('thickness', 3);
+    p.fire(p.$('thickness'), 'change');
+    await sent();
+    p.click('fit-plates');
+    await sent();
+    assert.equal(p.text('fit-status'), 'Stopped.');
+    await p.settle();
+    p.valid();
+    assert.equal(await resolved(p, 'thickness'), 3);
   },
   // The tools a browser agent may use go through the same form.
   async agent() {

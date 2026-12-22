@@ -1,8 +1,7 @@
 // The dialog that shares, saves and loads a design as a configuration code (core/config.js).
 import { VERSION, BUILD_ID } from '../core/version.js';
-import { configId, readConfig } from '../core/config.js';
 import { $, el, fill, download } from './dom.js';
-import { savedDesigns, storeDesigns } from './saved.js';
+import { savedDesigns, storeDesigns, identity, sameAs } from './saved.js';
 const savedDate = (at) => {
   const d = new Date(at);
   if (Number.isNaN(+d)) return '';
@@ -24,22 +23,19 @@ export function createShare({ shown, title, load, listed }) {
     $('config-code').value = now.code;
     // a page opened from a file has no address another device could open
     $('copy-link').hidden = location.protocol === 'file:';
+    const list = savedDesigns(),
+      current = sameAs(now, list);
     fill(
       $('config-list'),
-      savedDesigns().map((entry) => {
-        // The stored ID may be from a version that made IDs differently; the code says which design it is.
-        let id = entry.id;
-        try {
-          id = configId(readConfig(entry.code));
-        } catch {}
-        return el(
+      list.map((entry, i) =>
+        el(
           'li',
-          { 'aria-current': id === now.id ? 'true' : null },
+          { 'aria-current': current.includes(entry) ? 'true' : null },
           el(
             'button',
             { type: 'button', class: 'load', onclick: () => read(entry.code) },
             el('span', {}, entry.name),
-            el('small', {}, [id, savedDate(entry.at)].filter(Boolean).join(', ')),
+            el('small', {}, [identity(entry).id, savedDate(entry.at)].filter(Boolean).join(', ')),
           ),
           el(
             'button',
@@ -51,13 +47,15 @@ export function createShare({ shown, title, load, listed }) {
                 storeDesigns(savedDesigns().filter((x) => !(x.name === entry.name && x.at === entry.at)));
                 draw();
                 listed();
+                const rest = $('config-list').querySelectorAll('.close');
+                (rest[i] ?? rest[i - 1] ?? $('save-config')).focus();
                 say(`Deleted ${entry.name}.`);
               },
             },
             '×',
           ),
-        );
-      }),
+        ),
+      ),
     );
   }
   async function copy(text, what) {

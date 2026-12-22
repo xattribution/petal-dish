@@ -77,6 +77,21 @@ for (const [change, field] of [
   assert.equal(e?.field, field, JSON.stringify(change));
   validate({ ...p, ...e.suggestion });
 }
+// So does an aim that is out of the table's range as well: the mount's own stop, not the end of the table that the mount
+// would refuse next.
+for (const [mount, elevation, stop] of [
+  [{ mountDrive: 1 }, 200, 90],
+  [{ mountDrive: 1 }, 95, 90],
+  [{ mountDrive: 1 }, -50, 0],
+  [{ mountDrive: 0, seamJoint: 1 }, -50, -7.5],
+  [{ mountDrive: 0 }, -50, -10],
+  [{ mountDrive: 0 }, 200, 100],
+]) {
+  const p = { ...defaults, mountMode: 1, ...mount, elevation },
+    e = refusal(p);
+  assert.deepEqual(e.suggestion, { elevation: stop }, `${JSON.stringify(mount)} at ${elevation}`);
+  validate({ ...p, ...e.suggestion });
+}
 
 // Errors cross from the engine to the page as data.
 {

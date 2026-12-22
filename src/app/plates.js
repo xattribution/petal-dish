@@ -99,6 +99,7 @@ export function createPlates({ form, apply, pack, select }) {
         input = el('input', {
           type: 'number',
           step,
+          id: 'place-' + key,
           'data-place': key,
           value: String(shown),
           min: key === 'plate' ? 1 : null,
@@ -124,6 +125,11 @@ export function createPlates({ form, apply, pack, select }) {
       const problem = await apply(next.map(({ copy, plate, x, y, yaw }) => ({ copy, plate, x, y, yaw })));
       status.textContent = problem || `${nameOf(row)} moved.`;
     };
+    // it is off once the plates are packed, and a button that is off gives up the focus
+    const again = async () => {
+      await pack();
+      if ($('auto-plates').disabled) $('apply-plates').focus();
+    };
     const box = el(
       'details',
       { class: 'inner', open: open, ontoggle: () => (open = box.open) },
@@ -140,7 +146,7 @@ export function createPlates({ form, apply, pack, select }) {
         el('button', { type: 'button', id: 'apply-plates', onclick: send }, 'Move'),
         el(
           'button',
-          { type: 'button', id: 'auto-plates', disabled: !model.manualPacking, onclick: () => pack() },
+          { type: 'button', id: 'auto-plates', disabled: !model.manualPacking, onclick: again },
           'Pack again',
         ),
       ),
@@ -151,6 +157,7 @@ export function createPlates({ form, apply, pack, select }) {
   return {
     update(m) {
       model = m;
+      status.textContent = '';
       drawList();
       drawEditor();
     },

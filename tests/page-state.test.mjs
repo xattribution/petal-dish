@@ -1,12 +1,13 @@
-// The parts of the page that need no page: which form values count, the remembered printer, the code in the address, and
-// undo.
+// The parts of the page that need no page: which form values count, the remembered printer, the code in the address, the
+// saved designs, and undo.
 import assert from 'node:assert/strict';
 import { defaults } from '../src/core/params.js';
 import { settingsFrom } from '../src/app/form-values.js';
 import { printerMemory } from '../src/app/printer.js';
 import { codeInAddress } from '../src/app/address.js';
 import { createHistory } from '../src/app/history.js';
-import { configOf, encodeConfig, readConfig } from '../src/core/config.js';
+import { identity, sameAs } from '../src/app/saved.js';
+import { configId, configOf, encodeConfig, readConfig } from '../src/core/config.js';
 
 // --- form values
 {
@@ -86,7 +87,8 @@ import { configOf, encodeConfig, readConfig } from '../src/core/config.js';
   h.push('f', 'fd');
   assert.equal(h.undo(), 'e');
   assert.equal(h.undo(), 'd');
-  // the build after an undo pushes the code it was given: nothing changes, and redo stays
+  // the build after an undo turns out as the state it was given: nothing changes, and redo stays
+  h.replace('d');
   h.push('d');
   assert(h.canRedo);
   assert.equal(h.redo(), 'e');
@@ -108,5 +110,66 @@ import { configOf, encodeConfig, readConfig } from '../src/core/config.js';
   h.push('b', 'fd');
   h.push('a', 'fd');
   assert(!h.canUndo && h.current === 'a');
+  // a build that changes the state (a joint choice dropped, plates packed again) is not a step of its own
+  h.clear();
+  h.push('a');
+  h.push('b with a joint that is gone');
+  h.replace('b');
+  assert.equal(h.current, 'b');
+  assert.equal(h.undo(), 'a');
+  assert.equal(h.redo(), 'b');
+  // and when it leaves the state of before, there is no step
+  h.push('b with another');
+  h.replace('b');
+  assert.equal(h.undo(), 'a');
+  assert(!h.canUndo);
+  // a refused number is a step; correcting it, however late, is the same one, and so is the button that puts it right
+  h.clear();
+  h.push('a');
+  t += 5000;
+  h.push('b', 'diameter');
+  for (const fix of [() => h.push('d', 'diameter'), () => h.push('e', null, true)]) {
+    t += 5000;
+    h.push('refused', 'diameter');
+    h.unfinished();
+    t += 5000;
+    fix();
+    h.replace(h.current);
+    assert.equal(h.undo(), 'b');
+  }
+  // another setting changed meanwhile is a step of its own, and so is the number once it was built
+  h.push('refused', 'diameter');
+  h.unfinished();
+  t += 5000;
+  h.push('refused, thicker', 'thickness');
+  assert.equal(h.undo(), 'refused');
+  assert.equal(h.undo(), 'b');
+  h.push('c', 'diameter');
+  h.replace('c');
+  t += 5000;
+  h.push('d', 'diameter');
+  assert.equal(h.undo(), 'c');
+}
+// --- saved designs
+{
+  const save = (name, set, over = {}) => {
+      const cfg = configOf({ ...defaults, mountMode: 1, ...set });
+      return { name, id: configId(cfg), code: encodeConfig(cfg), ...over };
+    },
+    names = (shown, list) => sameAs(identity(shown), list).map((x) => x.name);
+  // two that print the same parts and point another way: the one that points the same way is the one on screen
+  const east = save('East', { elevation: 30 }),
+    west = save('West', { elevation: 45 });
+  assert.equal(east.id, west.id);
+  assert.deepEqual(names(west, [east, west]), ['West']);
+  assert.deepEqual(names(east, [east, west]), ['East']);
+  assert.deepEqual(names(save('', { elevation: 60 }), [east, west]), ['East', 'West'], 'turned since: either');
+  assert.deepEqual(names(save('', { diameter: 500 }), [east, west]), []);
+  // the ID a version before gave to the same design does not matter; a code that cannot be read does no harm
+  const old = { ...west, id: 'AAAA-AAAA' },
+    broken = { name: 'Broken', id: west.id, code: 'P1.oops' };
+  assert.deepEqual(names(west, [old]), ['West']);
+  assert.deepEqual(names(save('', { elevation: 60 }), [old]), ['West']);
+  assert.deepEqual(identity(broken), { id: west.id, code: 'P1.oops' });
 }
 console.log('PASS page state');

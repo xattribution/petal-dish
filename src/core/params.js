@@ -11,7 +11,7 @@ import { feedProblem } from '../feed/polarization.js';
 //   zero       what 0 means where it is not an amount; 0 is then allowed beside the range or the values
 //   affects    what a change can reach: 'dish' (segmentation, petals, hub and how they sit on the bed), 'feed' and 'mount'
 //              (their parts and figures), 'seams' (clips, levers and wedge keys, which every build makes anew), 'pose' (only
-//              where things point or a mark is set), 'plates', 'text' (guide, hardware list, slicer settings)
+//              where things point or a mark is set), 'plates', 'text' (guide, hardware list, weights)
 //   when       whether the setting applies, given the others; left out when it always does. While it is false nothing
 //              may read the setting, because the memo keys then leave it out
 //   only       for a mesh in `affects` that the setting reaches in fewer cases than `when` says, or in more: its own test
@@ -730,7 +730,7 @@ export const reaches = (k, mesh, p) =>
 // it); feedSkew is the angle of a linear signal. Both only say where the marks are set: the printed parts are the same.
 // feedCollar 1 prints a split collar with a degree scale for a feed feedOuter across. plasticEr: the relative
 // permittivity of the plastic the polarizer is printed in.
-// filament, for weights and slicer settings: 0 ASA, 1 PETG, 2 PCTG, 3 PLA.
+// filament, for the weights and the shopping list: 0 ASA, 1 PETG, 2 PCTG, 3 PLA.
 // azimuthKnob 1: the azimuth bolt points up and takes a printed hand knob; 0: a socket head from above.
 // Rod count (feedLegs): 0 automatic (4 rods when the petal count divides by 4, else 3), or 3 or 4.
 // Stiffeners (stiffeners.js): rimBand 0 none, 1 L (a wall behind the rim, square to the dish), 2 U (its foot bent 90°
@@ -903,13 +903,7 @@ const nearest = (k, v) => {
 };
 export function validate(p) {
   validateConnections(p.connections);
-  for (const k in PARAMS) if (!isAllowed(k, p[k])) throw new SettingError(allowedText(k), k, { [k]: nearest(k, p[k]) });
-  if (p.feedMode && p.sectors && (p.feedLegs ? p.sectors % p.feedLegs : p.sectors % 4 && p.sectors % 3))
-    throw p.feedLegs
-      ? new SettingError('Petal count must be divisible by the rod count.', 'feedLegs', { feedLegs: 0, sectors: 0 })
-      : new SettingError('Rods need 6, 8, 12 or 16 petals, or automatic petals.', 'sectors', { sectors: 0 });
-  const problem = feedProblem(p);
-  if (problem) throw problem;
+  // Before the table: these ranges are narrower, so its nearest elevation would be refused next.
   if (p.mountMode && p.mountDrive && (p.elevation < 0 || p.elevation > 90))
     throw new SettingError(
       'With the geared drive, elevation must be between 0 and 90°: the drive runs between those stops.',
@@ -922,6 +916,13 @@ export function validate(p) {
       'elevation',
       { elevation: -7.5 },
     );
+  for (const k in PARAMS) if (!isAllowed(k, p[k])) throw new SettingError(allowedText(k), k, { [k]: nearest(k, p[k]) });
+  if (p.feedMode && p.sectors && (p.feedLegs ? p.sectors % p.feedLegs : p.sectors % 4 && p.sectors % 3))
+    throw p.feedLegs
+      ? new SettingError('Petal count must be divisible by the rod count.', 'feedLegs', { feedLegs: 0, sectors: 0 })
+      : new SettingError('Rods need 6, 8, 12 or 16 petals, or automatic petals.', 'sectors', { sectors: 0 });
+  const problem = feedProblem(p);
+  if (problem) throw problem;
   if (anySeam(p, [1, 2]) && clipStrain(p) * 100 > p.clipAllowableStrain) {
     const softer = { clipDetent: PARAMS.clipDetent.min };
     throw new SettingError(

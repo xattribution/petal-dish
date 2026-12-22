@@ -1,7 +1,7 @@
 // Where a design starts: a preset or a saved one, and the person's printer.
 import { $, el, fill } from './dom.js';
 import { PRESETS, PRINTERS, VOLUMES, presetSettings, presetOf } from './presets.js';
-import { savedDesigns } from './saved.js';
+import { savedDesigns, sameAs } from './saved.js';
 import { printerMemory } from './printer.js';
 const BED = ['bedX', 'bedY', 'bedZ'];
 //   load(p)          show these settings, with no joint set by hand
@@ -59,6 +59,7 @@ export function createStart({ form, load, loadCode, rebuild }) {
     else if (kind === 'saved') loadCode(savedDesigns()[Number(id)].code);
   };
   return {
+    showBed,
     printer: () => memory.get() ?? {},
     printerDifference: (p) => memory.difference(p),
     printerChosen() {
@@ -67,10 +68,11 @@ export function createStart({ form, load, loadCode, rebuild }) {
       showBed();
     },
     // Which start the design on screen still is; 'Your design' once it is none of them.
-    draw(id, p = form.values()) {
+    //   shown  its {id, code};   p  its settings
+    draw(shown, p) {
       const preset = presetOf(p),
         saved = savedDesigns(),
-        mine = saved.findIndex((x) => x.id === id);
+        mine = saved.indexOf(sameAs(shown, saved)[0]);
       fill(
         from,
         el('option', { value: 'own', hidden: true }, 'Your own settings'),
