@@ -22,7 +22,7 @@ sides = "right";      // [right, left, both]
 stand_holes = false;  // no base: 4 counterbored stand_m holes from the top of the yoke plate; assembly omits the base
 base_screws = true;   // base: 4 counterbored stand_m holes to a stand. The app's tripod base turns them off and adds leg sockets
 fasteners = true;     // false: every bolt hole, insert pilot and nut or head pocket left out. The app bundles these blanks
-                      // and cuts the holes for the selected sizes itself (dist/mount-fasteners.js mirrors the cuts below)
+                      // and cuts the holes for the selected sizes itself (src/mount/mount-fasteners.js mirrors the cuts below)
 head_pockets = true;  // false: plain holes in the cheek; the elevation (and arc lock) bolt heads sit on its inner face with a washer
 nut_pocket = true;    // false: plain azimuth hole in the base; the nut and a washer sit under the base
 stand_counterbore = true;   // false (no base): plain stand holes in the yoke plate; socket heads and washers on its top

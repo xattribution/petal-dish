@@ -46,7 +46,7 @@ if __name__ == '__main__':
     render('simple-mount-both.png', '300,-330,250,0,20,75', ['el=20', 'show_dish=false', 'sides="both"'])
     with tempfile.TemporaryDirectory() as d:
         # Tripod base: the app adds the leg sockets in JavaScript, so export its model-frame mesh and three leg stubs.
-        js = f"""import('./dist/geometry.js').then(async g=>{{const fs=await import('node:fs'),{{binarySTL}}=await import('./dist/mesh.js'),{{apply}}=await import('./dist/scene.js'),{{solidScope,cylinder}}=await import('./dist/solid.js');
+        js = f"""import('./src/dish/geometry.js').then(async g=>{{const fs=await import('node:fs'),{{binarySTL}}=await import('./src/core/mesh.js'),{{apply}}=await import('./src/core/scene.js'),{{solidScope,cylinder}}=await import('./src/core/solid.js');
 const m=g.build({{mountMode:1,mountBase:2}}),b=m.parts.find(p=>p.id==='mount-base'),t=m.mount.tripod;
 fs.writeFileSync('{d}/base.stl',Buffer.from(binarySTL({{v:b.mesh.v.map(q=>apply(b.mesh.toModel,q)),f:b.mesh.f}})));
 solidScope(()=>{{let s=null;for(const l of t.legs){{const c=cylinder(l.boreEnd,l.boreEnd.map((v,k)=>v+l.axis[k]*(t.engagement+90)),t.d/2,48);s=s?s.union(c):c;}}fs.writeFileSync('{d}/legs.stl',Buffer.from(binarySTL(s.mesh())));}});}});"""

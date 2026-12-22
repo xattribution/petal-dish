@@ -1,5 +1,5 @@
 """Export the seam lever STLs (M3 and M4 holes) from cad/seam-lever.scad and bundle them for the app.
-Writes cad/STL/seam-lever-M3|M4/*.stl (print orientation) and dist/lever-meshes.js (print + installed station-frame meshes).
+Writes cad/STL/seam-lever-M3|M4/*.stl (print orientation) and src/dish/lever-meshes.js (print + installed station-frame meshes).
 Requires OpenSCAD on PATH. Run after changing cad/seam-lever.scad or the seam station geometry."""
 import json, hashlib, pathlib, subprocess, tempfile, re, trimesh
 
@@ -30,7 +30,7 @@ with tempfile.TemporaryDirectory() as tmp:
             entry[part] = {'print': pack(printed), 'installed': pack(installed), 'open': pack(opened)}
         export('plate', hole_d, folder / 'plate.stl')
         bundle[f'M{size}'] = entry
-pathlib.Path('dist/lever-meshes.js').write_text('// Generated from cad/seam-lever.scad by scripts/pack-lever.py; do not hand-edit.\n'
+pathlib.Path('src/dish/lever-meshes.js').write_text('// Generated from cad/seam-lever.scad by scripts/pack-lever.py; do not hand-edit.\n'
     '// Installed meshes are in the seam station frame: X across the seam, Y toward the shell, Z along the seam.\n'
     'export const leverMeshes=' + json.dumps(bundle, separators=(',', ':')) + ';\n')
-print('dist/lever-meshes.js', pathlib.Path('dist/lever-meshes.js').stat().st_size, 'bytes')
+print('src/dish/lever-meshes.js', pathlib.Path('src/dish/lever-meshes.js').stat().st_size, 'bytes')

@@ -372,7 +372,7 @@ With the mount fitted on a 220 mm bed, two or three plates are refused with the 
 
 ## Configuration codes and automatic rod count (2026-10-09)
 
-**Configuration codes.** `dist/config.js` turns a design into a code (`P1.` and deflated JSON in URL-safe base64) and an 8-character ID. The code holds every setting that differs from a frozen P1 baseline, joint overrides, accessories left off the plates and any hand arrangement of the plates. `tests/config.test.mjs` checks:
+**Configuration codes.** `src/core/config.js` turns a design into a code (`P1.` and deflated JSON in URL-safe base64) and an 8-character ID. The code holds every setting that differs from a frozen P1 baseline, joint overrides, accessories left off the plates and any hand arrangement of the plates. `tests/config.test.mjs` checks:
 
 - Exact round trips for plain settings, joint overrides, print selection and a hand-moved hub, through a real build: the rebuilt model gives the same code, rows and positions within 1e-6 mm.
 - Key order and float noise do not change the code or the ID, and 72 different settings give 72 different IDs.
@@ -385,7 +385,7 @@ Typical lengths: the defaults are 11 characters, a 600 mm CORE One L dish 18, a 
 
 ## Rim band and underside ribs (2026-10-09)
 
-A first ASA petal flexed at its free rim edge each time the nozzle reached the end of a layer and turned around. Each outer petal now has a **rim band** by default: a 3 mm wall behind the rim, 14 mm deep, so every print layer ends in a hook. U (a round bend toward the hub with a 2 mm lip) and triangle (a 45° brace back to the shell) are options, as are **diamond-grid ribs** on the underside. Geometry: `dist/stiffeners.js`; the print-layer sections and a rear view are in PRINTING-LARGE-PETALS.md.
+A first ASA petal flexed at its free rim edge each time the nozzle reached the end of a layer and turned around. Each outer petal now has a **rim band** by default: a 3 mm wall behind the rim, 14 mm deep, so every print layer ends in a hook. U (a round bend toward the hub with a 2 mm lip) and triangle (a 45° brace back to the shell) are options, as are **diamond-grid ribs** on the underside. Geometry: `src/dish/stiffeners.js`; the print-layer sections and a rear view are in PRINTING-LARGE-PETALS.md.
 
 `tests/stiffeners.test.mjs` checks nine designs: L, U and triangle on 400 and 600 mm dishes with 6 and 8 petals, deep (f/D 0.25) and shallow (0.8) dishes, 6 and 30 mm depths, the faceted rear, two staggered rings with levers, and a prime-focus feed with clips and ribs. For every petal:
 

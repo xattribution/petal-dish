@@ -1,5 +1,5 @@
 """Cross-sections of the Gregorian collector for three dish shapes (docs/gregorian-collector.png).
-Geometry comes from dist/feed.js; rays are traced exactly: down to the parabola, through F1, onto the ellipse, to F2.
+Geometry comes from src/feed/feed.js; rays are traced exactly: down to the parabola, through F1, onto the ellipse, to F2.
 Usage: python3 scripts/render-collector.py
 """
 import json, subprocess, pathlib, numpy as np, matplotlib
@@ -7,7 +7,7 @@ matplotlib.use('Agg'); import matplotlib.pyplot as plt
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CASES = [{'fd': .3}, {'fd': .42}, {'fd': .6, 'collectorAngle': 20}]
-JS = """import('./dist/geometry.js').then(async g=>{const {feedGeometry}=await import('./dist/feed.js');
+JS = """import('./src/dish/geometry.js').then(async g=>{const {feedGeometry}=await import('./src/feed/feed.js');
 const out=JSON.parse(process.argv[1]).map(c=>{const p={...g.defaults,feedMode:3,...c},f=feedGeometry(p,{n:6,rows:1});
 return {p:{D:p.diameter,fd:p.fd,theta:p.collectorAngle},bowl:f.bowl,mast:f.mast,legs:f.legs.map(l=>[l.lower,l.upper]),rodD:f.rodDiameter};});
 console.log(JSON.stringify(out));});"""

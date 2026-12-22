@@ -82,11 +82,11 @@ These were measured, but not changed yet. Each needs a design decision or a test
 
 | Item | Why | Where |
 |---|---|---|
-| Same flange section on both seam edges | The upper flange has a 45° gusset, about 125 mm² of section; the bed flange is a 3 mm slab plus chamfer, about 50 mm². The two edges of one petal bow differently. Gusset the bed flange too (+6% material), or core the upper one | `flange()` in `dist/geometry.js` |
+| Same flange section on both seam edges | The upper flange has a 45° gusset, about 125 mm² of section; the bed flange is a 3 mm slab plus chamfer, about 50 mm². The two edges of one petal bow differently. Gusset the bed flange too (+6% material), or core the upper one | `flange()` in `src/dish/geometry.js` |
 | More bolt stations, one near the rim | Bolt mode places 2 per seam up to 240 mm: 68 mm apart on 400 mm, 118 mm on 600 mm, 34–59 mm short of the rim. The rim is where the wedge gap and bed lift are largest. One per ~60 mm plus one at the rim band | `countOf` in `flange()` |
 | Upper-flange bolt seats at 10+ petals | The seat faces down at 54–67° from vertical, a real overhang under the nut and washer. Put the head on the bed-side flange and an insert in the upper gusset, or roof the seat at 45° | `flange()` seats |
-| Reflector edge ledge on the bed seam | The shell is set back 0.2 mm, so layer 2 is about 2.2 mm wider than layer 1 along the whole seam, and a brim welds to the reflector edge. A small front chamfer, or a rear part flush with the flange face | `clipped()` in `dist/geometry.js` |
-| Rim band at 6 petals | Its inner face reaches 58–60° from vertical near the top of the print. The repo's printability check fails the default 600 mm petal on it. Cap it at 45°, or prefer 8 petals at 600 mm and up | `dist/stiffeners.js` |
-| Cassegrain secondary | It prints with no flat bed contact. A support-free plano-convex back puts the rim 0–15 mm above the boss, so the stem would have to be re-solved. Today: support it in the slicer | `dist/feed.js` |
-| Kit export speed | The PDF views (about 2 s) and re-welding the plate STLs (about 0.8 s) dominate | `dist/manual.js`, `binarySTL` |
+| Reflector edge ledge on the bed seam | The shell is set back 0.2 mm, so layer 2 is about 2.2 mm wider than layer 1 along the whole seam, and a brim welds to the reflector edge. A small front chamfer, or a rear part flush with the flange face | `clipped()` in `src/dish/geometry.js` |
+| Rim band at 6 petals | Its inner face reaches 58–60° from vertical near the top of the print. The repo's printability check fails the default 600 mm petal on it. Cap it at 45°, or prefer 8 petals at 600 mm and up | `src/dish/stiffeners.js` |
+| Cassegrain secondary | It prints with no flat bed contact. A support-free plano-convex back puts the rim 0–15 mm above the boss, so the stem would have to be re-solved. Today: support it in the slicer | `src/feed/feed.js` |
+| Kit export speed | The PDF views (about 2 s) and re-welding the plate STLs (about 0.8 s) dominate | `src/export/manual.js`, `binarySTL` |
 | Try printing outer petals rim-down | Both seams would rise as identical walls and the rim band would become a long foot. Radial bending then crosses layers, and the root needs a 45° underside. Print one petal each way before deciding | – |

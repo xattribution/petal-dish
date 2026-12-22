@@ -1,0 +1,7 @@
+# generated
+src/core/version.js
+src/dish/lever-meshes.js
+src/mount/mount-meshes.js
+*.html
+*.py
+*.sh
