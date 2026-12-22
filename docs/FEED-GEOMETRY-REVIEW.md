@@ -2,7 +2,7 @@
 
 The broad revision-6 pyramid is replaced by a small rounded rod collar and side-insert ear. Their tapers follow the dish underside; only the internal rod bore follows the calculated rod angle. There are no separate rim shoes or backers.
 
-![Default actual CAD, six angles and installed hardware](feed-review/400-0.42-1.png)
+![400 mm dish with 6 petals and 3 rods, the default at revision 7: actual CAD, six angles and installed hardware](feed-review/400-0.42-1.png)
 
 The default mounting petal adds approximately **1.52 cm³**, versus 7.45 cm³ for revision 6: about **80% less added material**. Maximum local underside depth is approximately 7.55 mm for the default 6.35 mm rod. Both dimensions grow with the supplied rod diameter.
 

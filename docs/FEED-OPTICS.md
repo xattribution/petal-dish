@@ -1,6 +1,6 @@
 # Compact feed support and frequency sizing, accessory revision 8
 
-![Actual integrated petal geometry](feed-review/400-0.42-1.png)
+![Rod sockets in the petal and the carrier, drawn for a 400 mm dish with 6 petals and 3 rods](feed-review/400-0.42-1.png)
 
 ## Layouts at a glance
 
@@ -70,7 +70,7 @@ For a 400 mm dish, a 4λ secondary is approximately 500 mm across at 2.4 GHz: au
 
 The returned ray bundle must clear the 30 mm hub with 1.5 mm radial margin. That is a condition for rays. A real focused spot is wider: at 12.2 GHz only about 17% of the signal of a 500 mm dish fits through the 30 mm hole (a loss of 7.7 dB), and the horn behind it would have to be about 108 mm across. PETAL reports this share and warns below 70%. Use prime focus instead. The check does not certify physical clearance for a rear horn, connector or cable. A small central standoff is generated in 5 mm increments so rods clear the secondary edge. It is part of the single puck, not a separate arm structure.
 
-The secondary has a flat back, at least 10 mm behind the vertex and 1.5 mm behind the edge, with one blind short-M4-insert pocket. It prints on that back, reflecting face up, without support. No screw breaks the reflecting face. Use the generated hardware schedule: puck/standoff height changes the screw length. A 4 mm total metal washer/spacer stack leaves nominally 5 mm screw entry. Verify actual insert length and tip clearance before tightening.
+The secondary has a flat back, at least 10 mm behind the vertex and 1.5 mm behind the edge, with one blind short-M4-insert pocket. It prints on that back, reflecting face up, without support. No screw breaks the reflecting face. Use the generated hardware schedule: puck/standoff height changes the screw length. A metal washer/spacer stack leaves nominally 5 mm screw entry. It is 4 mm thick, or 9 mm where the screw has to be the next stock length. Verify actual insert length and tip clearance before tightening.
 
 ## Gregorian collector
 
@@ -105,7 +105,7 @@ At 10 GHz a 400 mm, f/D 0.42 dish gets a 4 λ (120 mm) bowl by default, which th
 
 **Match the insert to the angle.** Width and half-angle are not independent. An open round insert 30 mm across is 10 dB down at about 49° at 12.2 GHz, not at 25°. With both set to 30 mm and 25° most of the signal misses the insert's beam and the estimate falls to 30% efficiency. 25° takes an opening of about 57 mm at 12.2 GHz.
 
-**Mechanics.** The reflecting face is the exact ellipsoid; a ray cast against the printed mesh finds it within 0.01 mm everywhere inside the rim. The bowl prints on its flat top with the reflecting face up and no supports: the back follows the face at 3 mm or a 45° cone, whichever is steeper. Where each rod goes in, the wall thickens between the flat top and the rim, so nothing hangs below the rim or into the signal path. The rod runs just above the back cone, enters at the rim and stops inside the thickened wall, with 1.5 mm of wall over the reflecting face and 1 mm under the top. Each seat is the rod's collar swept at 45° up to the flat top, so it stands on the bed in print. One cross bolt (M3 for rods 6 mm and up, M2 below) passes through flat side faces in open air and is match-drilled through the rod. The bowl end takes 1.6 rod diameters of engagement (at least 8–10 mm), because the bolt pins it. The mast foot bolts to the flat hub front on the four hub-to-mount through bolts; the cup and foot each take an M3 set screw into a short heat-set insert. The cable runs inside the mast and out through the hub center. Very deep dishes leave no room for a tube, and the cup then stands on a printed pedestal.
+**Mechanics.** The reflecting face is the exact ellipsoid; a ray cast against the printed mesh finds it within 0.01 mm everywhere inside the rim. The bowl prints on its flat top with the reflecting face up and no supports: the back follows the face at 3 mm or a 45° cone, whichever is steeper. Where each rod goes in, the wall thickens between the flat top and the rim, so nothing hangs below the rim or into the signal path. The rod runs just above the back cone, enters at the rim and stops inside the thickened wall, with 1.5 mm of wall over the reflecting face and 1 mm under the top. Each seat is the rod's collar swept at 45° up to the flat top, so it stands on the bed in print. One cross bolt (M3 for rods 6 mm and up, M2 below) passes through flat side faces in open air and is match-drilled through the rod. The bowl end takes 1.6 rod diameters of engagement (at least 8–10 mm), because the bolt pins it. The mast foot bolts to the flat hub front on the four hub-to-mount through bolts; the cup and foot each take an M3 set screw into a short heat-set insert. The cable runs inside the mast and out through the hub center. The flare under a wide cup reaches below the socket; the set screw then sits lower, at the end of an opening in the flare. Very deep dishes leave no room for a tube, and the cup then stands on a printed pedestal. If a wide cup would stand so low that it covers the four mount nuts, PETAL refuses the design.
 
 ## Rod cuts, tolerances and retention
 

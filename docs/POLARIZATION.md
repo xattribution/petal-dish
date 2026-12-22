@@ -52,15 +52,15 @@ A plastic slab stands across a thin sleeve that slides into the throat. The part
 
 `slab thickness = 0.124 × bore`, `notch = 0.48 λ`, `straight part = (90° - the share of both notches) / (difference per mm)`
 
-The difference per mm comes from a table of waveguide solutions for `frequency × bore` from 200 to 250 GHz mm and is scaled with `(permittivity - 1)`. Outside that range PETAL refuses and names the throat that would fit. Below it the wave hardly travels down the throat (the cutoff is at 175.7 GHz mm); above it a second wave type gets through.
+The difference per mm comes from a table of waveguide solutions for `frequency × bore` from 200 to 250 GHz mm and is scaled with `(permittivity - 1)`. The sleeve wall (0.8 mm) and the air around it (0.15 mm) are the same in every size. They take a larger share of a small throat and weaken the slab there, so a factor for the bore corrects the table. Outside the range PETAL refuses and names the throat that would fit. Below it the wave hardly travels down the throat (the cutoff is at 175.7 GHz mm). Above it the sizes were not calculated. A second wave type can travel in the throat from 229.5 GHz mm; a centered slab does not excite it.
 
 | Throat | Frequency | Slab | Notch | Straight | Total | Under 3 dB axial ratio |
 | --- | --- | --- | --- | --- | --- | --- |
-| 28.5 mm | 7.5 GHz | 3.6 mm | 19 mm | 29.4 mm | 67.4 mm | 6.90 to 9.00 GHz |
-| 20 mm | 11.7 GHz | 2.4 mm | 12 mm | 21.6 mm | 45.6 mm | 10.06 to 14.04 GHz |
-| 20 mm | 12.2 GHz | 2.4 mm | 12 mm | 20.6 mm | 44.6 mm | 10.49 to 14.50 GHz |
-| 17.475 mm | 12.2 GHz | 2.2 mm | 12 mm | 17.8 mm | 41.8 mm | 11.26 to 14.64 GHz |
-| 16 mm | 14 GHz | 2.0 mm | 10 mm | 16.8 mm | 36.8 mm | 12.30 to 16.80 GHz |
+| 28.5 mm | 7.5 GHz | 3.6 mm | 19 mm | 29.9 mm | 67.9 mm | 6.90 to 9.00 GHz |
+| 20 mm | 11.7 GHz | 2.4 mm | 12 mm | 23.1 mm | 47.1 mm | 10.06 to 14.04 GHz |
+| 20 mm | 12.2 GHz | 2.4 mm | 12 mm | 22.1 mm | 46.1 mm | 10.49 to 14.50 GHz |
+| 17.475 mm | 12.2 GHz | 2.2 mm | 12 mm | 19.8 mm | 43.8 mm | 11.26 to 14.64 GHz |
+| 16 mm | 14 GHz | 2.0 mm | 10 mm | 19.0 mm | 39.0 mm | 12.30 to 16.80 GHz |
 
 The throat has to be round and straight for the length of the cartridge plus 8 mm in front of the probe. Estimated loss: 0.21 dB.
 
@@ -71,7 +71,7 @@ The index ring clamps on the outside of the feed. The flange of the cartridge cl
 The disc is a flat mirror in front of the focus, facing the dish. It folds the focus down to a feed on the hub mast. Its face carries copper strips on a sheet of plastic over foil. The part of the wave along the strips returns with another delay than the part across them. With the right plastic thickness the difference is a quarter of a period.
 
 - Focal length `f`, disc a distance `h` below the focus: strips at `f - h`, phase center of the feed at `f - 2h`.
-- The disc is the smallest one that hides the feed and its cup in its own shadow. A slimmer feed gives a smaller disc. On a 500 mm dish of f/D 0.42 at 12.2 GHz: 98 mm for a feed 24 mm across, 125 mm for 40 mm.
+- The disc is the smallest one that hides the feed and its cup in its own shadow. A slimmer feed gives a smaller disc. On a 500 mm dish of f/D 0.42 at 12.2 GHz: 107 mm across the strips for a feed 24 mm across, 132 mm for 40 mm (110 and 135 mm over the plastic edge). It is up to 9 mm smaller when the phase center of the feed lies 10 mm or more above its cup.
 - Pitch is twice the tape width, between 0.2 and 0.3 wavelengths.
 
 | Frequency | Tape | Pitch | Plastic | Under 3 dB axial ratio | Under 1 dB |
