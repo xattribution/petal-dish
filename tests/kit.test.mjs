@@ -315,14 +315,18 @@ console.log('PASS README order and wording, drive test pieces, progress');
   assert.equal(filamentOf({ kind: 'clip' }, { filament: 3, clipMaterial: 1 }).name, 'ASA');
 }
 // Everything a kit says agrees with what is in it: the plastics, the files it names, and what its plates set.
-const pdfText = (data) =>
-  [
-    ...Buffer.from(data)
-      .toString('latin1')
-      .matchAll(/FlateDecode[^]*?stream\r?\n([^]*?)\r?\nendstream/g),
-  ]
-    .map((q) => inflateSync(Buffer.from(q[1], 'latin1')).toString('latin1'))
+// Each stream is as long as its /Length says: its last byte may look like the start of the line break after it.
+const pdfText = (data) => {
+  const pdf = Buffer.from(data).toString('latin1');
+  return [...pdf.matchAll(/<<([^>]*FlateDecode[^>]*)>>\s*stream\r?\n/g)]
+    .map((q) => {
+      const start = q.index + q[0].length,
+        end = start + Number(q[1].match(/\/Length (\d+)/)[1]);
+      assert.match(pdf.slice(end, end + 12), /^\r?\nendstream/);
+      return inflateSync(Buffer.from(pdf.slice(start, end), 'latin1')).toString('latin1');
+    })
     .join('\n');
+};
 const petals = { diameter: 400, resolution: 10, rows: 2, sectors: 10 };
 for (const [name, o, check] of [
   [
