@@ -316,9 +316,10 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     const node = $(key),
       f = places[key]?.field ?? {};
     if (node.type === 'checkbox') node.checked = Boolean(v);
-    else if (v === null)
+    else if (v === null) {
       node.value = ''; // a step back to a field that was left empty
-    else if (f.placeholder) node.value = v || '';
+      if (f.automatic) $(key + '-auto').checked = false;
+    } else if (f.placeholder) node.value = v || '';
     else if (f.stock) {
       if (f.automatic) $(key + '-auto').checked = v === 0;
       node.value = Number(((v || defaults[key]) / scale(key)).toPrecision(12));

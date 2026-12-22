@@ -650,6 +650,15 @@ const SECTIONS = {
       p.valid();
       assert.equal(p.$('elevation').value, stop);
     }
+    // over the plates the aim is hidden: the button brings its field back
+    await p.enter('elevation', 200);
+    p.tab('printing');
+    assert.equal(p.d.querySelector('[data-view][aria-pressed=true]').dataset.view, 'layout');
+    p.$('view-error').querySelector('button').click();
+    assert.equal(p.d.querySelector('[data-view][aria-pressed=true]').dataset.view, 'assembled');
+    assert.equal(p.focus(), 'elevation');
+    await p.press('undo');
+    p.valid();
     await p.start('dish');
     // one that does not apply goes back to the design's value, in the form too
     await p.set('ribs', 1);
@@ -879,6 +888,114 @@ const SECTIONS = {
     assert.equal(p.id(), rings);
     assert(p.$('redo').disabled);
   },
+  // Going back brings all of the state back: the joints' own texts, an emptied number, the printer.
+  async back(p) {
+    const undo = async () => {
+        await p.press('undo');
+        await p.settle();
+      },
+      rods = () => [p.$('rodDiameter-auto').checked, p.$('rodDiameter').value];
+    // a joint set by hand while the design is refused
+    await p.set('diameter', 5000);
+    await wait(1050);
+    const before = [p.text('joint-count'), p.text('seam-overrides')];
+    p.click('open-overrides');
+    await p.choose('connection-scope', 'specific');
+    p.$('connection-joint').selectedIndex = 2;
+    p.fire(p.$('connection-joint'), 'change');
+    p.$('connection-cards').children[1].click();
+    await p.settle();
+    p.click('joints-close');
+    assert.notDeepEqual([p.text('joint-count'), p.text('seam-overrides')], before);
+    await undo();
+    assert.equal(p.$('diameter').value, '5000');
+    assert.deepEqual([p.text('joint-count'), p.text('seam-overrides')], before);
+    await undo();
+    p.valid();
+    // a number that was emptied, before a start that sets it to automatic
+    await p.set('feedMode', 1);
+    if (p.$('rodDiameter-auto').checked) await p.set('rodDiameter-auto', false);
+    await wait(1050);
+    await p.enter('rodDiameter', '');
+    assert.notEqual(p.problem(), '');
+    assert.deepEqual(rods(), [false, '']);
+    await wait(1050);
+    await p.start('portable');
+    assert.equal(rods()[0], true);
+    await undo();
+    assert.deepEqual(rods(), [false, '']);
+    assert.notEqual(p.problem(), '');
+    // the printer: the boxes for its size close, and the next start keeps the one that was there before
+    await p.start('dish');
+    await wait(1050);
+    const boxes = p.$('bedX').closest('.triple');
+    await p.choose('bedPreset', 'custom');
+    assert(!boxes.hidden);
+    await p.set('bedX', 235);
+    await undo();
+    assert(boxes.hidden);
+    await p.start('portable');
+    assert.equal(p.$('bedX').value, '220');
+    await wait(1050);
+    await p.choose('bedPreset', '350,350,350');
+    await undo();
+    await p.start('dish');
+    assert.equal(p.$('bedX').value, '220');
+    // the keyboard moves on when the last step is undone
+    while (!p.$('undo').disabled) await undo();
+    assert.equal(p.focus(), 'redo');
+    while (!p.$('redo').disabled) await p.press('redo');
+    assert.equal(p.focus(), 'undo');
+  },
+  // What the person does while the page still works on the last change counts too.
+  async quick(p) {
+    // a screw size and then a style, for one joint
+    p.click('open-overrides');
+    await p.choose('connection-scope', 'specific');
+    p.$('connection-joint').selectedIndex = 2;
+    p.fire(p.$('connection-joint'), 'change');
+    const joint = p.$('connection-joint').value;
+    p.$('connection-size').value = '4';
+    p.fire(p.$('connection-size'), 'change');
+    assert.equal(p.$('connection-size').value, '4');
+    p.$('connection-cards').children[2].click();
+    await p.settle();
+    p.click('joints-close');
+    p.valid();
+    assert.deepEqual((await resolved(p, 'connections')).joints[joint], { seamBolt: 4, seamJoint: 2 });
+    await p.start('dish');
+    // a position on a plate
+    p.tab('printing');
+    const x = () => p.d.querySelector('[data-place=x]'),
+      was = x().value;
+    p.type('filament', 1);
+    x().value = '33';
+    await p.settle();
+    assert.equal(x().value, '33');
+    p.$('plate-copy').selectedIndex = 1;
+    p.fire(p.$('plate-copy'), 'change');
+    assert.notEqual(x().value, '33');
+    p.$('plate-copy').selectedIndex = 0;
+    p.fire(p.$('plate-copy'), 'change');
+    assert.equal(x().value, was);
+    // a search for the largest dish works with the design as changed
+    const found = async () => {
+      for (let i = 0; i < 1200 && p.text('fit-plates') === 'Stop'; i++) await wait(100);
+      return p.text('fit-status');
+    };
+    await p.set('rimSupport', 0);
+    await p.set('mountMode', 1);
+    p.$('plateBudget').value = '2';
+    p.type('mountMode', 0);
+    p.click('fit-plates');
+    await wait(0);
+    const early = await found();
+    assert.match(early, /^\d+ mm: .* 2 plates/);
+    await p.settle();
+    p.click('fit-plates');
+    await wait(0);
+    assert.equal(await found(), early);
+  },
   // The keyboard stays where it was when a control draws its own section again.
   async focus(p) {
     await p.set('diameter', 5000);
@@ -1004,6 +1121,13 @@ const SECTIONS = {
     assert.deepEqual(current(), ['West']);
     assert.doesNotMatch(p.text('config-list'), /AAAA/);
     assert.match(p.text('config-list'), new RegExp(id));
+    // one that cannot be opened: the list goes back to what is shown
+    list.push({ ...list[0], id: 'BBBB-BBBB', name: 'Broken', code: list[0].code.slice(0, -6) });
+    p.w.localStorage.setItem(key, JSON.stringify(list));
+    await p.start('dish');
+    await p.choose('start', option('Broken'));
+    assert.match(p.message(), /incomplete or damaged/);
+    assert.equal(shown(), 'Dish only, 400 mm');
   },
   // The printer stays the person's own, whatever is loaded.
   async printer(p) {
@@ -1099,7 +1223,12 @@ const SECTIONS = {
     assert.notEqual(p.id(), base);
     assert(moved().length > 1);
     assert.equal(p.w.location.hash, '#' + p.code());
-    const byHand = p.id();
+    const byHand = p.id(),
+      table = (q) => q.all('.plates tbody tr').map((r) => r.textContent),
+      again = open('#' + p.code());
+    await again.ready();
+    assert.deepEqual(table(p), table(again), 'weights, times and heights are those of the plates as they are now');
+    again.close();
     p.click('undo');
     await p.settle();
     assert.equal(p.id(), base, 'a move can be undone');

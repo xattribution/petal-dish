@@ -99,7 +99,8 @@ export function createJoints({ form, changed, getModel, showJoint }) {
     rove(cards);
     if (!hub)
       $('connection-size').value = String(
-        scope === 'specific' ? (j?.size ?? 3) : (set.families?.[family]?.seamBolt ?? form.value('seamBolt')),
+        (scope === 'specific' && set.joints?.[j?.id]?.seamBolt) ||
+          (set.families?.[family]?.seamBolt ?? form.value('seamBolt')),
       );
     summary.classList.remove('is-error');
     summary.textContent =

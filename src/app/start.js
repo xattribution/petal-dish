@@ -62,6 +62,12 @@ export function createStart({ form, load, loadCode, rebuild }) {
     showBed,
     printer: () => memory.get() ?? {},
     printerDifference: (p) => memory.difference(p),
+    // An undo or redo: the size boxes close, and the printer is the one that was remembered then.
+    undone(printer) {
+      typed = false;
+      memory.set(printer);
+      showBed();
+    },
     printerChosen() {
       memory.set(settings());
       typed = true;

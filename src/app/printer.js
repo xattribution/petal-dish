@@ -18,10 +18,10 @@ export function printerMemory(storage = () => globalThis.localStorage) {
     // Called when the person changes the print volume; an incomplete or impossible one is not remembered.
     set(p) {
       const v = checked(FIELDS.map((k) => p[k]));
-      if (!v) return;
+      if (!v && Object.keys(p).length) return;
       own = v;
       try {
-        storage().setItem(KEY, JSON.stringify(Object.values(v)));
+        storage().setItem(KEY, JSON.stringify(v && Object.values(v)));
       } catch {}
     },
     // A sentence for a loaded design made for another printer; empty when it is the same or none is remembered.

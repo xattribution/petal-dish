@@ -20,6 +20,7 @@ import { createStart } from './start.js';
 import { createLargest } from './largest.js';
 import { codeInAddress } from './address.js';
 import { startEngine } from './engine-client.js';
+import { estimateModel } from '../export/estimate.js';
 import { crossSection, gainChart, loadChart, dial } from './charts.js';
 import * as say from './design-facts.js';
 
@@ -31,6 +32,7 @@ let model = null,
   building = null,
   again = false,
   queued = false,
+  halted = false, // a search was stopped before it began
   held = false, // a number in the form is half typed
   timer = 0,
   sequence = 0,
@@ -58,8 +60,8 @@ const form = createForm({
   root: $('form-root'),
   nav: $('tabs'),
   changed(key) {
-    edited(key);
     if (key?.startsWith('bed')) start.printerChosen();
+    edited(key);
     if (key === 'elevation' || key === 'azimuth') {
       stage.aim(form.value('elevation'), form.value('azimuth'));
       schedule(500);
@@ -160,7 +162,11 @@ const start = createStart({
     edited(null);
     generate();
   },
-  loadCode: (code) => open(code).catch((e) => flash(e.message, 8000)),
+  loadCode: (code) =>
+    open(code).catch((e) => {
+      flash(e.message, 8000);
+      if (model) start.draw(shown, model.p);
+    }),
   rebuild: () => {
     edited('bedX');
     generate();
@@ -168,8 +174,17 @@ const start = createStart({
 });
 const largest = createLargest({
   form,
-  search: (params, count, step) => engine.call('fit', { key: model?.key, params, plates: count }, step),
-  stop: () => engine.restart('Stopped.'),
+  async search(params, count, step) {
+    halted = false;
+    if (queued) generate();
+    while (building) await building;
+    if (halted) throw Error('Stopped.');
+    return engine.call('fit', { key: model?.key, params, plates: count }, step);
+  },
+  stop() {
+    halted = true;
+    engine.restart('Stopped.');
+  },
   settings: () => read(),
   use(found) {
     for (const k of ['diameter', 'sectors', 'rows']) form.put(k, found[k]);
@@ -229,12 +244,13 @@ function working(on) {
 // ---- steps to undo ----
 // What the form holds, whether it works or not: its settings with the joints set one at a time and what is printed, and
 // the plates arranged by hand.
-const snapshot = () => JSON.stringify({ params: read(), rows: placed() });
+const snapshot = () => JSON.stringify({ params: read(), rows: placed(), printer: start.printer() });
 const placed = () => (pendingRows === undefined ? (model?.p.packPlates && arrangement()) || null : pendingRows);
 function fillForm({ params, rows }) {
   joints.restore(params.connections);
   form.setPrints(params.printSelection);
   form.set(params);
+  joints.draw();
   pendingRows = rows ?? null;
 }
 // The person changed a setting, or several at once (null): one more step to undo, before it is built. joins: the change
@@ -376,6 +392,8 @@ function overModel() {
           type: 'button',
           onclick: () => {
             document.body.removeAttribute('data-folded');
+            // the fields for the aim stand over the assembled view
+            if (problem.field === 'elevation' || problem.field === 'azimuth') stage.view('assembled');
             form.reveal(problem.field);
             overModel();
           },
@@ -512,6 +530,7 @@ function arrange(rows, byHand, trusted) {
     return readable(e.message);
   }
   model.manualPacking = byHand;
+  model.estimate = estimateModel(model);
   edited(null);
   tell(null);
   stage.show(model);
@@ -562,9 +581,14 @@ async function open(text) {
 }
 function step(state) {
   if (!state) return;
-  fillForm(JSON.parse(state));
+  const to = JSON.parse(state);
+  fillForm(to);
+  start.undone(to.printer);
   changedField = null;
+  const at = document.activeElement?.id;
   undoButtons();
+  // a button that is off gives up the focus
+  if ((at === 'undo' || at === 'redo') && $(at).disabled) $(at === 'undo' ? 'redo' : 'undo').focus();
   generate();
 }
 $('undo').onclick = () => step(history.undo());

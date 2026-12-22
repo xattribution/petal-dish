@@ -14,7 +14,9 @@ const FIELDS = [
 export function createPlates({ form, apply, pack, select }) {
   let model = null,
     chosen = '',
-    open = false;
+    open = false,
+    sending = false,
+    fields = []; // the inputs shown now
   const list = form.slots['plate-list'],
     editor = form.slots['copy-editor'];
   const status = el('p', { class: 'status', id: 'plate-status', role: 'status' });
@@ -74,6 +76,9 @@ export function createPlates({ form, apply, pack, select }) {
     );
   }
   function drawEditor() {
+    // numbers typed for this copy and not sent yet stay when the plates are drawn again
+    const was = chosen,
+      typed = sending ? [] : fields.filter(([, , input, shown]) => input.value !== shown);
     if (!model.p.packPlates) {
       fill(editor);
       return;
@@ -87,6 +92,7 @@ export function createPlates({ form, apply, pack, select }) {
         id: 'plate-copy',
         onchange: () => {
           chosen = pick.value;
+          fields = [];
           select(rows.find((r) => r.copy === chosen).part);
           drawEditor();
         },
@@ -112,6 +118,8 @@ export function createPlates({ form, apply, pack, select }) {
         });
       return [key, name, input, String(shown)];
     });
+    if (was === chosen) for (const [key, , input] of typed) inputs.find((x) => x[0] === key)[2].value = input.value;
+    fields = inputs;
     // Two decimals of a position are not worth showing, but an untouched one keeps its exact value.
     const send = async () => {
       const next = rows.map((r) =>
@@ -128,7 +136,9 @@ export function createPlates({ form, apply, pack, select }) {
           : r,
       );
       status.textContent = 'Checking.';
+      sending = true;
       const problem = await apply(next.map(({ copy, plate, x, y, yaw }) => ({ copy, plate, x, y, yaw })));
+      sending = false;
       status.textContent = problem || `${nameOf(row)} moved.`;
     };
     // it is off once the plates are packed, and a button that is off gives up the focus
