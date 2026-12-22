@@ -158,10 +158,13 @@ assert(
   feedGeometry({ ...defaults, feedMode: 1, frequencyGHz: 50, rodDiameter: 0 }, layout).rodDiameter > 8,
   'stiffer stock past 8 mm',
 );
-assert.throws(
-  () => feedGeometry({ ...defaults, feedMode: 1, frequencyGHz: 50, feedPayload: 2000, rodDiameter: 0 }, layout),
-  /deflection budget/,
-);
+// no stock is stiff enough for this one: the thickest rod is used, and the design says how far it may bend
+{
+  const heavy = feedGeometry({ ...defaults, feedMode: 1, frequencyGHz: 50, feedPayload: 2000, rodDiameter: 0 }, layout);
+  assert.equal(heavy.rodDiameter, 12.7);
+  assert(heavy.screenDeflection > heavy.targetDeflection);
+  assert.match(heavy.warnings.join('\n'), /12.7 mm rods may bend [\d.]+ mm under 2000 g/);
+}
 // Large dishes: rods longer than the target move their datum in toward the hub, onto whichever ring holds it.
 {
   const { feedDatum, rodDatum, ROD_TARGET_CUT, ROD_MAX_CUT, ROD_MAX_ANGLE } = await import('../src/feed/feed.js');
@@ -293,7 +296,7 @@ for (const cfg of [
   assert(a.c / a.a !== b.c / b.a && a.radius < b.radius, 'bowl reshapes with the dish');
 }
 {
-  const m = build({ ...defaults, feedMode: 3 }),
+  const m = build({ ...defaults, feedMode: 3, sectors: 6 }),
     g = m.feed,
     ids = m.parts.filter((p) => p.kind === 'feed').map((p) => p.id);
   assert.deepEqual(ids, ['feed-bowl', 'feed-mast-foot', 'feed-insert-cup']);

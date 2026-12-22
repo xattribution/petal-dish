@@ -1,6 +1,8 @@
 import { box, cylinder, loft, revolve, prism, hullPoints } from '../core/solid.js';
 import { FASTENER } from '../core/params.js';
 import { octFrustum, insertScrewCuts, teardrop, tube } from './sockets.js';
+import { rad } from '../core/scene.js';
+import { engraving, onWall, skewScale, scaleNumbers } from './engrave.js';
 export const feedMesh = (s) => s.mesh();
 export const feedCylinder = cylinder,
   feedBox = box;
@@ -169,12 +171,10 @@ export function bowlBack(front, wall, top) {
   }
   return rear;
 }
-// Gregorian collector solids, each in its own local frame (z along the dish axis):
-//  bowl: origin at the bowl vertex; prints flat top down, reflecting face up, so it needs no supports.
-//  foot: origin on the hub front; prints flange down.   cup: origin at the tube's top end; prints socket down.
-export function collectorBodies(p, g) {
+// Gregorian collector bowl, in its own frame (z along the dish axis, origin at the vertex). It prints flat top down,
+// reflecting face up, so it needs no supports.
+export function bowlBody(p, g) {
   const b = g.bowl,
-    m = g.mast,
     wall = 3,
     Z0 = b.vertex,
     front = b.profile.map(([r, z]) => [r, z - Z0]);
@@ -264,6 +264,38 @@ export function collectorBodies(p, g) {
       bowl = withFlare;
     } else bowl = assemble(core);
   } else bowl = assemble(core);
+  return bowl;
+}
+// What holds the feed in the cup and shows how far it is turned: a set screw in a rib opposite the scale's zero, 5 mm
+// below the rim, and a mark every 5 degrees around the rim. `z0` is the cup's base, `rimZ` its height.
+function cupGrip(m, z0, rimZ) {
+  const at = z0 + rimZ - 5,
+    outer = m.cupBore + 6.5,
+    inner = m.cupBore + 0.5,
+    turn = ([x, y, z]) => [-y, x, z],
+    rib = hullPoints(
+      [-4.5, 4.5].flatMap((x) => [
+        [x, inner, at + 4],
+        [x, outer, at + 4],
+        [x, outer, at - 4],
+        [x, inner, at - 4 - (outer - inner)],
+      ]),
+    ).transform(turn),
+    r = m.cupRadius;
+  const numbers = rimZ < 12.5 ? [] : scaleNumbers(r);
+  return {
+    rib,
+    cuts: [
+      ...insertScrewCuts(m.cupBore, at, outer).map((c) => c.transform(turn)),
+      skewScale(r, z0 + rimZ),
+      ...numbers.map((d) => engraving(String(d), 4, onWall(r, rad(d), z0 + rimZ - 11.2), { width: 0.9, vee: true })),
+    ],
+  };
+}
+// The feed's mast: a foot on the hub front and a cup for the feed, each in its own frame (z along the dish axis).
+//  foot: origin on the hub front; prints flange down.   cup: origin at the tube's top end; prints socket down.
+// A dish too deep for a tube gets one printed column instead (cup null).
+export function mastBodies(p, m) {
   // Mast foot on the hub front: flange on the four mount bolts, tapered socket, M3 set screw into an insert on a rib.
   const F = m.flange,
     ribY = m.bore + 6.5,
@@ -283,7 +315,7 @@ export function collectorBodies(p, g) {
         const a = (i * Math.PI) / 48;
         return [rr * Math.cos(a), rr * Math.sin(a), z];
       });
-  const cupR = b.insertRadius,
+  const cupR = m.cupRadius,
     rimZ = 3 + m.cupDepth,
     cupBody = (z, fl) =>
       revolve(
@@ -319,7 +351,9 @@ export function collectorBodies(p, g) {
       octFrustum(Math.max(m.footAF[0], col + 4), col, F - 0.01, H - 0.01),
     );
     let ped = ped0.union(cupBody(H, fl));
-    for (const c of [tube(m.coaxR, -1, H + 3.01), tube(p.collectorDiameter / 2 + 0.2, H + 3, H + rimZ + 1, 96)])
+    const grip = p.feedCollar ? cupGrip(m, H, rimZ) : null;
+    if (grip) ped = ped.union(grip.rib);
+    for (const c of [tube(m.coaxR, -1, H + 3.01), tube(m.cupBore, H + 3, H + rimZ + 1, 96), ...(grip ? grip.cuts : [])])
       ped = ped.subtract(c);
     for (let i = 0; i < 4; i++) {
       const a = Math.PI / 4 + (i * Math.PI) / 2;
@@ -332,7 +366,7 @@ export function collectorBodies(p, g) {
         ),
       );
     }
-    return { bowl, foot: ped, cup: null };
+    return { foot: ped, cup: null };
   }
   let foot = tube(m.flangeRadius, 0, F, 96)
     .union(octFrustum(m.footAF[0], m.footAF[1], F - 0.01, F + m.footSocket))
@@ -360,13 +394,16 @@ export function collectorBodies(p, g) {
   let fl = Math.max(0, cupR - apothem(0));
   for (let i = 0; i < 4; i++) fl = Math.max(0, cupR - apothem(-fl) + 0.3);
   let cup = octFrustum(m.cupAF[0], m.cupAF[1], -S, -0.01).union(rib(-S, -0.01)).union(cupBody(0, fl));
+  const grip = p.feedCollar ? cupGrip(m, 0, rimZ) : null;
+  if (grip) cup = cup.union(grip.rib);
   for (const c of [
     tube(m.bore, -S - 1, 0),
     coaxCone(0),
     tube(m.coaxR, 0, 3.01),
-    tube(p.collectorDiameter / 2 + 0.2, 3, rimZ + 1, 96),
+    tube(m.cupBore, 3, rimZ + 1, 96),
     ...insertScrewCuts(m.bore, -S / 2, ribY),
+    ...(grip ? grip.cuts : []),
   ])
     cup = cup.subtract(c);
-  return { bowl, foot, cup };
+  return { foot, cup };
 }
