@@ -1,3 +1,4 @@
+import { colorName } from './part-colors.js';
 import { scenePoint, dishPoint, explodeOffset, affine, aimMotion } from '../core/scene.js';
 import { shade, wireframe, extent, union, bar, IDENTITY } from './viewer-geometry.js';
 import { signalPath } from './signal-path.js';
@@ -30,17 +31,6 @@ function cssColor(el, name, fallback) {
   } catch {}
   return fallback;
 }
-const HAND = /^mount-(worm|azimuth-knob)|^feed-.*(knob|dial|disc|index|cartridge)/;
-const colorName = (part, support) =>
-  support
-    ? '--part-support'
-    : ['clip', 'lever', 'wedge'].includes(part.kind) || part.hand || HAND.test(part.id)
-      ? '--part-hand'
-      : part.kind === 'panel'
-        ? part.row % 2
-          ? '--part-petal-alt'
-          : '--part-petal'
-        : { hub: '--part-hub', mount: '--part-mount', feed: '--part-feed' }[part.kind] || '--part-other';
 // Home, rear and side angles. A dish on a mount faces the horizon, so its front is seen from the other side.
 const VIEWS = {
   front: (mount) => (mount ? [2.62, 1.22] : [-0.35, 0.92]),

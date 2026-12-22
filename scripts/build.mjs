@@ -44,7 +44,7 @@ const engine = await bundle('src/app/engine.js');
 const engineSource = `globalThis.PETAL_WASM_BASE64="${wasm}";\n(async()=>{${engine}\n})().catch(e=>{(globalThis.__PETAL_ENGINE_PORT__||self).postMessage({op:'fatal',error:String(e&&e.message||e)});});`;
 const app = await bundle('src/app/app.js');
 const notice = fs.readFileSync('THIRD-PARTY-NOTICES.md', 'utf8').replaceAll('*/', '* /');
-const code = `/* ${notice} */\nglobalThis.PETAL_ENGINE_SOURCE=${JSON.stringify(engineSource)};\n(async()=>{${app}\n})().catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='Could not start PETAL: '+e.message;console.error(e);});`;
+const code = `/* ${notice} */\nglobalThis.PETAL_ENGINE_SOURCE=${JSON.stringify(engineSource)};\n(async()=>{${app}\n})().catch(e=>{const el=document.getElementById('error');el.hidden=false;el.textContent='Could not start: '+e.message;console.error(e);});`;
 const css = fs.readFileSync('src/app/style.css', 'utf8');
 
 // Replace exactly one occurrence, or stop: a silent miss would ship a page without its assets.
@@ -67,11 +67,8 @@ const hosted = swap(
 // Offline page: everything inlined, links to the server's files removed.
 let single = swap(template, STYLE, `<style>${css}</style>`);
 single = swap(single, SCRIPT, `<script>${code.replace(/<\/script/gi, '<\\/script')}</script>`);
-single = swap(single, 'class="brand" href="./"', 'class="brand" href="#"');
-single = single.replace(
-  /<a class="button quiet" href="petal-[^"]+" download>.*?<\/a>/,
-  '<span class="button quiet">Offline app</span>',
-);
+// The offline page cannot offer itself for download.
+single = swap(single, `<a class="button" href="${offline}" download>Offline app</a>`, '');
 
 const outputs = {
   'index.html': hosted,

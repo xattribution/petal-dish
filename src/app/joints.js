@@ -1,0 +1,228 @@
+// Joints set one at a time: the choices that differ from the form's defaults, and the dialog that edits them.
+import { connectionCatalog } from '../core/connections.js';
+import { SEAM_JOINTS } from './form-layout.js';
+import { seamIcon, hubIcon } from './icons.js';
+import { $, el, plural, rove, arrowKeys, fill } from './dom.js';
+const hubFamily = (f) => f === 'root' || f === 'mount';
+const NAMES = { radial: 'every petal seam', ring: 'every seam between rings' };
+export function createJoints({ form, changed, getModel, showJoint }) {
+  let set = {}; // {families, joints, roots, mounts}, as the model takes it (core/connections.js)
+  const dialog = $('joints-dialog'),
+    cards = $('connection-cards'),
+    summary = $('connection-summary');
+  const catalogOf = () => (getModel() ? connectionCatalog(getModel()) : []);
+  const tidy = () => {
+    for (const k of Object.keys(set)) if (!Object.keys(set[k]).length) delete set[k];
+  };
+  const count = () => Object.values(set).reduce((n, v) => n + Object.keys(v).length, 0);
+
+  function current() {
+    const scope = $('connection-scope').value,
+      catalog = catalogOf(),
+      j = catalog.find((x) => x.id === $('connection-joint').value);
+    return { scope, j, family: scope === 'specific' ? j?.family : scope, catalog };
+  }
+  function method({ scope, j, family }) {
+    if (scope === 'specific') return Number(j?.method);
+    if (hubFamily(family)) return form.value(family === 'root' ? 'rootThrough' : 'mountThrough');
+    return set.families?.[family]?.seamJoint ?? form.value('seamJoint');
+  }
+  // A choice for a whole family that is the default, or the petal seams of a one-ring dish (which are every seam), sets
+  // the default itself instead of an exception that would hide the default.
+  function commit(value, size) {
+    const { scope, j, family } = current(),
+      m = getModel(),
+      group = family === 'root' ? 'roots' : 'mounts';
+    let key = null;
+    if (hubFamily(family)) {
+      if (scope === 'specific') (set[group] ??= {})[j.index] = value;
+      else {
+        key = family === 'root' ? 'rootThrough' : 'mountThrough';
+        form.put(key, value);
+        delete set[group];
+      }
+    } else if (scope === 'specific') (set.joints ??= {})[j.id] = { seamJoint: value, seamBolt: size };
+    else if (family === 'radial' && m && m.layout.rows < 2) {
+      key = 'seamJoint';
+      form.put('seamJoint', value);
+      form.put('seamBolt', size);
+      delete set.families?.radial;
+    } else if (value === form.value('seamJoint') && size === form.value('seamBolt')) delete set.families?.[family];
+    else (set.families ??= {})[family] = { seamJoint: value, seamBolt: size };
+    tidy();
+    form.refresh();
+    changed(key);
+    draw();
+  }
+  const isOwn = ({ scope, j, family }) =>
+    scope === 'specific'
+      ? Boolean(
+          j &&
+          (hubFamily(family)
+            ? set[family === 'root' ? 'roots' : 'mounts']?.[j.index] !== undefined
+            : set.joints?.[j.id]),
+        )
+      : !hubFamily(family) && Boolean(set.families?.[family]);
+
+  let drawn = '';
+  function draw() {
+    const now = current(),
+      { scope, j, family, catalog } = now,
+      hub = hubFamily(family),
+      screw = hub && 'M' + form.value(family === 'root' ? 'rootBolt' : 'mountBolt'),
+      which = hub ? family + screw : 'seam';
+    $('specific-choice').hidden = scope !== 'specific';
+    $('connection-preview').hidden = scope !== 'specific';
+    $('connection-size-label').hidden = hub;
+    // a whole hub family has no default above it: its choice is the default
+    $('connection-inherit').hidden = hub && scope !== 'specific';
+    $('connection-inherit').disabled = !isOwn(now);
+    if (which !== drawn) {
+      drawn = which;
+      fill(
+        cards,
+        (hub ? [`${screw} insert`, `${screw} through bolt`] : SEAM_JOINTS).map((name, i) => {
+          const b = el('button', { type: 'button', role: 'radio', innerHTML: hub ? hubIcon(i) : seamIcon(i) });
+          b.append(el('span', {}, name));
+          b.onclick = () => commit(i, Number($('connection-size').value));
+          return b;
+        }),
+      );
+    }
+    const on = method(now);
+    [...cards.children].forEach((b, i) => b.setAttribute('aria-checked', String(i === on)));
+    rove(cards);
+    if (!hub)
+      $('connection-size').value = String(
+        scope === 'specific' ? (j?.size ?? 3) : (set.families?.[family]?.seamBolt ?? form.value('seamBolt')),
+      );
+    summary.classList.remove('is-error');
+    summary.textContent =
+      !hub && family === 'radial' && scope !== 'specific' && getModel()?.layout.rows < 2
+        ? 'This dish has one ring, so this is every seam.'
+        : '';
+    overview(catalog);
+  }
+  // Under the seam cards: how many seams do not follow them. In the last section: all joints.
+  function overview(catalog = catalogOf()) {
+    const seams = catalog.filter((j) => !hubFamily(j.family)),
+      own = seams.filter((j) => set.families?.[j.family] || set.joints?.[j.id]).length,
+      families = Object.keys(set.families || {}).map((f) => NAMES[f]);
+    const place = form.slots['seam-overrides'];
+    fill(
+      place,
+      own > 0 &&
+        el(
+          'div',
+          { class: 'notice' },
+          el(
+            'p',
+            {},
+            `${plural(own, 'seam')} ${own === 1 ? 'is' : 'are'} set differently${families.length ? ` (${families.join(', ')})` : ''}.`,
+          ),
+          el('button', { type: 'button', id: 'seam-overrides-edit', onclick: () => open(seamScope()) }, 'Show'),
+          el('button', { type: 'button', id: 'seam-overrides-clear', onclick: clearSeams }, 'Clear'),
+        ),
+    );
+    const n = count();
+    fill(
+      form.slots['joint-overview'],
+      el(
+        'div',
+        { class: 'field row' },
+        el(
+          'span',
+          { class: 'name', id: 'joint-count' },
+          n
+            ? `${n} of ${plural(catalog.length, 'joint')} set by hand`
+            : `${plural(catalog.length, 'joint')}, all as above`,
+        ),
+        el('button', { type: 'button', id: 'open-overrides', onclick: () => open() }, 'Change one'),
+      ),
+    );
+  }
+  const seamScope = () => {
+    const f = Object.keys(set.families || {});
+    return f.includes('radial') ? 'radial' : f.includes('ring') ? 'ring' : 'specific';
+  };
+  function clearSeams() {
+    delete set.families;
+    delete set.joints;
+    changed(null);
+    draw();
+  }
+  function open(scope = $('connection-scope').value) {
+    $('connection-scope').value = scope;
+    draw();
+    dialog.showModal();
+  }
+  arrowKeys(cards);
+  $('joints-close').onclick = () => dialog.close();
+  $('connection-scope').onchange = $('connection-joint').onchange = () => draw();
+  $('connection-size').onchange = () => commit(method(current()), Number($('connection-size').value));
+  $('connection-preview').onclick = () => {
+    const { j } = current();
+    if (!j) return;
+    showJoint(j);
+    dialog.close();
+  };
+  $('connection-inherit').onclick = () => {
+    const { scope, j, family } = current(),
+      group = family === 'root' ? 'roots' : family === 'mount' ? 'mounts' : 'joints';
+    if (scope === 'specific') delete set[group]?.[hubFamily(family) ? j.index : j.id];
+    else delete set.families?.[family];
+    tidy();
+    changed(null);
+    draw();
+  };
+  $('connection-clear').onclick = () => {
+    if (!count()) return;
+    set = {};
+    changed(null);
+    draw();
+  };
+  return {
+    settings: () => (count() ? { connections: structuredClone(set) } : {}),
+    restore(connections) {
+      set = structuredClone(connections || {});
+      tidy();
+    },
+    draw,
+    // After each build: drop the choices whose joint the new dish does not have (another petal or ring count moves the
+    // joints), and return how many went.
+    prune() {
+      const m = getModel(),
+        select = $('connection-joint'),
+        old = select.value,
+        catalog = connectionCatalog(m),
+        ids = new Set(catalog.map((j) => j.id));
+      let dropped = 0;
+      for (const [group, id] of [
+        ['joints', (x) => x],
+        ['roots', (i) => 'root:' + i],
+      ])
+        for (const x of Object.keys(set[group] || {}))
+          if (!ids.has(id(x))) {
+            delete set[group][x];
+            dropped++;
+          }
+      tidy();
+      fill(
+        select,
+        catalog.map((j) => el('option', { value: j.id }, j.label)),
+      );
+      if (ids.has(old)) select.value = old;
+      const ring = $('connection-scope').querySelector('[value=ring]');
+      ring.hidden = ring.disabled = m.layout.rows < 2;
+      if (ring.hidden && $('connection-scope').value === 'ring') $('connection-scope').value = 'radial';
+      draw();
+      return dropped;
+    },
+    // A build that failed after a change made in the dialog says why there, not only behind it.
+    failed(text) {
+      if (!dialog.open) return;
+      summary.textContent = text;
+      summary.classList.add('is-error');
+    },
+  };
+}
