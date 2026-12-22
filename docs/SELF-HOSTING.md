@@ -41,7 +41,7 @@ The default listens on all IPv4 interfaces over **HTTP**. The installer does not
 
 ## Updating or changing ports
 
-Re-run the installer with the desired ref and port. To pin a build, use its full commit SHA. Check the header build ID or:
+Re-run the installer with the desired ref and port. To pin a build, use its full commit SHA. Check the build ID at the bottom of **Help**, or:
 
 ```bash
 curl http://127.0.0.1:56302/BUILD.json
@@ -71,7 +71,7 @@ http://:56302 {
 }
 ```
 
-A container should expose TCP 56302 and mount the static build read-only. The installer intentionally requires a systemd host; it does not install an init system inside containers. To rebuild from source, use a supported Node.js version satisfying package-lock dependencies, run `npm ci && npm run build`, then serve the generated files together. Node is unnecessary when hosting the committed prebuilt distribution.
+For a container, the repository has a `Dockerfile` and a `compose.yaml`: `docker compose up -d --build` copies `dist/` into an nginx image and publishes it on TCP 56302. The installer intentionally requires a systemd host; it does not install an init system inside containers. To rebuild from source, use a current Node.js version, run `npm ci && npm run build`, then serve the generated files together. Node is unnecessary when hosting the committed prebuilt distribution.
 
 ## Removal
 

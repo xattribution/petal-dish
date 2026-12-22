@@ -1,4 +1,10 @@
-# PETAL 5.0 validation record
+# PETAL validation record
+
+Each section records the checks of one version, at the time they were made. Where two sections differ, the later one holds. The numbers come from generated geometry, from tests of the software and from a slicer, not from measurements.
+
+Test prints of earlier revisions fit as designed. Nothing of revision 13 has been printed yet, and the geared drive, polarizers, feed collar, wedge keys, collector and tripod have never been printed.
+
+## 5.0 integral flanges
 
 Run on the integral-flange candidate. These checks establish numerical geometry and application behavior, not physical qualification.
 
@@ -48,18 +54,18 @@ Revision 12 makes these changes.
 - **Flat mating faces.** The alignment keys are gone; bolts or clips align the petals.
 - **Snap-clip seams (option).** Seams can use printed clips instead of bolts, or offer both at every station.
 
-  ![Section through a clip station, the station itself, and the clip as printed](seam-clip.png)
+  ![Section through a clip station, the station itself, and the clip as printed, as they were in revision 12](seam-clip.png)
 
   - With clips, each flange wall is a uniform 5 mm (no pad blocks), so each petal presents one flat face.
   - The clip is a solid trapezoid block with a channel, 10 mm wide along the seam, printed standing on its wide base. It snaps straight up over both walls; the jaws taper from 4 mm at the channel floor to 2.5 mm at the top.
-  - Detent: each clip jaw carries a cylindrical bump (R 2.6 mm) straight across its full width, so the clip is a plain extruded profile. It clicks into a cylindrical groove across each wall, 0.1 mm deeper and 0.4 mm wider each side than the clip. Detent depth is a setting (0.3–2 mm, default 1 mm). The wall's bottom edge gets a lead-in chamfer.
+  - Detent: each clip jaw carries a cylindrical bump (R 2.6 mm) straight across its full width, so the clip is a plain extruded profile. It clicks into a cylindrical groove across each wall, 0.1 mm deeper and 0.4 mm wider each side than the clip. Detent depth is a setting (0.3–2 mm; the default was 1 mm then and is 0.3 mm now). The wall's bottom edge gets a lead-in chamfer.
   - Where the shell slopes across a seam (ring seams), the walls are made deeper so the full clip and, with both fasteners, the bolt seat stay on the wall.
   - Clip spots tilt to follow the shell along the seam, so the jaw tops sit 0.25 mm under the shell. Across ring seams the shell also slopes across the clip, so one side keeps a small gap there.
   - Two low vertical ridges (1 mm tall) on each wall either side of the clip stop it sliding along the seam or twisting.
   - At each clip station the 45° gusset is cut clean through over the clip and its ridges; the cut end is tilted to 45° or better in print. On radial seams, clips start past the gusset's inner ramp so the wall is full depth at every clip.
   - Where the shell slopes across a clip (toward the rim, and across ring seams), the station sits lower so the jaws clear the shell everywhere.
   - Clip stations are about 40 mm apart (the default dish gets three per seam). Short ring segments get one centered station so the clip stays clear of the corners.
-  - Tapered-cantilever estimate of peak jaw strain while a jaw rides over the bump: about 1.0% at 0.3 mm, 1.6% at 0.5 mm and 3.1% at the 1 mm default. Physical testing sets the final detent depth.
+  - Tapered-cantilever estimate of peak jaw strain while a jaw rides over the bump: about 1.0% at 0.3 mm, 1.6% at 0.5 mm and 3.1% at 1 mm, the default then. Physical testing sets the final detent depth.
   - The fit test includes clips at three squeeze settings.
 
 The tests check, in every structural configuration:
@@ -96,8 +102,8 @@ Independent trimesh reload of 36 structural binary STLs confirmed watertight, co
 
 ## Seam levers and M4 seam bolts
 
-- **Seam bolt size.** M3 keeps the revision 12 geometry (Ø3.4 bores, Ø10 seats). M4 cuts Ø4.5 bores with Ø11 seats and, with bolts only, 13 × 11 mm pads. Structural tests check open bores, a clear washer and nut envelope, and flat seat area for M4 with bolts only and with Both.
-- **Seam levers.** These use the Both station geometry. The bundled lever, draw bar, keeper and spring meshes come straight from `cad/seam-lever.scad` (`scripts/pack-lever.py`), for M3 and M4 holes. Tests on the 400 mm default and on a 600 mm two-ring staggered M4 dish check three things:
+- **Seam bolt size.** M3 keeps the revision 12 geometry (Ø3.4 bores, Ø10 seats). M4 cuts Ø4.5 bores with Ø11 seats and, with bolts only, 13 × 11 mm pads. Structural tests check open bores, a clear washer and nut envelope, and flat seat area for M4 with bolts only and with bolts and clips together.
+- **Seam levers.** These use the same stations as bolts and clips together. The bundled lever, draw bar, keeper and spring meshes come straight from `cad/seam-lever.scad` (`scripts/pack-lever.py`), for M3 and M4 holes. Tests on the 400 mm default and on a 600 mm two-ring staggered M4 dish check three things:
   - every installed set clears the assembled dish;
   - the lever bears on its flange when pushed 0.5 mm toward the wall, and the spring bears on the far flange;
   - TPU springs never share a plate with rigid parts.
@@ -416,3 +422,20 @@ The structure tests run with the L band (now the default) in every case and add 
 **Lip rib support shape (2026-10-10).** The rim support gains a second shape: a rib along the rim's front edge, square to it, supportWall thick, 6–12 mm deep at the bed and 4 mm at the top, its inner side kept to 45°. Default 400 mm dish: 6.7 cm³ per petal (30 cm³ for the wall and ribs) and three 220 mm plates instead of four. The rim support tests add two lip-rib cases (6 and 8 petals) with the same checks; the wall stays the default.
 
 **Stronger tines (2026-10-10).** Printed petals showed the support letting go at about 85–90% of the height with the first tines (0.6 mm wide, 0.3 mm tall, every 4 mm of height, 0.2 mm gap): near the top the rim leans over, so 4 mm of height was up to 8 mm of rim between tines. Tines are now spaced along the rim, 1.0 mm wide at the rim (1.6 mm at the wall), 0.5 mm tall (new Tine height setting) and at most 2 mm apart, and bite 0.5 mm into the rim; the default gap is 0.2 mm. The default 400 mm petal goes from 44 to 104 tines, about six times the connecting section. The rim support test checks each tine's overlap with the rim against its set width and height.
+
+## Revision 13 (December 2026)
+
+Revision 13 moved the seam faces and the bolts of a petal, measures the shell square to its surface and picks 8 petals for the default dish. [DESIGN-REVIEW.md](DESIGN-REVIEW.md) has the reasons. These numbers were read from builds with bolts and otherwise default settings:
+
+| Dish, bed | Petals | Largest petal with its breakaway wall | Plates | Seam bolts | Plastic, all parts |
+|---|---|---|---|---|---|
+| 400 mm, 220 mm | 8 | 166 × 92 × 141 mm | 4 | 24 | 804 cm³ |
+| 500 mm, 220 mm | 6 | 187 × 168 × 217 mm | 7 | 30 | 1126 cm³ |
+| 600 mm, CORE One L | 8 | 266 × 124 × 212 mm | 3 | 48 | 1448 cm³ |
+| 1000 mm, H2D | 10 in 2 rings | 287 × 144 × 294 mm | 5 | 140 | 3775 cm³ |
+| 1200 mm, H2D | 12 in 2 rings | 297 × 228 × 300 mm | 8 | 180 | 5164 cm³ |
+
+- **Overhangs, bolts.** `scripts/check-printability.py` finds no face steeper than 45° on the default petal or on 8-petal dishes of 500 and 600 mm. With 6 petals the inner face of the rim band leans up to 60.3° from vertical at 500 and 600 mm, inside the check's limit of 61°. A 1200 mm dish of two rings with 10 petals each has faces of 480 to 570 mm² between 45° and 61° on each petal.
+- **Overhangs, clips and wedge keys.** The default dish with clips has 40 mm² of steeper faces on each petal, around the clip windows. With wedge keys it has none, only first-layer ledges of 73 mm².
+- **Wedge keys.** The default dish takes 24 sets, a 600 mm dish of two rings with 8 petals each takes 48 sets and 8 thumb screws, and an 800 mm dish of two rings with 16 petals each takes 112 sets and 16 thumb screws. No two installed keys, wedges, keepers or thumb nuts overlap in these three.
+- **Mount.** By calculation the gear holds 8.6 N·m in a gust and 5.7 N·m for good.

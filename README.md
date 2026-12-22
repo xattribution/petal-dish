@@ -107,9 +107,9 @@ The manual prints the code on each page, and `parameters.json` in the kit holds 
 | Choice | Options |
 |---|---|
 | **Dish** | 260 to 1200 mm, f/D as you need it, 1 to 8 rings of petals, or the largest dish that fits a number of plates |
-| **Petal seams** | M3 or M4 bolts · snap clips · both · [seam levers](docs/SEAM-LEVER.md) · [wedge keys](docs/WEDGE-KEY.md). All behind the reflecting face, and each joint can be set on its own |
+| **Petal seams** | M3 or M4 bolts · snap clips · bolts and clips together · [seam levers](docs/SEAM-LEVER.md) · [wedge keys](docs/WEDGE-KEY.md). All behind the reflecting face, and each joint can be set on its own |
 | **Petals to hub** | Heat-set inserts, keeping the face closed · through bolts. M3, M4 or M5 |
-| **Stiffening** | A band behind the rim ([L, U or frame](docs/PRINTING-LARGE-PETALS.md#rim-band-and-underside-ribs)) · ribs · a center ring |
+| **Stiffening** | A band behind the rim ([Wall, Hook or Frame](docs/PRINTING-LARGE-PETALS.md#rim-band-and-underside-ribs)) · ribs · a center ring |
 | **Rim support** | A [breakaway wall](docs/PRINTING-LARGE-PETALS.md#breakaway-rim-support) that holds the tall rim still while it prints |
 | **Feed** | None · prime focus · Cassegrain (experimental) · [Gregorian collector](docs/FEED-OPTICS.md#gregorian-collector) · turning polarizer disc. On aluminum rods with cut lengths, in mm or inches |
 | **Mount** | None · printed base · tripod sockets · bolted to your stand. Geared drive or friction clamp; arm on the right, the left or both sides |
@@ -136,7 +136,7 @@ In the 3D view, drag to orbit, use the middle button or Shift to pan, and scroll
 
 ## Status and limits
 
-This is an **engineering prototype**. Every strength, gain and polarization figure is calculated, and nothing here is a load, weather or RF rating. Earlier test prints fit as designed; the geared drive, the polarizers and the feed collar have not been printed yet. Printed plastic needs a conductive finish and a proper RF feed before it works as an antenna. Parts of interface revision 13 do not mate with older kits, so export and print the whole kit after changing settings. PETG is fine for indoor fit tests. Use ASA outdoors, printed in an enclosure.
+This is an **engineering prototype**. Every strength, gain and polarization figure is calculated, and nothing here is a load, weather or RF rating. Test prints of earlier revisions fit as designed. Nothing of revision 13 has been printed yet, and the geared drive, polarizers, feed collar, wedge keys, collector and tripod have never been printed. Printed plastic needs a conductive finish and a proper RF feed before it works as an antenna. Parts of interface revision 13 do not mate with older kits, so export and print the whole kit after changing settings. PETG is fine for indoor fit tests. Use ASA outdoors, printed in an enclosure.
 
 ## Develop
 

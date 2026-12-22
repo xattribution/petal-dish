@@ -12,7 +12,7 @@ The clips do hold petals that already meet. What they cannot do is pull apart ed
 
 A petal prints standing on one seam flange, so one seam face lies on the bed and the other leans up at 360°/n.
 
-- If the printer shrinks height (Z) differently from width (XY), every petal comes out with a slightly wrong included angle. Most printers do, and fibre-filled ASA does a lot.
+- If the printer shrinks height (Z) differently from width (XY), every petal comes out with a slightly wrong included angle. Most printers do, and fiber-filled ASA does a lot.
 - The hub prints flat, so its angles stay exact.
 - The angle errors add up around the ring into a wedge-shaped gap: zero at the hub and largest at the rim.
 - With 0.3% more shrink in Z than in XY:
@@ -26,7 +26,7 @@ A petal prints standing on one seam flange, so one seam face lies on the bed and
 
 This looks exactly like warped petals that have to be pulled together. Closing it takes hundreds of newtons of hoop strain: within an M3 screw's preload, and far beyond a clip.
 
-**Changed:** a new **Plates → Petal Z scale** setting scales only the side-printed parts along print Z.
+**Changed:** a new **Printing → Petal Z scale** setting scales only the side-printed parts along print Z.
 - Every kit's FIT_TEST folder now has `sector-scale-gauge.stl`, the outer 14 mm of an outer petal printed exactly like the petal.
 - `SECTOR-GAUGE.md` turns two caliper readings (length along the bed, and height) into the setting. See [PRINTING-LARGE-PETALS.md](PRINTING-LARGE-PETALS.md).
 
@@ -51,12 +51,12 @@ Both studies recommend the same architecture.
      - or a 3.6 mm UV-stabilized cable tie, giving 100–200 N.
 3. **Verdict.** A printed elastic snap can't replace screws for warp correction. Tool-less positive draw (wedge keys, thumb nuts, ties) can, for typical warp, provided the register supplies the alignment. Fix the angle and the bed lift at the printer first.
 
-**Added:** **Joints → Wedge keys · tool-less** (seam mode 4), with a fit-test set. See [WEDGE-KEY.md](WEDGE-KEY.md). How it differs from the studies:
+**Added:** **Joints → Wedge keys** (seam mode 4), with a fit-test set. See [WEDGE-KEY.md](WEDGE-KEY.md). How it differs from the studies:
 
 - **The register is in straight segments between stations, not continuous.** The last petal slides in radially. A ridge that follows the curved shell would drift off its groove during that slide by more than the flanks allow at 8 or more petals.
 - **The wedge is 29 mm, not 32 mm,** so that neighboring sets fit the 34 mm station pitch.
 - **Some stations get thumb screws.** Where neither orientation of a key set clears the neighboring flanges, the station takes the M4 thumb-screw option, and the kit includes the drift keeper and thumb nut for it. That is 8 of 56 stations on a 600 mm two-ring dish, all next to ring junctions. Single-ring dishes had none in the tests.
-- **The kit is fixed at 0.20 mm key clearance and a 1:12 taper.** If the fit test favours another, print that FIT_TEST part in quantity.
+- **The kit is fixed at 0.20 mm key clearance and a 1:12 taper.** If the fit test favors another, print that FIT_TEST part in quantity.
 - **Builds are slower:** about 10% on the default dish and 40% on a 1200 mm dish, from the placement checks.
 
 All of this is untested in print. The clamp figures are hand calculations.
@@ -147,7 +147,7 @@ Automatic sizing now tries more layouts, so the first build can take longer. Mea
 | Same flange section on both seam edges | **Done differently, up to 8 petals.** Both edges get the lighter section, 3 mm deeper. Adding a gusset to the bed side would have cost plastic on every petal. From 10 petals on the edges still differ. Whether the petals bow less was not measured | `flange()` in `src/dish/flange.js` |
 | More bolt stations, one near the rim | **Done** | `boltStations()` in `src/dish/flange.js` |
 | Upper-flange bolt seats at 10+ petals | **Dropped.** About 95 mm² per bolt at 54° from vertical with 10 petals. A roof at 45° would eat the flange under the nut, and an insert would add a part to every seam bolt. Automatic petals count 10 or more as a tenth more work, so they are chosen only where they save enough plates | seats in `src/dish/flange.js` |
-| Reflector edge ledge on the bed seam | **Done.** The printability check finds no ledge on bolted petals at 400, 500 or 600 mm. Before, it found one of 275 to 376 mm² on each. Wedge-key petals keep 112 mm² of small ledges at the grooves | `clipped()` and `chamferSeams()` in `src/dish/petal.js` |
+| Reflector edge ledge on the bed seam | **Done.** The printability check finds no ledge on bolted petals at 400, 500 or 600 mm. Before, it found one of 275 to 376 mm² on each. Wedge-key petals keep small ledges at the grooves, 73 mm² at 400 mm and up to 151 mm² at 600 mm | `clipped()` and `chamferSeams()` in `src/dish/petal.js` |
 | Rim band at 6 petals | **Shape kept; 8 petals preferred.** Its inner face reaches 60.3° from vertical on 74 mm² of a 600 mm petal, and the check's limit was 60.0°. The limit is now 61° and says why. A lower band would brace the rim less just where 6 petals need it | `src/dish/stiffeners.js`, limit in `scripts/check-printability.py` |
 | Clips at 10+ petals | **New: warned about.** 640 mm² around the clip windows is steeper than 45° at 400 mm and 10 petals. With 8 petals it is 40 mm² | `src/dish/warnings.js` |
 | Cassegrain secondary | **Open.** Not part of this pass | `src/feed/feed.js` |

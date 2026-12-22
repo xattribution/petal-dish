@@ -4,13 +4,13 @@
 
 A cam-lever clamp for seam stations. Flip the handle down to clamp, flip it out to release. No screws. Use bolts where a seam should be permanent.
 
-In the app, choose **Seam levers** on the **Joints** step. The petals get the same stations as **Both** (bolt hole, clip window, guide ridges), and the kit includes a lever, draw bar, keeper and spring for every station plus spares, sized to the selected **Seam bolt size** (M3 or M4 holes). The assembly view shows each set installed. At ring junctions where a neighboring flange is in the way, the set is turned to the other side of the seam; if neither side has room, that station takes a bolt, and the hardware list says how many. TPU springs are packed on their own print plates.
+In the app, choose **Seam levers** on the **Joints** step. The petals get the same stations as **Bolts + clips** (bolt hole, clip window, guide ridges), and the kit includes a lever, draw bar, keeper and spring for every station plus spares, sized to the selected **Seam bolt size** (M3 or M4 holes). The assembly view shows each set installed. At ring junctions where a neighboring flange is in the way, the set is turned to the other side of the seam; if neither side has room, that station takes a bolt, and the hardware list says how many. TPU springs are packed on their own print plates.
 
 | | |
 |---|---|
 | Parts | Lever, draw bar, keeper (PCTG), spring (TPU 95A, or disc/coil springs in the same 7 mm pocket) |
-| Stations | Seam joint **Both**: 5 mm flat walls, clip window, guide ridges 10.8 mm apart, bore 2.2 mm below station level |
-| Holes | `STL/seam-lever-M3` fits the Ø3.4 holes cut with **Seam bolt size M3**; `STL/seam-lever-M4` fits the Ø4.5 holes cut with **M4** |
+| Stations | As with **Bolts + clips**: 5 mm flat walls, clip window, guide ridges 10.8 mm apart, bore 2.2 mm below station level |
+| Holes | `cad/STL/seam-lever-M3` fits the Ø3.4 holes cut with **Seam bolt size M3**; `cad/STL/seam-lever-M4` fits the Ø4.5 holes cut with **M4** |
 | Action | About 1.1 mm draw, a 0.3 mm over-center hump, then the cam seats on a flat; clamp load pushes it further closed |
 | Supports | None. Overhang scan finds no face steeper than 45° off the bed |
 

@@ -9,11 +9,11 @@ Every strength, gain and polarization figure in this project comes from calculat
 | Test                  | How                                                                                                                                         | Settles                                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | Gear drive under load | Hang a weight on a 300 mm arm fixed to the cradle, at 0°. Add weight until a tooth yields. Repeat after 72 hours at a fixed load in the sun | The 5.7 N·m the drive is allowed for good, and the 8.6 N·m in a gust |
-| Drive play            | Dial gauge or a laser on the rim, push and pull at the rim with 5 N                                                                         | Whether the housing's slots are fine enough for a 3° beam          |
+| Drive play            | Dial gauge or a laser on the rim, push and pull at the rim with 5 N                                                                         | Whether the housing's slots are fine enough for a 3.5° beam            |
 | Surface error         | Straightedge and feeler gauge across the seams, or a photo of a grid reflected in the foil                                                  | The error budget: λ/40 is 0.6 mm at 12 GHz                         |
 | Reflecting surface    | Same dish with copper tape, aluminum foil, and nickel paint, one signal, signal-to-noise each time                                          | How much paint really costs                                          |
 | Polarizer             | One satellite beacon of known hand; signal at both marks                                                                                    | That the marks are right, and how far apart the two hands are        |
-| Aperture efficiency   | Sun noise: point at the sun, then at cold sky, and take the ratio                                                                           | The 0.47 to 0.67 the app estimates                                   |
+| Aperture efficiency   | Sun noise: point at the sun, then at cold sky, and take the ratio                                                                           | The 0.30 to 0.67 the app estimates                                   |
 
 The sun-noise test is the best value. It needs only the receiver, and it checks the surface, the feed position and the feed pattern in one number.
 
@@ -42,5 +42,5 @@ The sun-noise test is the best value. It needs only the receiver, and it checks 
 
 - **Largest dish** searches in 5 mm steps on estimated plates and only steps down from there, so it can answer a little too small. A few real builds above its answer would fix it.
 - **Seam fitting** exists twice: in `src/build.js` for a dish with one kind of seam, and in `src/dish/seams.js` for a dish that mixes them. One function should serve both.
-- **The feed carrier** still has a few overhangs of 3 to 8 mm², about 60 mm² in all. They print without supports but leave a rough patch; a 45° roof over each would remove them.
+- **The feed carrier** still has a few overhangs of 3 to 8 mm², 50 to 70 mm² in all. They print without supports but leave a rough patch; a 45° roof over each would remove them.
 - **The mount's blanks** still come from OpenSCAD while everything newer is built in JavaScript. Moving them over would remove a build step and a second set of dimensions.
