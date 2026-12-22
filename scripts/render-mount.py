@@ -4,12 +4,15 @@ Writes simple-mount.png (assembly with the dish), simple-mount-clamps.png (eleva
 simple-mount-both.png (the elevation clamp on both sides),
 simple-mount-print.png (all parts in print orientation), simple-mount-joints.png (the bolted joints, exploded) and
 simple-mount-tripod.png (the tripod base from the app's generator with its default 20 mm legs, from below).
+mount-drive.png and mount-drive-parts.png (the geared mount, all from the app's generator) are drawn first; pass
+--drive after the directory to draw only those two.
 """
 import sys, pathlib, shutil, subprocess, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCAD = ROOT / 'cad/simple-mount.scad'
-OUT = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'docs'
+ARGS = [a for a in sys.argv[1:] if not a.startswith('--')]
+OUT = pathlib.Path(ARGS[0]) if ARGS else ROOT / 'docs'
 
 def render(name, camera, defs=(), size=(1400, 1100), src=SCAD):
     """camera: eye x,y,z, center x,y,z"""
@@ -39,8 +42,29 @@ translate([-45, 0, Z_el + 40]) rotate([el,0,0]) {{
 }}
 '''
 
+COLORS = {'base': 'slategray', 'yoke': 'steelblue', 'upright': 'cornflowerblue', 'cradle': 'lightsteelblue', 'cheek': 'orangered',
+          'housing': 'dimgray', 'worm': 'orangered', 'azimuth-knob': 'orangered', 'dish': 'whitesmoke'}
+
+def drive_images():
+    # Every instance of a 500 mm dish on the geared mount, in place, as one STL per kind of part.
+    # Raw triangles: the export's welding is for printable parts, not for parts that touch in an assembly.
+    js = '''import('./src/build.js').then(async ({build})=>{const fs=await import('node:fs'),{scenePoint}=await import('./src/core/scene.js'),g={};
+const m=build({diameter:500,bedX:300,bedY:300,bedZ:330,mountMode:1,elevation:40,feedMode:0});
+for(const i of m.instances){const k=i.part.kind==='mount'?i.part.id.slice(6):'dish',v=i.part.mesh.v.map(q=>scenePoint(m,i,q));(g[k]??=[]).push(...i.part.mesh.f.map(t=>t.map(x=>v[x])))}
+for(const k in g){const b=Buffer.alloc(84+50*g[k].length);b.writeUInt32LE(g[k].length,80);g[k].forEach((t,n)=>t.flat().forEach((x,j)=>b.writeFloatLE(x,96+50*n+4*j)));fs.writeFileSync(process.argv[1]+'/'+k+'.stl',b)}})'''
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(['node', '-e', js, d], cwd=ROOT, check=True)
+        show = lambda names, move={}: ''.join(f'translate({move.get(n, [0, 0, 0])}) color("{COLORS[n]}") import("{d}/{n}.stl");\n' for n in names)
+        t = pathlib.Path(d) / 'drive.scad'
+        t.write_text(show(COLORS))
+        render('mount-drive.png', '-540,-740,410,10,85,125', src=t)
+        t.write_text(show([n for n in COLORS if n not in ('dish', 'base')], {'housing': [0, -60, 0], 'worm': [0, -60, 75], 'azimuth-knob': [0, 0, 22]}))
+        render('mount-drive-parts.png', '-265,-480,330,14,-42,118', src=t)
+
 if __name__ == '__main__':
     OUT.mkdir(exist_ok=True)
+    drive_images()
+    if '--drive' in sys.argv: sys.exit()
     render('simple-mount.png', '520,-330,330,10,60,60', ['el=20', 'arc_lock=true'])
     render('simple-mount-clamps.png', '330,-220,210,30,10,75', ['el=20', 'show_dish=false', 'arc_lock=true'])
     render('simple-mount-both.png', '300,-330,250,0,20,75', ['el=20', 'show_dish=false', 'sides="both"'])
