@@ -44,11 +44,11 @@ try {
     [{ feedMode: 2 }, 'feed-puck', 'feed-puck'],
     [{ feedMode: 3 }, 'feed-bowl', 'feed-bowl'],
     [{ feedMode: 3 }, 'feed-insert-cup', 'feed-insert-cup'],
-    [{ mountMode: 1, mountBase: 2 }, 'mount-base', 'mount-base'],
+    [{ mountMode: 1, mountDrive: 0, mountBase: 2 }, 'mount-base', 'mount-base'],
     [{ rootThrough: 1, rootBolt: 5, mountBolt: 3 }, 'hub', 'hub'],
     [{ rootBolt: 3 }, 'petal-1', 'petal-1'],
-    [{ mountMode: 1, clampBolt: 10, jointBolt: 3 }, 'mount-cheek', 'mount-cheek'],
-    [{ mountMode: 1, mountBase: 0, standBolt: 6, jointBolt: 5 }, 'mount-yoke', 'mount-yoke'],
+    [{ mountMode: 1, mountDrive: 0, clampBolt: 10, jointBolt: 3 }, 'mount-cheek', 'mount-cheek'],
+    [{ mountMode: 1, mountDrive: 0, mountBase: 0, standBolt: 6, jointBolt: 5 }, 'mount-yoke', 'mount-yoke'],
   ]) {
     const m = build({ ...defaults, ...cfg }),
       expected = m.parts.find((p) => p.id === id).output;

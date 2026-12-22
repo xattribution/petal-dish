@@ -91,6 +91,8 @@ const BASE = Object.freeze({
   tineHeight: 0.3,
   // added 2026-11-12: petal Z scale (100% = no compensation, as before)
   zScale: 100,
+  // added 2026-12-22: the friction clamp is what every earlier mount had
+  mountDrive: 0,
 });
 // Preset deflate dictionary: the text codes are made of, most common last. It roughly halves a typical code.
 const DICT = new TextEncoder().encode(

@@ -6,6 +6,7 @@
 import { mountMeshes, mountFrame as F } from './mount-meshes.js';
 import { hullPoints, solid } from '../core/solid.js';
 import { apply } from '../core/scene.js';
+import { sector, worm, housing, ear, DRIVE } from './drive.js';
 import { FASTENER, insertPilot } from '../core/params.js';
 const { PI, cos, sin, sqrt } = Math,
   deg = PI / 180;
@@ -187,7 +188,7 @@ export function mountCuts(part, s, p, { stand = false, baseScrews = true, arc = 
 }
 // The bundled blank for each logical variant. A "-left" variant is the mirror image of the variant without it.
 export const blankOf = (variant) => {
-  const v = variant.replace(/-left$/, '');
+  const v = variant.replace(/-geared|-left$/g, '');
   return { 'base-legs': 'base', 'yoke-stand': 'yoke', 'yoke-dual-stand': 'yoke-dual' }[v] ?? v;
 };
 const invert = (M) => {
@@ -219,11 +220,31 @@ export function mountSolid(variant, p, { add = null, cut = [] } = {}) {
   for (const c of cut) body = body.subtract(print(c));
   return { body, src };
 }
+// The two parts of the elevation drive that have no blank: built whole in drive.js. The housing stands on its bottom; the
+// worm prints knob down.
+function driveMesh(variant, p, mirror) {
+  const [s, frame, toModel] =
+    variant === 'housing'
+      ? [housing(insertPilot(p, p.jointBolt)), 'world', T(0, DRIVE.block.y[0], F.axisZ + DRIVE.block.z[0])]
+      : [worm(mirror ? 1 : -1, mirror), 'worm', chain(T(0, 0, DRIVE.knob.z[1]), Rx(180))];
+  const toPrint = invert(toModel),
+    lift = variant === 'housing' ? F.axisZ : 0,
+    mesh = s.transform(([x, y, z]) => apply(toPrint, [x, y, z + lift])).mesh();
+  return { v: mesh.v, f: mesh.f, frame, toModel };
+}
+// What the drive adds to the cheek (the gear sector) and to the upright (the ear that carries the housing).
+function driveOptions(variant, p, mirror) {
+  if (variant === 'cheek-geared') return { add: sector(mirror ? 1 : -1, mirror) };
+  const e = ear(FASTENER[p.jointBolt].clear),
+    up = (s) => s.transform(([x, y, z]) => [x, y, z + F.axisZ]);
+  return { add: up(e.add), cut: e.cut.map(up) };
+}
 // Print-frame mesh in the shape the app's parts use: {v, f, frame, toModel, source_sha256 (of the blank)}.
 // A "-left" variant mirrors the right one in x, both as printed and in the model frame: toModel' = Mx · toModel · Mx.
-export function mountMesh(variant, p, options) {
+// The drive is not a plain mirror image: its thread keeps its hand, so the knob turns the same way on either side.
+export function mountMesh(variant, p, options, mirror = false) {
   if (variant.endsWith('-left')) {
-    const r = mountMesh(variant.slice(0, -5), p, options),
+    const r = mountMesh(variant.slice(0, -5), p, options, true),
       sx = [-1, 1, 1];
     return {
       ...r,
@@ -233,6 +254,8 @@ export function mountMesh(variant, p, options) {
       mirrored: true,
     };
   }
+  if (variant === 'housing' || variant === 'worm') return driveMesh(variant, p, mirror);
+  if (variant.endsWith('-geared')) options = driveOptions(variant, p, mirror);
   const { body, src } = mountSolid(variant, p, options),
     mesh = body.mesh();
   return { v: mesh.v, f: mesh.f, frame: src.frame, toModel: src.toModel, source_sha256: src.source_sha256 };

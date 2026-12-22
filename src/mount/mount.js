@@ -5,14 +5,17 @@ import { MOUNT_MESH_IGNORES, memoKey } from '../core/memo-keys.js';
 import { bounds, rotateBed } from '../core/mesh.js';
 import { affine, apply, rx, rz, rad, scenePoint, sceneBounds, localPoint } from '../core/scene.js';
 import { solid } from '../core/solid.js';
+import { DRIVE, degreesPerTurn, wormPlace } from './drive.js';
 import { tripodGeometry, tripodBase, tripodChecks, meshMass, TRIPOD } from './tripod.js';
-// Printed parts for the selected options: [part name, bundled variant]. Variants come from cad/simple-mount.scad.
+// Printed parts for the selected options: [part name, variant]. Variants come from cad/simple-mount.scad; "-geared" adds
+// the elevation drive (drive.js), which also has two parts of its own: the housing and the worm with its knob.
 // Left: every part with a side is the mirror image ("-left"). Both: the yoke and cradle carry two arms ("-dual"), the right
-// arms are the usual ones (with the arc lock) and the left arms mirror the plain ones.
+// arms are the usual ones (with the drive or the arc lock) and the left arms mirror the plain ones.
 export function mountParts(p) {
   const side = p.mountSides || 0,
     L = side === 1 ? '-left' : '',
-    arc = p.mountArcLock ? '-arc' : '',
+    arc = p.mountDrive ? '-geared' : p.mountArcLock ? '-arc' : '',
+    drive = p.mountDrive ? ['housing', 'worm'].map((x) => [x, x + L]) : [],
     base = p.mountBase ? [['base', p.mountBase === 2 ? 'base-legs' : 'base']] : [];
   if (side === 2)
     return [
@@ -23,6 +26,7 @@ export function mountParts(p) {
       ['cradle', 'cradle-dual'],
       ['cheek', 'cheek' + arc],
       ['cheek-left', 'cheek-left'],
+      ...drive,
     ];
   return [
     ...base,
@@ -30,8 +34,11 @@ export function mountParts(p) {
     ['upright', 'upright' + arc + L],
     ['cradle', 'cradle' + L],
     ['cheek', 'cheek' + arc + L],
+    ...drive,
   ];
 }
+// Elevations the mount reaches: the drive runs between hard stops; seam hardware needs room under the cradle.
+export const elevationRange = (p) => (p.mountDrive ? DRIVE.range : [seamHardware(p) ? -7.5 : -10, 100]);
 export const clampCount = (p) => (p.mountSides === 2 ? 2 : 1);
 // Mount meshes depend on the mount and dish settings but never on the aiming pose: pose-only rebuilds reuse them.
 const meshMemo = new Map(),
@@ -48,7 +55,7 @@ export function appendMount(m) {
   const p = m.p,
     turn = (q) => rz(q, rad(-p.azimuth)),
     floor = p.mountBase ? 0 : F.baseT,
-    range = [seamHardware(p) ? -7.5 : -10, 100],
+    range = elevationRange(p),
     legs = p.mountBase === 2 ? tripodGeometry(p) : null;
   for (const [name, variant] of mountParts(p)) {
     const mesh = mountMemo(variant, p, () => (variant === 'base-legs' ? tripodBase(p, legs) : mountMesh(variant, p)));
@@ -79,10 +86,11 @@ export function appendMount(m) {
       spec: {
         variant,
         source:
-          'cad/STL/blank/simple-' +
-          blankOf(variant) +
-          '.stl + fastener cuts (src/mount/mount-fasteners.js)' +
+          (mesh.source_sha256
+            ? `cad/STL/blank/simple-${blankOf(variant)}.stl + fastener cuts (src/mount/mount-fasteners.js)`
+            : 'src/mount/drive.js') +
           (variant === 'base-legs' ? ' + leg sockets (src/mount/tripod.js)' : '') +
+          (variant.includes('-geared') ? ' + elevation drive (src/mount/drive.js)' : '') +
           (variant.endsWith('-left') ? ', mirrored in x' : ''),
         source_sha256: mesh.source_sha256,
         frame: mesh.frame,
@@ -99,9 +107,15 @@ export function appendMount(m) {
               v[2] += F.axisZ;
               return turn(v);
             }
-          : name === 'base'
-            ? model
-            : (q) => turn(model(q));
+          : mesh.frame === 'worm'
+            ? (q) => {
+                const v = wormPlace(p.elevation, variant.endsWith('-left'))(model(q));
+                v[2] += F.axisZ;
+                return turn(v);
+              }
+            : name === 'base'
+              ? model
+              : (q) => turn(model(q));
     m.instances.push({ part, a: 0, matrix: affine(fn) });
   }
   // Interference at this pose: one solid per part, transformed per instance; only overlapping bounds are intersected.
@@ -197,7 +211,15 @@ export function appendMount(m) {
     azimuth: p.azimuth,
     elevation: p.elevation,
     base: !!p.mountBase,
-    arcLock: !!p.mountArcLock,
+    arcLock: !p.mountDrive && !!p.mountArcLock,
+    drive: p.mountDrive
+      ? {
+          kind: 'worm',
+          degreesPerTurn,
+          turns: p.elevation / degreesPerTurn,
+          stops: DRIVE.range.map((a, i) => a + (i ? DRIVE.stop : -DRIVE.stop)),
+        }
+      : null,
     parts: mountParts(p).map(([name, variant]) => ({ id: 'mount-' + name, variant })),
     lowestFace: p.mountBase ? 'base bottom' : 'yoke plate bottom',
     lowestFaceZ: floor,
@@ -239,6 +261,15 @@ export function mountBolts(p) {
       fender: { 6: '18–24', 8: '24–30', 10: '30–40' }[c],
     },
     arc: p.headSeat ? Math.ceil((crOut - crIn + 1.6 + upOut - upIn + 1.6 + 8 + 2) / 5) * 5 : F.arc.boltLength,
+    // the drive's bolt runs from a washer under the housing to a lock nut in the knob; its housing screws start on a
+    // washer on the ear and pass the insert
+    drive: p.mountDrive
+      ? {
+          size: DRIVE.bolt,
+          bolt: stockLength(DRIVE.knob.z[1] - DRIVE.nut - DRIVE.block.z[0] + 1.6 + 6 + 1),
+          housing: stockLength(DRIVE.ear.x[1] - DRIVE.ear.x[0] + 1 + 0.5 + J.insert),
+        }
+      : null,
     stand: p.standBolt,
     standPlain: !p.mountBase && !!p.standSeat,
     hub: p.mountBolt,
@@ -248,12 +279,13 @@ export function mountHardware(m) {
   if (!m.p.mountMode) return [];
   const p = m.p,
     base = p.mountBase,
-    arc = p.mountArcLock,
+    arc = !p.mountDrive && p.mountArcLock,
     ins = F.insert,
     up = F.uprightScrews,
     ch = F.cheekScrews,
     B = mountBolts(p),
     J = B.joint,
+    drive = B.drive,
     c = B.clamp.size,
     n = clampCount(p),
     each = n > 1 ? ' One per side.' : '';
@@ -271,13 +303,15 @@ export function mountHardware(m) {
         ]
       : []),
     {
-      item: 'elevation clamp bolt',
+      item: drive ? 'elevation pivot bolt' : 'elevation clamp bolt',
       spec: `M${c} × ${B.clamp.elevation} hex head`,
       quantity: n,
       note:
         (p.headSeat
-          ? 'Head and a washer on the inner face of the cheek; hold the head with a wrench when tightening. Fender washer and wing nut listed separately.'
-          : 'Head sits in the hex pocket inside the cheek; fender washer and wing nut listed separately.') + each,
+          ? 'Head and a washer on the inner face of the cheek; hold the head with a wrench when tightening. '
+          : 'Head sits in the hex pocket inside the cheek; ') +
+        `${p.headSeat ? 'Fender' : 'fender'} washer and ${drive ? 'lock' : 'wing'} nut listed separately.` +
+        each,
     },
     ...(p.headSeat
       ? [
@@ -313,14 +347,55 @@ export function mountHardware(m) {
       item: 'elevation washer',
       spec: `M${c} fender washer, ${B.clamp.fender} mm OD`,
       quantity: n,
-      note: 'Under wing nut.',
+      note: `Under the ${drive ? 'lock' : 'wing'} nut.`,
     },
-    { item: 'elevation nut', spec: `M${c} wing nut`, quantity: n, note: 'Hand-operated clamp.' + each },
+    drive
+      ? {
+          item: 'elevation nut',
+          spec: `M${c} nyloc nut (ISO 7040)`,
+          quantity: n,
+          note: 'Snug only: it takes the play out of the pivot. The worm holds the angle.' + each,
+        }
+      : { item: 'elevation nut', spec: `M${c} wing nut`, quantity: n, note: 'Hand-operated clamp.' + each },
+    ...(drive
+      ? [
+          {
+            item: 'drive bolt',
+            spec: `M${drive.size} × ${drive.bolt} hex head (ISO 4014 or 4017)`,
+            quantity: 1,
+            note: 'Up through the housing and the worm. Head and washer under the housing; turns with the knob.',
+          },
+          {
+            item: 'drive washer',
+            spec: `M${drive.size} flat washer`,
+            quantity: 1,
+            note: 'Between the bolt head and the housing. A little grease here and on the thread.',
+          },
+          {
+            item: 'drive nut',
+            spec: `M${drive.size} nyloc nut (ISO 7040)`,
+            quantity: 1,
+            note: 'In the hex pocket in the knob. Tighten until the worm has no end play and still turns by hand.',
+          },
+          {
+            item: 'drive housing screw',
+            spec: `M${J.size} × ${drive.housing} socket head (ISO 4762)`,
+            quantity: 2,
+            note: 'Through the slots in the upright into the housing inserts.',
+          },
+          {
+            item: 'drive housing washer',
+            spec: `M${J.size} flat washer`,
+            quantity: 2,
+            note: 'Under the housing screw heads, over the slots.',
+          },
+        ]
+      : []),
     {
       item: 'mount heat-set insert',
       spec: `M${J.size} heat-set insert, ${J.insert} mm long or shorter, for a Ø${J.pilot} mm pilot`,
-      quantity: n * (up.count + ch.count),
-      note: `${up.count} in ${n > 1 ? 'each' : 'the'} upright foot, ${ch.count} in ${n > 1 ? 'each' : 'the'} cheek end face; pilots are ${ins.depth} mm deep. Seat 0.5 mm below the tenon entry face; do not bury the insert to the pilot end.`,
+      quantity: n * (up.count + ch.count) + (drive ? 2 : 0),
+      note: `${up.count} in ${n > 1 ? 'each' : 'the'} upright foot, ${ch.count} in ${n > 1 ? 'each' : 'the'} cheek end face${drive ? ', 2 in the drive housing' : ''}; pilots are ${ins.depth} mm deep. Seat 0.5 mm below the tenon entry face; do not bury the insert to the pilot end.`,
     },
     {
       item: 'upright joint screw',
@@ -400,7 +475,8 @@ export function mountGuide(m) {
   if (!m.mount) return '';
   const p = m.p,
     base = p.mountBase,
-    arc = p.mountArcLock,
+    drive = p.mountDrive,
+    arc = !drive && p.mountArcLock,
     up = F.uprightScrews,
     ch = F.cheekScrews,
     ins = F.insert,
@@ -412,20 +488,30 @@ export function mountGuide(m) {
     M = p.mountBolt,
     two = p.mountSides === 2;
   const sideText = two
-    ? `The elevation clamp is on both sides: an upright and a cheek on each, the left ones mirror images of the right. Do every step below on both sides${arc ? '; the arc lock is on the right' : ''}. `
+    ? `The ${drive ? 'pivot' : 'elevation clamp'} is on both sides: an upright and a cheek on each, the left ones mirror images of the right. Do every step below on both sides${drive ? '; the gear drive is on the right' : arc ? '; the arc lock is on the right' : ''}. `
     : p.mountSides === 1
-      ? 'The elevation clamp is on the left (seen from behind the dish): every arm is the mirror image of the standard right-hand one. With the bolt head held in the cheek, a slip that lets the dish nod down turns the bolt the way that tightens its wing nut. '
+      ? drive
+        ? 'The arm and its drive are on the left (seen from behind the dish), the mirror image of the standard right-hand ones. Clockwise still raises the dish. '
+        : 'The elevation clamp is on the left (seen from behind the dish): every arm is the mirror image of the standard right-hand one. With the bolt head held in the cheek, a slip that lets the dish nod down turns the bolt the way that tightens its wing nut. '
       : '';
-  return `${names.length} printed mount parts: ${names.join(', ')}. ${sideText} Keep the exported print orientations: ${base === 2 ? 'base top face down with the leg sockets standing up, ' : base ? 'base top face down, ' : ''}yoke plate with its bearing face down, upright and cheek lying on their clamp faces, cradle hub face down. They need no supports. Mount hub attachment uses the separately listed external mount hardware; do not buy it twice. ${p.mountThrough ? 'Install the hub with through bolts, washers and nuts in its front seats.' : `Use M${M} × ${stockDown(12 + 1 + FASTENER[M].insert - 0.5)} with one 1 mm washer through the 12 mm cradle: nominal ${stockDown(12 + 1 + FASTENER[M].insert - 0.5) - 13} mm insert entry. Verify the actual stack and never bottom out.`}
+  return `${names.length} printed mount parts: ${names.join(', ')}. ${sideText} Keep the exported print orientations: ${base === 2 ? 'base top face down with the leg sockets standing up, ' : base ? 'base top face down, ' : ''}yoke plate with its bearing face down, upright and cheek lying on their clamp faces, cradle hub face down${drive ? ', housing standing on its flat bottom with the pointer post up, worm standing on its knob' : ''}. They need no supports. Mount hub attachment uses the separately listed external mount hardware; do not buy it twice. ${p.mountThrough ? 'Install the hub with through bolts, washers and nuts in its front seats.' : `Use M${M} × ${stockDown(12 + 1 + FASTENER[M].insert - 0.5)} with one 1 mm washer through the 12 mm cradle: nominal ${stockDown(12 + 1 + FASTENER[M].insert - 0.5) - 13} mm insert entry. Verify the actual stack and never bottom out.`}
 
 Joints first. Heat-set the ${(two ? 2 : 1) * (up.count + ch.count)} M${J.size} inserts: ${up.count} into the pilots in the bottom of ${two ? 'each' : 'the'} upright and ${ch.count} into ${two ? 'each' : 'the'} cheek's end face, each 0.5 mm below its tenon entry face (the tip of the 2 mm tenon), not below the surrounding shoulder. Let them cool and scrape off any raised rim so the faces stay flat. Drop the upright's 2 mm tenon into the matching pocket in the yoke plate (it locates against the shoulder on the inside) and drive the ${up.count} × M${J.size} × ${J.upright} socket heads up through the plate from underneath. The heads sit in their counterbores, below the bottom face${base ? ', which is the azimuth bearing face' : ''}. Drop the cheek's 2 mm tenon into the pocket in the back of the cradle plate, so its end face and its two ribs sit flat on the plate, and fit it with the ${ch.count} × M${J.size} × ${J.cheek} socket heads from the hub face, heads in their counterbores, before the dish hub goes on that face. Tighten firmly; do not strip the inserts.
 
-${base === 2 ? tripodText(m.mount.tripod, B, p) : base ? (p.nutSeat ? `Fix the base to the stand with four M${B.stand} socket head screws; the stand needs a clearance hole under the center for the azimuth nut. Place the yoke on the base and fit M${c} × ${B.clamp.azimuth} with a washer under the head and a washer and nut under the base. ` : `Seat the M${c} azimuth nut under the base before fixing the base to the stand with four M${B.stand} socket head screws in the counterbores. Place the yoke on the base and fit M${c} × ${B.clamp.azimuth} plus washer. `) : `No base: put the yoke plate, upright already fitted, on a flat stand and drive four M${B.stand} ${B.standPlain ? 'socket heads with washers down through its holes' : 'socket heads down through its counterbores'}. Do this before the cradle goes on; the screws are reached from above beside the upright. There is no azimuth clamp without the base: set azimuth by turning or re-fixing the stand. The central ${FASTENER[c].clear} mm hole stays open. `}${p.headSeat ? `Put the M${c} × ${B.clamp.elevation} hex bolt through the cheek from the inside with a washer under its head, pass it through the upright, then fit the fender washer and wing nut; hold the head with a wrench the first time you tighten it.` : `Seat the M${c} × ${B.clamp.elevation} hex head in the pocket inside the cheek, pass it through the upright, then fit the fender washer and wing nut.`} ${arc ? `Arc lock: ${p.headSeat ? `put the M6 × ${B.arc} bolt with a washer through its hole in the cheek from the inside` : `seat the M6 × ${B.arc} head in the second pocket inside the cheek`} before offering the cradle up, so the bolt enters the upright's arc slot together with the M${c}. Fit the M6 washer and nyloc on the outside. To aim, loosen the nyloc and the wing nut, set the angle, tighten the wing nut, then snug the nyloc with a 10 mm wrench. The slot covers −10° to 100° and its ends stop travel just beyond. ` : ''}Hold the dish while loosening either axis. Aim by hand; these are friction clamps, not geared drives.${two ? ' Tighten both wing nuts evenly.' : ''}
+${base === 2 ? tripodText(m.mount.tripod, B, p) : base ? (p.nutSeat ? `Fix the base to the stand with four M${B.stand} socket head screws; the stand needs a clearance hole under the center for the azimuth nut. Place the yoke on the base and fit M${c} × ${B.clamp.azimuth} with a washer under the head and a washer and nut under the base. ` : `Seat the M${c} azimuth nut under the base before fixing the base to the stand with four M${B.stand} socket head screws in the counterbores. Place the yoke on the base and fit M${c} × ${B.clamp.azimuth} plus washer. `) : `No base: put the yoke plate, upright already fitted, on a flat stand and drive four M${B.stand} ${B.standPlain ? 'socket heads with washers down through its holes' : 'socket heads down through its counterbores'}. Do this before the cradle goes on; the screws are reached from above beside the upright. There is no azimuth clamp without the base: set azimuth by turning or re-fixing the stand. The central ${FASTENER[c].clear} mm hole stays open. `}${p.headSeat ? `Put the M${c} × ${B.clamp.elevation} hex bolt through the cheek from the inside with a washer under its head, pass it through the upright, then fit the fender washer and ${drive ? 'lock' : 'wing'} nut; hold the head with a wrench the first time you tighten it.` : `Seat the M${c} × ${B.clamp.elevation} hex head in the pocket inside the cheek, pass it through the upright, then fit the fender washer and ${drive ? 'lock' : 'wing'} nut.`} ${drive ? driveText(B) : ''}${arc ? `Arc lock: ${p.headSeat ? `put the M6 × ${B.arc} bolt with a washer through its hole in the cheek from the inside` : `seat the M6 × ${B.arc} head in the second pocket inside the cheek`} before offering the cradle up, so the bolt enters the upright's arc slot together with the M${c}. Fit the M6 washer and nyloc on the outside. To aim, loosen the nyloc and the wing nut, set the angle, tighten the wing nut, then snug the nyloc with a 10 mm wrench. The slot covers −10° to 100° and its ends stop travel just beyond. ` : ''}${drive ? `Hold the dish while loosening the azimuth clamp, which is a friction clamp.` : `Hold the dish while loosening either axis. Aim by hand; these are friction clamps, not geared drives.${two ? ' Tighten both wing nuts evenly.' : ''}`}
 
-${base === 2 ? tripodLimits(m.mount.tripod) : ''}Selected pose: azimuth ${p.azimuth}°, elevation ${p.elevation}°. Geometric clearance below ${below} is ${m.mount.standClearance.toFixed(1)} mm at this pose. The geometric requirement across the displayed elevation range is ${m.mount.sweepStandClearance.toFixed(1)} mm below ${below}; add a practical margin for the stand, cable and handling. Changing elevation changes this requirement. The generator checks printed-part interference at the selected pose, not the full movement path, stand, hardware or cable envelope. Plan the sweep before moving. ${base ? `The hex key reaches the azimuth clamp from above with the elevation between ${seamHardware(p) ? -7.5 : -10}° and 30°. ` : ''}The 30 mm hub opening and 34 mm cradle port remain accessible; route and strain-relieve cables before aiming.
+${base === 2 ? tripodLimits(m.mount.tripod) : ''}Selected pose: azimuth ${p.azimuth}°, elevation ${p.elevation}°${drive ? `, ${turnsText(p.elevation)}` : ''}. Geometric clearance below ${below} is ${m.mount.standClearance.toFixed(1)} mm at this pose. The geometric requirement across the displayed elevation range is ${m.mount.sweepStandClearance.toFixed(1)} mm below ${below}; add a practical margin for the stand, cable and handling. Changing elevation changes this requirement. The generator checks printed-part interference at the selected pose, not the full movement path, stand, hardware or cable envelope. Plan the sweep before moving. ${base ? `The hex key reaches the azimuth clamp from above with the elevation between ${elevationRange(p)[0]}° and 30°. ` : ''}The 30 mm hub opening and 34 mm cradle port remain accessible; route and strain-relieve cables before aiming.
 
-ASA or a qualified reinforced ASA can be considered for rigid mount parts using the supplier profile, 5–6 walls and locally solid clamp/bolt zones. This is separate from the flexible clip material choice. Test clamp slip and creep under the actual mass and temperature, and check the insert joints for creep and loosening along with the clamps. No load or wind rating is established for the clamps, the inserts or the joints. Do not compensate for slip by indefinitely increasing torque; inspect and revise the clamp or add a suitable metal load path.`;
+ASA or a qualified reinforced ASA can be considered for rigid mount parts using the supplier profile, 5–6 walls and locally solid clamp/bolt zones. This is separate from the flexible clip material choice. Test ${drive ? 'the drive, the azimuth clamp and creep' : 'clamp slip and creep'} under the actual mass and temperature, and check the insert joints for creep and loosening along with the clamps. No load or wind rating is established for the ${drive ? 'gear teeth, the ' : ''}clamps, the inserts or the joints. Do not compensate for slip by indefinitely increasing torque; inspect and revise the clamp or add a suitable metal load path.`;
 }
+// Where the knob stands for an elevation, counted from the 0° stop.
+export const turnsText = (el) => `${+(el / degreesPerTurn).toFixed(2)} knob turns above 0°`;
+const driveText = (B) =>
+  `Tighten that lock nut only until the pivot has no side play and the dish still swings freely: the worm holds the angle, not friction.
+
+Elevation drive, last. Heat-set two M${B.joint.size} inserts into the flat side of the housing. Grease the worm lightly with silicone or PTFE grease and lower it into the housing, thread first. Push the M${B.drive.size} × ${B.drive.bolt} bolt with a washer up through the housing and the worm, drop the nyloc nut into the pocket in the knob, and turn the bolt head with a 10 mm wrench until the worm has no end play and still turns easily by hand. Swing the dish level so that the 0 mark on the gear stands in the middle of the opening, turn the knob until its 0 faces the post, and slide the housing in from behind so that the thread enters the teeth. Fit the two M${B.joint.size} × ${B.drive.housing} screws with washers through the slots, finger tight. Push the housing toward the dish until the teeth touch without play, let it back off by a sheet of paper, and tighten. The pointer on the housing should read 0 with the knob at 0; if the knob is off, slide the housing out and mesh it again.
+
+To aim, turn the knob: clockwise raises the dish, one turn is ${degreesPerTurn}°, and one notch of the grip is half a degree. The gear scale gives the elevation to 5° and the knob gives the rest: 40 on the gear and 3 on the knob is 43°. The dish stays where you leave it. The gear stops at both ends; do not force the knob past them. `;
 const tripodText = (t, B, p) => {
   const b = t.bolt,
     f = (x) => +x.toFixed(1),

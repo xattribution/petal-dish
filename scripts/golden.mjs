@@ -12,12 +12,12 @@ const SHARDS = 4;
 const big = { bedX: 325, bedY: 320, bedZ: 325 };
 const DESIGNS = {
   default: {},
-  clips: { seamJoint: 1, mountMode: 1, mountArcLock: 1 },
+  clips: { seamJoint: 1, mountMode: 1, mountDrive: 0, mountArcLock: 1 },
   both600: { diameter: 600, ...big, seamJoint: 2, feedMode: 1 },
   levers: { seamJoint: 3, seamBolt: 4 },
-  wedge: { seamJoint: 4, mountMode: 1, mountSides: 2 },
-  cassegrain: { diameter: 500, ...big, feedMode: 2, frequencyGHz: 12, mountMode: 1, mountBase: 2 },
-  gregorian: { feedMode: 3, diameter: 500, ...big, mountMode: 1, mountBase: 2, mountSides: 1 },
+  wedge: { seamJoint: 4, mountMode: 1, mountDrive: 0, mountSides: 2 },
+  cassegrain: { diameter: 500, ...big, feedMode: 2, frequencyGHz: 12, mountMode: 1, mountDrive: 0, mountBase: 2 },
+  gregorian: { feedMode: 3, diameter: 500, ...big, mountMode: 1, mountDrive: 0, mountBase: 2, mountSides: 1 },
   facets: { rearStyle: 1, ribs: 3, diameter: 500 },
   through: { rootThrough: 1, mountThrough: 0, hubFlat: 0, rootBolt: 5, mountBolt: 3 },
   big: { diameter: 1000, ...big, feedMode: 1 },
@@ -27,6 +27,7 @@ const DESIGNS = {
   lipRib: { supportStyle: 1, rimLip: 2, thickness: 3, fd: 0.5 },
   noBase: {
     mountMode: 1,
+    mountDrive: 0,
     mountBase: 0,
     clampBolt: 10,
     jointBolt: 5,

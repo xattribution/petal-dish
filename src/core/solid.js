@@ -132,3 +132,9 @@ export const hullPoints = (pts) => new Solid(Manifold.hull(pts));
 export const prism = (poly, z0, z1) =>
   new Solid(Manifold.extrude([poly], z1 - z0)).transform(([x, y, z]) => [x, y, z + z0]);
 export const sphere = (c, r, n = 32) => new Solid(Manifold.sphere(r, n)).transform((v) => v.map((x, k) => x + c[k]));
+// Union of many solids at once: far faster than a chain of pairwise unions.
+export const unionAll = (list) => new Solid(Manifold.union(list.map((s) => s.raw)));
+// Subtract many solids at once.
+export const subtractAll = (body, list) => (list.length ? body.subtract(unionAll(list)) : body);
+// Merge facets that lie within `tolerance` mm of each other: for swept surfaces, which come out far denser than they print.
+export const simplified = (s, tolerance) => new Solid(s.raw.simplify(tolerance));

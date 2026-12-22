@@ -50,6 +50,7 @@ export const defaults = {
   clipMaterial: 0,
   clipAllowableStrain: 1.5,
   mountMode: 0,
+  mountDrive: 1,
   mountBase: 1,
   mountArcLock: 0,
   mountSides: 0,
@@ -132,6 +133,7 @@ export const limits = {
   clipMaterial: [0, 2],
   clipAllowableStrain: [0.2, 10],
   mountMode: [0, 1],
+  mountDrive: [0, 1],
   mountBase: [0, 2],
   mountArcLock: [0, 1],
   mountSides: [0, 2],
@@ -175,7 +177,8 @@ export const limits = {
 // side print, supportWall thick, its inner edge leaning supportLean degrees, supportGap from the rim's front edge, tied to it by tines tineWidth wide every
 // tinePitch or closer, and supportRibs ribs square to the wall on its outer face.
 // Mount bases: 0 none (yoke screws to a stand), 1 printed azimuth base, 2 base with three tapered leg sockets.
-// Elevation clamp (mountSides), seen from behind the dish: 0 right, 1 left (mirror image), 2 both sides (a U).
+// Elevation drive (mountDrive): 0 friction clamp, set by hand and held by a wing nut; 1 worm and gear sector, 0 to 90°.
+// Elevation arm (mountSides), seen from behind the dish: 0 right, 1 left (mirror image), 2 both sides (a U).
 // Snap clip: a solid trapezoid block with a channel that snaps straight up over both flange walls from behind.
 // In clip modes the flange wall is a uniform 5 mm, so each petal presents one flat face. Each clip jaw carries a
 // cylindrical bump straight across its full width; it clicks into a matching cylindrical groove in each wall, cut
@@ -341,6 +344,7 @@ export function validate(p) {
     'seamJoint',
     'clipMaterial',
     'mountMode',
+    'mountDrive',
     'mountBase',
     'mountArcLock',
     'mountSides',
@@ -378,6 +382,8 @@ export function validate(p) {
         ? 'Petal count must be divisible by the rod count.'
         : 'Rods need 6, 8, 12 or 16 petals, or automatic petals.',
     );
+  if (p.mountMode && p.mountDrive && (p.elevation < 0 || p.elevation > 90))
+    throw Error('elevation must be between 0 and 90: the geared drive runs between those stops.');
   if (p.mountMode && seamHardware(p) && p.elevation < -7.5)
     throw Error('Clip mount preview requires elevation at least -7.5°.');
   if (

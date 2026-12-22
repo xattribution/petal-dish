@@ -1,5 +1,6 @@
 // ZIP archive writer. Entries are deflated when that makes them smaller (STL and PDF text shrink by roughly half)
-// and stored otherwise. Synchronous, so it runs the same in a browser, a worker and Node.
+// and stored otherwise; `stored: true` skips the attempt for data that is already compressed. Synchronous, so it runs the
+// same in a browser, a worker and Node.
 import { deflateSync, inflateSync } from 'fflate';
 const CRC_TABLE = (() => {
   const t = new Uint32Array(256);
@@ -15,7 +16,7 @@ export function crc32(data) {
   for (let i = 0; i < data.length; i++) c = CRC_TABLE[(c ^ data[i]) & 0xff] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 }
-export function zip(entries) {
+export function zipBytes(entries) {
   const enc = new TextEncoder(),
     locals = [],
     central = [];
@@ -24,7 +25,7 @@ export function zip(entries) {
     const name = enc.encode(entry.name),
       data = typeof entry.data === 'string' ? enc.encode(entry.data) : new Uint8Array(entry.data),
       crc = crc32(data);
-    const packed = data.length > 64 ? deflateSync(data, { level: 6 }) : null,
+    const packed = data.length > 64 && !entry.stored ? deflateSync(data, { level: 6 }) : null,
       deflated = packed && packed.length < data.length,
       body = deflated ? packed : data,
       method = deflated ? 8 : 0;
@@ -64,8 +65,15 @@ export function zip(entries) {
   e.setUint16(10, entries.length, true);
   e.setUint32(12, size, true);
   e.setUint32(16, offset, true);
-  return new Blob([...locals, ...central, end], { type: 'application/zip' });
+  const out = new Uint8Array(offset + size + end.length);
+  let at = 0;
+  for (const part of [...locals, ...central, end]) {
+    out.set(part, at);
+    at += part.length;
+  }
+  return out;
 }
+export const zip = (entries) => new Blob([zipBytes(entries)], { type: 'application/zip' });
 // Read every entry back (stored or deflated). Used by tests and by anything that needs to inspect a kit.
 export async function unzip(blob) {
   const buf = new Uint8Array(await blob.arrayBuffer()),

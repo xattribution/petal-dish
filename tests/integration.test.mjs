@@ -179,18 +179,19 @@ import { manifest, guide, scadSource } from '../src/export/exports.js';
 import { mountHardware } from '../src/mount/mount.js';
 fs.mkdirSync('tmp/system-validation', { recursive: true });
 for (const cfg of [
-  { mountMode: 1, rootThrough: 1 },
-  { mountMode: 1, headSeat: 1, nutSeat: 1, mountArcLock: 1, rootThrough: 1, rootSeat: 1, mountSeat: 1 },
-  { mountMode: 1, mountBase: 0, standSeat: 1, headSeat: 1 },
-  { mountMode: 1, mountBase: 2, nutSeat: 1 },
-  { mountMode: 1, mountThrough: 0 },
-  { mountMode: 1, mountBase: 0, mountArcLock: 1 },
-  { mountMode: 1, mountArcLock: 1, elevation: -10 },
-  { mountMode: 1, mountBase: 0, elevation: 100 },
-  { mountMode: 1, seamJoint: 1, elevation: -7.5 },
-  { mountMode: 1, seamJoint: 3, elevation: -7.5, mountArcLock: 1 },
+  { mountMode: 1, mountDrive: 0, rootThrough: 1 },
+  { mountMode: 1, mountDrive: 0, headSeat: 1, nutSeat: 1, mountArcLock: 1, rootThrough: 1, rootSeat: 1, mountSeat: 1 },
+  { mountMode: 1, mountDrive: 0, mountBase: 0, standSeat: 1, headSeat: 1 },
+  { mountMode: 1, mountDrive: 0, mountBase: 2, nutSeat: 1 },
+  { mountMode: 1, mountDrive: 0, mountThrough: 0 },
+  { mountMode: 1, mountDrive: 0, mountBase: 0, mountArcLock: 1 },
+  { mountMode: 1, mountDrive: 0, mountArcLock: 1, elevation: -10 },
+  { mountMode: 1, mountDrive: 0, mountBase: 0, elevation: 100 },
+  { mountMode: 1, mountDrive: 0, seamJoint: 1, elevation: -7.5 },
+  { mountMode: 1, mountDrive: 0, seamJoint: 3, elevation: -7.5, mountArcLock: 1 },
   {
     mountMode: 1,
+    mountDrive: 0,
     seamJoint: 2,
     diameter: 600,
     bedX: 300,
@@ -202,11 +203,21 @@ for (const cfg of [
     azimuth: 90,
     elevation: 20,
   },
-  { mountMode: 1, feedMode: 2, frequencyGHz: 24, elevation: 90 },
-  { mountMode: 1, mountBase: 2 },
-  { mountMode: 1, mountBase: 2, legDiameter: 25.4, legSplay: 30, feedMode: 3, elevation: -10, azimuth: 60 },
+  { mountMode: 1, mountDrive: 0, feedMode: 2, frequencyGHz: 24, elevation: 90 },
+  { mountMode: 1, mountDrive: 0, mountBase: 2 },
   {
     mountMode: 1,
+    mountDrive: 0,
+    mountBase: 2,
+    legDiameter: 25.4,
+    legSplay: 30,
+    feedMode: 3,
+    elevation: -10,
+    azimuth: 60,
+  },
+  {
+    mountMode: 1,
+    mountDrive: 0,
     mountBase: 2,
     legDiameter: 8,
     legSplay: 10,
@@ -312,11 +323,11 @@ for (const fit of [0, 0.05, 0.1]) {
   assert(c.filter((x) => x.id.startsWith('seam-clip')).every((x) => Math.abs(bounds(x.output).size[2] - 10) < 0.001));
 }
 assert.throws(() => build({ seamJoint: 1, clipDetent: 2 }), /strain/);
-assert.throws(() => build({ mountMode: 1, seamJoint: 1, elevation: -10 }), /elevation/);
+assert.throws(() => build({ mountMode: 1, mountDrive: 0, seamJoint: 1, elevation: -10 }), /elevation/);
 assert(100 * clipStrain(defaults) < defaults.clipAllowableStrain);
 // Tripod: sockets fit the base for every leg size, bolts scale with the leg, and the leg length answers the dish.
 {
-  const tri = (cfg) => build({ mountMode: 1, mountBase: 2, ...cfg }).mount.tripod,
+  const tri = (cfg) => build({ mountMode: 1, mountDrive: 0, mountBase: 2, ...cfg }).mount.tripod,
     t = tri({});
   assert.equal(t.legs.length, 3);
   assert.deepEqual(
@@ -342,7 +353,7 @@ assert(100 * clipStrain(defaults) < defaults.clipAllowableStrain);
   assert.equal(tri({ elevation: -10 }).poseClear, false);
   assert.equal(tri({ elevation: -10, azimuth: 60 }).poseClear, true);
   assert(t.blocked && t.clearFrom > -10);
-  assert(guide(build({ mountMode: 1, mountBase: 2 })).includes('Leg sockets'));
+  assert(guide(build({ mountMode: 1, mountDrive: 0, mountBase: 2 })).includes('Leg sockets'));
   console.log('PASS tripod sockets, bolt sizes, leg length and leg clearance');
 }
 console.log('PASS strain gate, unique coupons and clip orientation');
@@ -378,7 +389,7 @@ console.log('PASS strain gate, unique coupons and clip orientation');
     ),
   );
   // the arc lock with the largest clamp bolt: every mount part closed
-  const arc = build({ mountMode: 1, mountArcLock: 1, clampBolt: 10 });
+  const arc = build({ mountMode: 1, mountDrive: 0, mountArcLock: 1, clampBolt: 10 });
   for (const part of arc.parts.filter((p) => p.kind === 'mount')) {
     const es = new Map();
     for (const f of part.mesh.f)
@@ -415,7 +426,7 @@ console.log('PASS strain gate, unique coupons and clip orientation');
       ],
     ],
   ]) {
-    const m = build({ mountMode: 1, mountSides, mountArcLock: 1 }),
+    const m = build({ mountMode: 1, mountDrive: 0, mountSides, mountArcLock: 1 }),
       parts = m.parts.filter((p) => p.kind === 'mount');
     assert.deepEqual(
       parts.map((p) => p.id),
@@ -429,7 +440,7 @@ console.log('PASS strain gate, unique coupons and clip orientation');
     assert.equal(q('mount heat-set insert'), mountSides === 2 ? 14 : 7);
     assert.equal(q('arc lock bolt'), 1);
     if (mountSides === 1) {
-      const r = build({ mountMode: 1, mountArcLock: 1 }).parts.find((p) => p.id === 'mount-upright'),
+      const r = build({ mountMode: 1, mountDrive: 0, mountArcLock: 1 }).parts.find((p) => p.id === 'mount-upright'),
         l = parts.find((p) => p.id === 'mount-upright');
       solidScope(() => {
         const a = solid(r.mesh).transform(([x, y, z]) => [-x, y, z]),

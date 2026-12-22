@@ -8,6 +8,7 @@ const PLACEMENT = ['azimuth', 'elevation', 'printSelection', 'packPlates', 'plat
 // and the collector's mast foot are drilled for those.
 const MOUNT = [
   'mountMode',
+  'mountDrive',
   'mountBase',
   'mountArcLock',
   'mountSides',

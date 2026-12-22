@@ -12,18 +12,19 @@ export const affine = (fn) => {
 };
 export const apply = (mat, q) => (mat ? mat.map((r) => r[0] * q[0] + r[1] * q[1] + r[2] * q[2] + r[3]) : q);
 export const localPoint = (i, q) => rz(apply(i.matrix, q), i.a || 0);
-// Exploded mount: [offset in the azimuth-turned frame, optional offset in the cradle frame (turned with elevation)], mm.
-// Separates each joint: base | yoke | upright (Z), upright | cheek clamp (-X), cheek | cradle plate (along the boresight).
+// Exploded mount, mm: how far each part moves sideways (x, away from the clamp faces), back (y) and up (z) in the
+// azimuth-turned frame, and forward along the boresight. The order along every joint stays as assembled: base, yoke,
+// upright (up); upright, cheek (sideways); cheek, cradle, then the dish (forward).
 const MOUNT_EXPLODE = {
-  'mount-base': [[0, 0, -60]],
-  'mount-yoke': [[0, 0, -30]],
-  'mount-upright': [[0, 0, 0]],
-  'mount-cradle': [[-30, 0, 25]],
-  'mount-cheek': [
-    [-30, 0, 25],
-    [0, -30, 0],
-  ],
+  base: { z: -60 },
+  yoke: { z: -30 },
+  upright: { x: 40 },
+  housing: { x: 40, y: -45 },
+  worm: { x: 40, y: -45, z: 65 },
+  cheek: {},
+  cradle: { forward: 30 },
 };
+const DISH_FORWARD = 60;
 export function dishPoint(m, q) {
   if (!m.p.mountMode) return q;
   const offset = 75 + 16 - 45 ** 2 / (4 * m.focal);
@@ -38,11 +39,13 @@ export function dishPoint(m, q) {
 export function explodeOffset(m, i) {
   const p = i.part;
   if (p.kind === 'mount') {
-    const [w, c = [0, 0, 0]] = MOUNT_EXPLODE[p.id] || [[0, 0, 0]];
-    return rz(
-      rx(c, rad(m.p.elevation)).map((x, k) => x + w[k]),
-      rad(-m.p.azimuth),
-    );
+    const name = p.id.replace(/^mount-|-left$/g, ''),
+      { x = 0, y = 0, z = 0, forward = 0 } = MOUNT_EXPLODE[name] || {},
+      side = p.id.endsWith('-left') || m.p.mountSides === 1 ? -1 : 1,
+      // with one arm its base and yoke stay under the upright
+      carried = m.p.mountSides !== 2 && (name === 'base' || name === 'yoke') ? MOUNT_EXPLODE.upright.x : 0,
+      f = rx([0, forward, 0], rad(m.p.elevation));
+    return rz([side * (x + carried), y + f[1], z + f[2]], rad(-m.p.azimuth));
   }
   const a = i.a ?? 0,
     s = m.p.diameter * 0.16,
@@ -53,6 +56,8 @@ export function explodeOffset(m, i) {
           ? [0, 0, s]
           : [Math.cos(a) * s, Math.sin(a) * s, s * 0.3 * (Math.max(0, p.row) + 1)],
     o = dishPoint(m, [0, 0, 0]);
+  // on a mount the whole dish moves forward, so that the hub stays in front of the cradle
+  if (m.p.mountMode) delta[2] += DISH_FORWARD + s;
   return dishPoint(m, delta).map((x, k) => x - o[k]);
 }
 export function scenePoint(m, i, q, explode = 0) {
