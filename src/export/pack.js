@@ -594,7 +594,7 @@ export function movePlacement(plates, copy, target, hx, hy, p, budget = 1500) {
     theirs = others.length ? filamentOf(others[0].part, p).name : own;
   if (own !== theirs)
     throw Error(
-      `This part prints in ${own} and plate ${target + 1} in ${theirs}. Keep each plastic on its own plates.`,
+      `${moving.part.name.replaceAll(' · ', ', ')} prints in ${own} and plate ${target + 1} in ${theirs}. Keep each plastic on its own plates.`,
     );
   const Wc = Math.floor(W / c + EPS),
     Hc = Math.floor(H / c + EPS),

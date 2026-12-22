@@ -135,56 +135,6 @@ console.log(
   }
   console.log('PASS drag to a new plate and back, same-plate move, invalid drops, grid cells and exact-size packing');
 }
-// Largest dish on a number of plates: the answer is built for real and fits; too few plates for the accessories fails.
-{
-  const { largestDish } = await import('../src/dish/geometry.js');
-  const steps = [];
-  // without the rim support the default 400 mm dish nests onto two plates; with it each nested petal sits 4 mm further on
-  const r = largestDish({ rimSupport: 0 }, 2, [], (t) => steps.push(t));
-  assert(r.diameter >= 400 && r.plates <= 2, `2 plates on 220 mm beds: ${JSON.stringify(r)}`);
-  assert(steps.length > 3);
-  const m = build({ diameter: r.diameter, sectors: r.sectors, rows: r.rows, rimSupport: 0 });
-  assert(m.plates.length <= 2);
-  const rs = largestDish({}, 2);
-  assert(
-    rs.diameter >= 300 && rs.diameter <= r.diameter && rs.plates <= 2,
-    `with the rim support: ${JSON.stringify(rs)}`,
-  );
-  assert(build({ diameter: rs.diameter, sectors: rs.sectors, rows: rs.rows }).plates.length <= 2);
-  // Clips take a plate of their own, and how many depends on the layout: the answer is no smaller than what the app builds.
-  {
-    const clips = { seamJoint: 1, resolution: 10 },
-      extras = build(clips).parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub'),
-      c = largestDish(clips, 6, extras),
-      next = build({ ...clips, diameter: c.diameter + 5 });
-    assert(
-      c.plates <= 6 && next.plates.length > 6,
-      `clips on 6 plates: ${JSON.stringify(c)}, ${next.plates.length} next`,
-    );
-    console.log('PASS largest dish with clips on 6 plates:', c.diameter, 'mm,', c.sectors, 'petals ×', c.rows);
-  }
-  const mounted = build({ mountMode: 1 });
-  assert.throws(
-    () =>
-      largestDish(
-        { mountMode: 1 },
-        2,
-        mounted.parts.filter((p) => p.kind === 'mount'),
-      ),
-    /accessories alone take/,
-  );
-  console.log(
-    'PASS largest dish on 2 plates of 220 mm:',
-    r.diameter,
-    'mm,',
-    r.sectors,
-    'petals ×',
-    r.rows,
-    'ring(s); with the rim support',
-    rs.diameter,
-    'mm',
-  );
-}
 // The automatic plates pass the manual check at every gap. The packer keeps parts apart by whole grid cells on each side, so
 // both must work with the gap those cells give, not with the number the user typed. One bed per cell size.
 {

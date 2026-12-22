@@ -1,0 +1,69 @@
+// The largest dish on a number of plates.
+import assert from 'node:assert/strict';
+import { build, largestDish } from '../src/dish/geometry.js';
+// Largest dish on a number of plates: the answer is built for real and fits; too few plates for the accessories fails.
+{
+  const steps = [];
+  // without the rim support the default 400 mm dish nests onto two plates; with it each nested petal sits 4 mm further on
+  const r = largestDish({ rimSupport: 0 }, 2, [], (t) => steps.push(t));
+  assert(r.diameter >= 400 && r.plates <= 2, `2 plates on 220 mm beds: ${JSON.stringify(r)}`);
+  assert(steps.length > 3);
+  const m = build({ diameter: r.diameter, sectors: r.sectors, rows: r.rows, rimSupport: 0 });
+  assert(m.plates.length <= 2);
+  const rs = largestDish({}, 2);
+  assert(
+    rs.diameter >= 300 && rs.diameter <= r.diameter && rs.plates <= 2,
+    `with the rim support: ${JSON.stringify(rs)}`,
+  );
+  assert(build({ diameter: rs.diameter, sectors: rs.sectors, rows: rs.rows }).plates.length <= 2);
+  // Clips take a plate of their own, and how many depends on the layout: the answer is no smaller than what the app builds.
+  {
+    const clips = { seamJoint: 1, resolution: 10 },
+      extras = build(clips).parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub'),
+      c = largestDish(clips, 6, extras),
+      next = build({ ...clips, diameter: c.diameter + 5 });
+    assert(
+      c.plates <= 6 && next.plates.length > 6,
+      `clips on 6 plates: ${JSON.stringify(c)}, ${next.plates.length} next`,
+    );
+    console.log('PASS largest dish with clips on 6 plates:', c.diameter, 'mm,', c.sectors, 'petals ×', c.rows);
+  }
+  // A design that needs more than the smallest dish, and one whose parts on screen are far larger than the answer's.
+  {
+    const two = { feedMode: 2, diameter: 500, resolution: 10, bedX: 300, bedY: 300, bedZ: 330 },
+      parts = (o) => build(o).parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub'),
+      c = largestDish(two, 3, parts(two)),
+      legs = { feedMode: 1, mountMode: 1, mountBase: 1, resolution: 10, bedX: 325, bedY: 320, bedZ: 325 },
+      l = largestDish(legs, 2, parts({ ...legs, diameter: 1200 }));
+    assert(c.diameter >= 500 && c.plates <= 3, JSON.stringify(c));
+    assert(l.plates <= 2, JSON.stringify(l));
+    console.log(
+      'PASS largest dish with a second reflector',
+      c.diameter,
+      'mm, and from a 1200 mm design',
+      l.diameter,
+      'mm',
+    );
+  }
+  const mounted = build({ mountMode: 1 });
+  assert.throws(
+    () =>
+      largestDish(
+        { mountMode: 1 },
+        2,
+        mounted.parts.filter((p) => p.kind === 'mount'),
+      ),
+    /accessories alone take/,
+  );
+  console.log(
+    'PASS largest dish on 2 plates of 220 mm:',
+    r.diameter,
+    'mm,',
+    r.sectors,
+    'petals ×',
+    r.rows,
+    'ring(s); with the rim support',
+    rs.diameter,
+    'mm',
+  );
+}

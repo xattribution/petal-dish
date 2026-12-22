@@ -15,7 +15,7 @@ if (unknown.length) {
   process.exit(2);
 }
 // The slowest files start first, so the run is not left waiting for one of them at the end.
-const SLOW = ['integration', 'feed', 'plates', 'structure', 'stiffeners', 'rim-support', 'zscale'];
+const SLOW = ['integration', 'feed', 'largest-dish', 'plates', 'structure', 'stiffeners', 'rim-support', 'zscale'];
 const rank = (name) => (SLOW.includes(name) ? SLOW.indexOf(name) : SLOW.length);
 const queue = (wanted.length ? wanted : all).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
 const jobs = Math.max(1, Number(process.env.TEST_JOBS) || Math.min(os.availableParallelism(), 8));
