@@ -42,6 +42,9 @@ const DESIGNS = {
   override: { diameter: 600, ...big, connections: { families: { ring: { seamJoint: 1 } }, joints: {} } },
   bare: { rimSupport: 0, rimBand: 2, zScale: 100.4, staggerRings: 0, diameter: 600, ...big },
   fewestPlates: { segmentGoal: 1, diameter: 600, ...big },
+  disc: { diameter: 500, ...big, feedMode: 4, frequencyGHz: 12.2, polarization: 2, mountMode: 1 },
+  cartridge: { feedMode: 1, polarizer: 1, frequencyGHz: 12.2, mountMode: 1, mountBase: 2, mountSides: 2 },
+  bowlCartridge: { feedMode: 3, polarizer: 1, frequencyGHz: 12.2, diameter: 500, ...big },
   lipRib: { supportStyle: 1, rimLip: 2, thickness: 3, fd: 0.5 },
   noBase: {
     mountMode: 1,

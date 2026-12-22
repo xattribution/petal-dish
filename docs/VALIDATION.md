@@ -91,7 +91,7 @@ Independent trimesh reload of 36 structural binary STLs confirmed watertight, co
 - Canonical mount STL checks passed for manifoldness, interfaces, sampled angular motion and tool access. Exported mount parts and the side-oriented clip had no >45° downward regions or flat ceilings in the triangle-normal printability scan. Slicer toolpaths remain untested.
 - Clip tests cover the strain rejection threshold, broad-side print orientation, unique coupon names at tolerance limits, and installed/spare counts. The default detent is 0.3 mm; the user-entered 1.5% strain budget is not a certified material allowable.
 - Offline DOM checks exercise mount controls, clip validation, manual plates and exports. Three generated PDF fixtures and ZIP contents pass text/page bounds checks; assembly and part pages were rendered for visual inspection.
-- Reproducible CAD snapshots are in `docs/snapshots`: run `node scripts/render-system.mjs` then `python3 scripts/render-system.py`. These are exact generated triangles with stock rod cylinders; fasteners and stand are omitted.
+- The pictures in `docs/snapshots` are taken from the built app with `node scripts/render-app.mjs`, so they show exact generated triangles with stock rod cylinders; fasteners and stand are omitted.
 - No physical prints, WebGL rendering test, RF measurement, load rating or warm-creep qualification is claimed. Follow `TEST_ARTICLE.md` before a full assembly.
 
 ## Seam levers and M4 seam bolts
@@ -378,6 +378,8 @@ With the mount fitted on a 220 mm bed, two or three plates are refused with the 
 - Key order and float noise do not change the code or the ID, and 72 different settings give 72 different IDs.
 - Links, codes split over lines with text around them, saved files and kit `parameters.json` (with a code, or an older kit's parameters only) all load. Unknown settings are reported and skipped; out-of-range settings, damaged codes and codes from a newer format are refused with a reason.
 - A frozen fixture code made today still loads as the same design and ID.
+
+Since December 2026 the ID leaves out where the dish points and which signal the polarizer is set for (`azimuth`, `elevation`, `polarization`, `feedSkew`), because the printed parts are the same. The code still carries them. A design saved with another aim shows a different ID than before; its code loads as before.
 
 Typical lengths: the defaults are 11 characters, a 600 mm CORE One L dish 18, a 1000 mm dish with feed and U mount 49, and a 600 mm kit with a hand-moved hub 218. The UI test covers the header ID, copy, save, load from a code, the saved list, a file and a link, plus refusals. A Chromium run checked the clipboard, a link opened in a new tab (same ID), a reload keeping the design, and the header at 360, 390 and 1440 px wide with no horizontal scroll. The PDF check finds the ID on every page and the full code on the build record page.
 

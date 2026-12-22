@@ -52,7 +52,7 @@ The clamp bolt points up: its hex head sits in the pocket under the base, where 
 
 ## Options
 
-Set them in PETAL under **Aiming mount**, or in `cad/simple-mount.scad`:
+Set them in PETAL on the **Mount** step, or in `cad/simple-mount.scad`:
 
 | App setting | SCAD parameter | Effect |
 |---|---|---|

@@ -1,6 +1,6 @@
 # Integral-flange design decisions
 
-PETAL 5.3 is a test-article candidate, not a qualified structure.
+PETAL 6.0 is a test-article candidate, not a qualified structure.
 
 ## Load path and fit
 
@@ -14,7 +14,7 @@ Side flanges stop outside the Ø120 hub envelope. Petal root bosses span the who
 
 Printed snap clips cannot hold warped petals: a clip stores almost no elastic energy (about 5–6 N per jaw at its nominal squeeze, 0–30 N across ±0.2 mm of print error), while pulling a 1–2 mm bow out of a flange takes roughly 50–240 N and 1.5–2 mm of draw. Bolts work because a thread is a positive drive with a rigid stop and the bent petal is the spring. Wedge-key mode (seamJoint 4) keeps that and drops the tools. At the clip/lever stations both 5 mm walls get a 6.4 × 6.7 mm slot, gabled toward print-up where the side print needs it, and a 3 mm lug under it that keeps 5–6 mm of wall below the slot. A printed T-key through both slots bears on the upper flange inside the gusset window, and a printed 1:12 wedge (4.8°, self-locking) slides along the seam between the bed-side wall and a window in the key's tail. It closes up to 1.6 mm at a station, with 0.4 mm in reserve, and the walls are loaded in through-thickness compression as by a bolt. A V-register (0.8 mm ridge with 50° flanks on the upper face; groove with 0.1 mm per flank, a V bottom and a mouth relief in the bed face) sets the step.
 
-The register is made of straight segments between the stations, not one ridge along the seam. The final petal slides in radially, so during engagement it is still (remaining travel) · cos h out along the seam. A ridge following the shell (rising at t) would sit (remaining travel) · cos h · sin t off its groove, beyond what the flanks open for 8 or more petals. Each segment is tilted from horizontal by at most asin(0.9 · tan h / tan 50°), and its groove has a lead-in of vh / tan h + 1 mm at each end. Sets that hit a neighbouring flange at ring junctions turn end for end; where neither way fits, the station takes an M4 thumb screw through a printed drift keeper into a printed thumb nut. Not load-rated; see [WEDGE-KEY.md](WEDGE-KEY.md).
+The register is made of straight segments between the stations, not one ridge along the seam. The final petal slides in radially, so during engagement it is still (remaining travel) · cos h out along the seam. A ridge following the shell (rising at t) would sit (remaining travel) · cos h · sin t off its groove, beyond what the flanks open for 8 or more petals. Each segment is tilted from horizontal by at most asin(0.9 · tan h / tan 50°), and its groove has a lead-in of vh / tan h + 1 mm at each end. Sets that hit a neighboring flange at ring junctions turn end for end; where neither way fits, the station takes an M4 thumb screw through a printed drift keeper into a printed thumb nut. Not load-rated; see [WEDGE-KEY.md](WEDGE-KEY.md).
 
 ## Print orientation
 
@@ -22,7 +22,7 @@ Petals stand on the bed-side radial flange. The primary curved underside becomes
 
 Optional underside facets use a square lattice of tangent planes, never intruding into the nominal shell. Maximum added vertical material is pitch²/(8f), about 0.30 mm for 20 mm pitch and f=168 mm. Crease lines are inserted into the mesh. The reflective front is still a tessellated parabola; coarse triangle spacing can consume a high-frequency surface-error budget.
 
-Minimum supported dish diameter is 260 mm with the present hub and flange hardware. The planner may reject other dimension/bed combinations. This is preferable to exporting overlapping or inaccessible hardware. Segmentation uses straight chord boundaries, maintaining flat printable cross-flanges. **Largest petals** takes the fewest sectors and rings that fit the bed. **Fewest print plates** ranks larger counts by a packed-plate estimate, then packs the real petals and switches only when they need strictly fewer plates. Both are fit heuristics, not a globally optimal packing or stiffness calculation.
+Minimum supported dish diameter is 260 mm with the present hub and flange hardware. The planner may reject other dimension/bed combinations. This is preferable to exporting overlapping or inaccessible hardware. Segmentation uses straight chord boundaries, maintaining flat printable cross-flanges. **Balance**, the default, weighs print plates against pieces: it ranks the layouts by a packed-plate estimate, packs the real petals of the best ones, and lets a layout with twice the pieces win only if it halves the plates. **Largest petals** takes the fewest sectors and rings that fit the bed. Both are fit heuristics, not a globally optimal packing or stiffness calculation.
 
 ## Plate packing
 

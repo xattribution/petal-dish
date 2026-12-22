@@ -31,7 +31,7 @@ Supported: systemd Linux on x86_64, ARM64 or ARMv7, using apt-get (Debian/Ubuntu
 - Downloads Caddy 2.11.4 from its official GitHub release and verifies its SHA-512 against the release checksum list. Caddy is isolated at `/opt/petal/caddy`; existing web-server configuration is untouched.
 - Installs static releases under `/opt/petal/releases/COMMIT` (with a suffix on repeat installs), with `/opt/petal/current` pointing to the active release.
 - Writes `/etc/petal/Caddyfile` and a dedicated `/etc/systemd/system/petal.service`, running as a systemd dynamic user. The service starts now and at boot. A failed startup/health check restores the prior PETAL configuration and active release.
-- Sends `Cache-Control: no-cache`, so clients revalidate assets. The interface shows the version/build ID and has a versioned offline download. BUILD.json exposes the exact installed build.
+- Sends `Cache-Control: no-cache`, so clients revalidate assets. The Help window shows the version and build ID and links the versioned offline download. BUILD.json exposes the exact installed build.
 
 Package-manager changes are not rolled back. Previous static releases are retained for recovery; there is no automatic OS, Caddy or application update process.
 
@@ -55,7 +55,7 @@ To roll back manually, stop PETAL, point `/opt/petal/current` to a retained rele
 
 ## Offline edition and stale copies
 
-The current standalone download is `petal-5.3-offline.html`. It contains both the geometry and PDF engines. Open that file itself in a browser; a mail/file-manager HTML preview may disable JavaScript. Expect **PETAL 5.3**, a build ID, and **flange joints** in the header, seven default printed parts, and an Assembly manual PDF button. Legacy strap/plate selectors indicate an older file.
+The current standalone download is `petal-6.0-offline.html`. It contains the geometry engine and the PDF writer. Open that file itself in a browser; a mail/file-manager HTML preview may disable JavaScript. The browser tab says **Makani Specter**, and **Help** shows the PETAL version and build ID at the bottom. A page without the five steps Dish, Joints, Feed, Mount and Printing is an older file.
 
 The old hosted `petal-offline.html` URL redirects to the versioned download. That small redirect is not itself an offline app. Previously downloaded files do not update themselves: download the new version explicitly and remove or rename old copies.
 

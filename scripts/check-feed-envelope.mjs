@@ -5,6 +5,8 @@ import { build, defaults, binarySTL, bounds, volume } from '../src/dish/geometry
 import { feedGeometry, feedDatum } from '../src/feed/feed.js';
 const folder = 'tmp/feed-envelope';
 fs.mkdirSync(folder, { recursive: true });
+// No room for a second reflector of 56 mm on a 260 mm dish, and rods over 1 m at 1200 mm with a long focus.
+const REFUSED = ['260-0.3-2', '260-0.42-2', '260-0.6-2', '260-0.8-2', '1200-0.8-1', '1200-0.8-2'];
 const edgesOnly = process.argv.includes('--edges-only');
 const summary = edgesOnly
   ? JSON.parse(fs.readFileSync(`${folder}/summary.json`)).filter((x) => !x.id.startsWith('edge-'))
@@ -31,7 +33,9 @@ if (!edgesOnly)
         try {
           screen = feedGeometry(cfg, { n: 12, rows: 1 });
         } catch (e) {
-          assert.match(e.message, /Rod geometry is outside|Secondary must be|Returned ray bundle|Rod path crowds/);
+          // refused on purpose: the message names the setting to change, and this combination is known not to work
+          assert(e.field, `${id}: ${e.stack}`);
+          assert(REFUSED.includes(id), `${id} used to build: ${e.message}`);
           summary.push({ id, diameter, fd, feedMode, status: 'rejected', reason: e.message });
           continue;
         }

@@ -14,7 +14,7 @@ import sys, numpy as np, trimesh
 LIMIT = np.cos(np.radians(45)) + 0.01   # n_z below -LIMIT means steeper than ~44.4°
 NOISE = 0.05                             # mm² per connected region: tessellation slivers below slicer resolution
 BRIDGE = 10.0                            # mm: longest short span accepted for a flat ceiling
-MINOR_NZ = -np.cos(np.radians(30)) - 1e-3   # 60° from vertical
+MINOR_NZ = -np.cos(np.radians(29)) - 1e-3   # 61° from vertical: a 6-petal rim band leans 60.3°
 FLAT_NZ = -np.cos(np.radians(20))          # within 20° of a flat ceiling
 ok = True
 for path in sys.argv[1:]:

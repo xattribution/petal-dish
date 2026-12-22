@@ -51,22 +51,22 @@ For the long ASA-GF and ASA-CF petals, in order of importance:
 
 | Shell | Bending stiffness | Material, 1000 mm dish | Weight on the mount |
 |---|---|---|---|
-| 2.4 mm (default) | 1.00 | 3.05 L | 1.00 |
+| 2.4 mm | 1.00 | 3.05 L | 1.00 |
 | 2.8 mm | 1.59 | 3.36 L (+10%) | +10% |
 | 3.0 mm | 1.95 | 3.51 L (+15%) | +15% |
 
-The plate count does not change at any of these thicknesses.
+The default is 2.5 mm, measured square to the surface. The plate count does not change at any of these thicknesses.
 
 - **Thickness does little for warping itself.** A thicker shell is stiffer, so it bends less once the part comes off the bed. It also has more material shrinking in each layer, so it pulls harder on the bed strip. On balance the two roughly cancel for bed lift.
 - **Where 2.8 mm pays off is stiffness in use.** 2.8 mm is 59% stiffer for 10% more filament and print time, and adds 10% to the weight on the mount. That matters most for the longest petals of a large dish, against wind and handling. 3.0 mm costs another 5% for less additional gain.
-- **Make the shell all walls.** With 0.45 mm lines, a 2.4 mm shell is five to six walls and a 2.8 mm shell six to seven. Set enough walls that the slicer preview shows only walls across the shell, with no gap fill or infill inside it.
+- **Make the shell all walls.** With 0.45 mm lines, a 2.5 mm shell is five to six walls and a 2.8 mm shell six to seven. Set enough walls that the slicer preview shows only walls across the shell, with no gap fill or infill inside it.
 - **Do not use 100% infill.** Infill only fills the thicker parts: the root boss, the bolt pads and the clip walls. Denser infill raises the residual stress, and Bambu's guidance is to stay under 50%. Use 15–25% gyroid there and more walls instead.
 
 ## Rim band and underside ribs
 
 ![Section through the rim of the default dish with an L, U and frame band](rim-band-section.png)
 
-Every layer of a side-printed petal is one long curve that ends at the rim. That end is a free 2.4 mm edge standing up to 300 mm tall, so it flexes when the nozzle reaches it and turns around, and the layer lands slightly off. **Rim band** (Dish & printer tab) puts a wall behind the rim of each outer petal, square to the dish, so that every layer ends in a hook instead:
+Every layer of a side-printed petal is one long curve that ends at the rim. That end is a free 2.5 mm edge standing up to 300 mm tall, so it flexes when the nozzle reaches it and turns around, and the layer lands slightly off. **Rim band** (on the **Dish** step) puts a wall behind the rim of each outer petal, square to the dish, so that every layer ends in a hook instead:
 
 ![One print layer at the rim end of a petal with no band, an L, a U and a frame](rim-band-layers.png)
 
@@ -84,7 +84,7 @@ Every layer of a side-printed petal is one long curve that ends at the rim. That
 - The wall stays square to the dish with any petal count. With 6 petals its inner face reaches 60° from vertical near the top of the side print (45° with 8 petals, less with more). It is a short face on the hidden inside of a thick wall and prints without support; expect a slightly rougher surface there.
 - Seam stations near the rim move toward the hub just far enough to keep their bolts, clips or levers clear of the band. A short seam that would crowd its stations loses one.
 
-**Underside ribs** (Dish & printer tab, off by default):
+**Underside ribs** (on the **Dish** step, off by default):
 
 - **Diamond grid:** low ribs, 2.5 mm tall and 50 mm apart by default, across the underside of every petal, mirrored on each petal so the ribs meet the next petal's at the seams. On a 600 mm, 8-petal dish they add about 8% material.
 - **Center ring:** one ring rib, 3 mm tall by default (2–6 mm), half way along each petal (each ring of petals on a larger dish). It stiffens a long petal where it is least supported, about 2.4 times through the shell at 3 mm, and braces each print layer at mid-length.
@@ -101,9 +101,9 @@ The rim band holds each layer's end from behind. **Breakaway rim support** (Plat
 | | Default | Range |
 |---|---|---|
 | Support style | Wall + ribs | Wall + ribs, or Lip rib |
-| Support thickness (wall or lip rib) | 2.5 mm | 2–8 mm |
+| Support thickness (wall or lip rib) | 1.7 mm | 1.6–8 mm |
 | Inner edge lean | 12° from vertical | 0–30° |
-| Ribs square to the wall | 2 | 0–4 |
+| Ribs square to the wall | 1 | 0–4 |
 | Gap to the rim's front edge | 0.2 mm | 0.15–0.8 mm |
 | Tine width at the rim | 1.0 mm (1.6 mm at the wall) | 0.4–2 mm |
 | Tine height | 0.5 mm, two layers or more | 0.2–1.5 mm |
@@ -111,7 +111,7 @@ The rim band holds each layer's end from behind. **Breakaway rim support** (Plat
 
 - The wall is solid and stands on the bed. Its face is vertical, parallel to the rim's front edge, which is at one depth all the way up. Its outer edge follows the rim. Its inner edge runs from the rim's top almost straight down to the bed, so the wall is widest at the bed. Every layer is one solid island, so the nozzle never travels across a window and leaves strings. Nothing on it is steeper than 45°, and each tine is a bridge of about 1 mm.
 - **Ribs** stand square to the wall on its outer face, so the wall also resists pushes across its face, not only along it. The first runs along the inner edge, making an L in plan; the others spread across the foot. Each is a thin triangle, deepest at the bed (12% of its height, 6–16 mm) and running back into the wall at its top.
-- **Lip rib** (Support style) drops the wall and keeps only a rib along the rim's front edge, square to it, tied to it by the same tines. It stands 6–12 mm out at the bed (6% of its height) and 4 mm at the top, and widens near the top of a 6-petal rim so its inner side leans no more than 45°. On the default 400 mm dish it uses 6.7 cm³ per petal instead of 30 cm³ and needs 3 plates instead of 4.
+- **Lip rib** (Support style, not recommended: by calculation it steadies the rim only a little) drops the wall and keeps only a rib along the rim's front edge, square to it, tied to it by the same tines. It stands 6–12 mm out at the bed (6% of its height) and 4 mm at the top, and widens near the top of a 6-petal rim so its inner side leans no more than 45°. On the default 400 mm dish it uses 6.7 cm³ per petal instead of 30 cm³ and needs 3 plates instead of 4.
 
 ![The lip rib on a 400 mm petal](rim-support-lip-rib.png)
 
@@ -129,10 +129,12 @@ The rim band holds each layer's end from behind. **Breakaway rim support** (Plat
 | 600 mm, CORE One L | 12° | 2 | 62 cm³ | 4 (2) |
 | 600 mm, CORE One L | 12° | 0 | 54 cm³ | 3 (2) |
 
+Measured in October 2026 with a 2.5 mm wall and 6 petals. The default since December is a 1.7 mm wall with one rib, which takes less.
+
 **Brim: in the slicer.** A brim drawn into the model would be tied to one first-layer height, and the gap that lets a brim peel cleanly (0.1 mm) is finer than the slicer resolves in a mesh. The slicer's brim is cleaner and adjustable:
 
-- PrusaSlicer: Print settings → Skirt and brim: Brim type *Outer brim only*, Brim width 8–10 mm, Brim separation gap 0.1 mm.
-- Bambu Studio and OrcaSlicer: Brim type *Outer*, Brim width 8–10 mm, Brim-object gap 0.1 mm.
+- PrusaSlicer: Print settings → Skirt and brim: Brim type *Outer brim only*, Brim width 5–8 mm, Brim separation gap 0.1 mm.
+- Bambu Studio and OrcaSlicer: Brim type *Outer*, Brim width 5–8 mm, Brim-object gap 0.1 mm.
 
 The brim also runs around the support's foot and into the space between it and the rim at the bed, and peels off with the rest.
 
@@ -141,11 +143,11 @@ The brim also runs around the support's foot and into the space between it and t
 If the seams close at the hub but stand open toward the rim, and only screws pull them shut, the cause is usually the petal's angle, not warp.
 
 - **Why it happens.** A petal prints standing on one seam flange: that seam face lies on the bed and the other leans up at 360°/n.
-  - Printers rarely shrink height (Z) by the same amount as width (XY). Fibre-filled ASA shrinks about a third as much along the bead as between layers.
+  - Printers rarely shrink height (Z) by the same amount as width (XY). Fiber-filled ASA shrinks about a third as much along the bead as between layers.
   - So the leaning face ends up at a slightly different angle on every petal. The hub prints flat, so its angles stay exact.
-  - The errors add up around the ring. With 0.3% more shrink in Z than in XY, the gap at the rim is about 0.26 mm per seam on a 400 mm dish and about 0.8 mm per seam on a 1200 mm dish. That is several millimetres around the whole ring.
+  - The errors add up around the ring. With 0.3% more shrink in Z than in XY, the gap at the rim is about 0.26 mm per seam on a 400 mm dish and about 0.8 mm per seam on a 1200 mm dish. That is several millimeters around the whole ring.
   - No seam fastener should pull that shut. It stresses the shell and the seams.
-- **The fix: Plates → Petal Z scale.** Every kit's FIT_TEST folder has `sector-scale-gauge.stl`: the outer 14 mm of an outer petal, oriented exactly as the petal prints.
+- **The fix: Petal Z scale**, on the **Printing** step. Every kit's FIT_TEST folder has `sector-scale-gauge.stl`: the outer 14 mm of an outer petal, oriented exactly as the petal prints.
   1. Print it with the petal filament and profile.
   2. Measure its length along the bed and its height.
   3. Work out the new value with the formula in `SECTOR-GAUGE.md`, which uses the nominal and modelled sizes for your dish. Enter it and regenerate.

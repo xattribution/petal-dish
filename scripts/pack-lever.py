@@ -4,7 +4,7 @@ Requires OpenSCAD on PATH. Run after changing cad/seam-lever.scad or the seam st
 import json, hashlib, pathlib, subprocess, tempfile, re, trimesh
 
 SCAD = pathlib.Path('cad/seam-lever.scad')
-HOLES = {3: 3.4, 4: 4.5}   # must match the seam bore the generator cuts (geometry.js seamHoleR)
+HOLES = {3: 3.4, 4: 4.5}   # must match the seam bore the generator cuts (SEAM_BOLT holeR in src/core/params.js)
 PARTS = ['lever', 'bar', 'keeper', 'spring']
 
 def export(part, hole_d, out, closed=True):
