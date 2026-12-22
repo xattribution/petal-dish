@@ -1,6 +1,7 @@
 import { mountFrame as F } from './mount-meshes.js';
 import { mountMesh, mountSizes, blankOf } from './mount-fasteners.js';
 import { FASTENER, insertPilot, stockLength, stockDown, seamHardware } from '../core/params.js';
+import { MOUNT_MESH_IGNORES, memoKey } from '../core/memo-keys.js';
 import { bounds, rotateBed } from '../core/mesh.js';
 import { affine, apply, rx, rz, rad, scenePoint, sceneBounds, localPoint } from '../core/scene.js';
 import { solid } from '../core/solid.js';
@@ -35,8 +36,7 @@ export const clampCount = (p) => (p.mountSides === 2 ? 2 : 1);
 // Mount meshes depend on the mount and dish settings but never on the aiming pose: pose-only rebuilds reuse them.
 const meshMemo = new Map(),
   mountMemo = (variant, p, fn) => {
-    const { azimuth, elevation, printSelection, packPlates, plateGap, ...rest } = p,
-      key = variant + JSON.stringify(rest);
+    const key = variant + memoKey(p, MOUNT_MESH_IGNORES);
     if (!meshMemo.has(key)) {
       if (meshMemo.size > 24) meshMemo.clear();
       meshMemo.set(key, fn());

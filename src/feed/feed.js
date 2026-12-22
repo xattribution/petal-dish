@@ -9,6 +9,7 @@ import {
   collectorBodies,
 } from './feed-solids.js';
 import { mountChoice } from '../core/connections.js';
+import { FEED_IGNORES, memoKey } from '../core/memo-keys.js';
 import { finBolt, finWidth, bowlBack } from './feed-solids.js';
 export const FEED = { revision: 7, engagement: 18, minEngagement: 16, maxEngagement: 19, puckRadius: 22 };
 const FEED_TAU = 2 * Math.PI;
@@ -34,11 +35,10 @@ const datumMemo = new Map(),
 const rodTooLong = (cut) =>
   `The feed rods would be about ${Math.round(cut)} mm long, over the ${ROD_MAX_CUT} mm limit for the compact fittings. Lower the focal ratio (f/D), choose a smaller dish, or use the Cassegrain layout.`;
 export const ROD_MAX_ANGLE = 62;
-// The memo ignores the aiming pose and plate packing, which never move the datum: without that, every elevation step on
-// a large Gregorian dish re-ran the whole search (about 30 s).
+// The memo ignores the aiming pose, the mount and plate packing, which never move the datum: without that, every elevation
+// step on a large Gregorian dish re-ran the whole search (about 30 s).
 export function feedDatum(p) {
-  const { azimuth, elevation, printSelection, plateGap, packPlates, ...rest } = p,
-    key = JSON.stringify(rest);
+  const key = memoKey(p, FEED_IGNORES);
   if (datumMemo.has(key)) return datumMemo.get(key);
   const rim = p.diameter / 2 - 20;
   let r = rim;
@@ -709,26 +709,6 @@ export function petalRodSocket(p, layout, backFn) {
   const g = feedGeometry(p, layout);
   return feedIntegralSocket(p, g, layout.n, backFn);
 }
-const FEED_POSE_KEYS = new Set([
-  'azimuth',
-  'elevation',
-  'mountMode',
-  'mountBase',
-  'mountArcLock',
-  'mountSides',
-  'clampBolt',
-  'jointBolt',
-  'standBolt',
-  'legBolt',
-  'headSeat',
-  'nutSeat',
-  'standSeat',
-  'legDiameter',
-  'legSplay',
-  'packPlates',
-  'printSelection',
-  'plateGap',
-]);
 let feedMemo = { key: null };
 export function appendFeedParts(m, api) {
   if (!m.p.feedMode) return;
@@ -736,12 +716,7 @@ export function appendFeedParts(m, api) {
     p = m.p;
   // The feed parts never depend on the aiming pose or the mount: a pose-only rebuild replays the parts made last time
   // (about 2.9 s per elevation step on a Gregorian dish before).
-  const key = JSON.stringify(
-    Object.keys(p)
-      .filter((k) => !FEED_POSE_KEYS.has(k))
-      .sort()
-      .map((k) => [k, p[k]]),
-  );
+  const key = memoKey(p, FEED_IGNORES);
   const place = (id, name, mesh, qty, angles = [0], printing = null) => {
     const pm = printing || printMesh(mesh),
       dim = bounds(pm).size;

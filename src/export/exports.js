@@ -6,24 +6,22 @@ import { VERSION, BUILD_ID } from '../core/version.js';
 import { feedManifest, feedGuide, rodCSV, feedHardwareCSV } from '../feed/feed.js';
 import { zip } from './zip.js';
 import {
-  binarySTL,
-  volume,
-  connectionCoupon,
-  sectorGauge,
-  packedPlateMesh,
-  hardwareSchedule,
-  mountScrew,
-  hubFace,
-  rootHole,
-  mountHole,
+  FASTENER,
+  insertPilot,
+  stockDown,
   clipStrain,
   JOINT,
   usesClips,
   usesLevers,
+  usesWedges,
   seamBolt,
-  zAt,
-} from '../dish/geometry.js';
-import { FASTENER, insertPilot, stockDown, usesWedges, WEDGE, wedgeKey } from '../core/params.js';
+  WEDGE,
+  wedgeKey,
+} from '../core/params.js';
+import { binarySTL, volume, packedPlateMesh, zAt } from '../core/mesh.js';
+import { rootHole, mountHole, hubFace } from '../dish/datums.js';
+import { connectionCoupon, sectorGauge } from '../dish/coupons.js';
+import { hardwareSchedule, mountScrew } from '../dish/hardware.js';
 import { wedgeLayout } from '../dish/wedge-key.js';
 import { PACK } from './pack.js';
 import { configInfo } from '../core/config.js';
