@@ -63,7 +63,7 @@ for (const c of cases) {
     cfg = configOf(p),
     code = encodeConfig(cfg),
     back = roundTrip(cfg);
-  assert(code.startsWith('P1.') && code.length < 210, code);
+  assert(code.startsWith('P1.') && code.length < 250, code);
   assert.equal(back.app, VERSION);
   assert.equal(configId(back), configId(cfg));
   assert.equal(encodeConfig(back), code);

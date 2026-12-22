@@ -3,12 +3,22 @@
 // default, and one is added here only once nothing behind that memo reads it.
 
 // Where parts are aimed, placed and packed: read after every mesh exists, never by a mesh.
-const PLACEMENT = ['azimuth', 'elevation', 'printSelection', 'packPlates', 'plateGap'];
+const PLACEMENT = [
+  'azimuth',
+  'elevation',
+  'polarization',
+  'feedSkew',
+  'printSelection',
+  'packPlates',
+  'plateGap',
+  'filament',
+];
 // The aiming mount's own options. The hub's mount bolts (mountBolt, mountSeat, mountThrough) are not among them: the hub
 // and the collector's mast foot are drilled for those.
 const MOUNT = [
   'mountMode',
   'mountDrive',
+  'azimuthKnob',
   'mountBase',
   'mountArcLock',
   'mountSides',

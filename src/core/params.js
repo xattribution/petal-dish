@@ -51,6 +51,7 @@ export const defaults = {
   clipAllowableStrain: 1.5,
   mountMode: 0,
   mountDrive: 1,
+  azimuthKnob: 1,
   mountBase: 1,
   mountArcLock: 0,
   mountSides: 0,
@@ -83,6 +84,14 @@ export const defaults = {
   tinePitch: 2,
   tineWidth: 1,
   tineHeight: 0.5,
+  polarizer: 0,
+  polarization: 0,
+  feedSkew: 0,
+  feedCollar: 1,
+  feedOuter: 40,
+  throatDiameter: 20,
+  plasticEr: 2.75,
+  filament: 0,
 };
 export const limits = {
   zScale: [97, 103],
@@ -99,7 +108,7 @@ export const limits = {
   nutSeat: [0, 1],
   standSeat: [0, 1],
   hubFloat: [0, 0.6],
-  feedMode: [0, 3],
+  feedMode: [0, 4],
   feedLegs: [0, 4],
   rodDiameter: [0, 12.7],
   rodClearance: [0.15, 0.7],
@@ -134,6 +143,7 @@ export const limits = {
   clipAllowableStrain: [0.2, 10],
   mountMode: [0, 1],
   mountDrive: [0, 1],
+  azimuthKnob: [0, 1],
   mountBase: [0, 2],
   mountArcLock: [0, 1],
   mountSides: [0, 2],
@@ -166,8 +176,24 @@ export const limits = {
   tinePitch: [1, 12],
   tineWidth: [0.4, 2],
   tineHeight: [0.2, 1.5],
+  polarizer: [0, 1],
+  polarization: [0, 2],
+  feedSkew: [-90, 90],
+  feedCollar: [0, 1],
+  feedOuter: [16, 60],
+  throatDiameter: [12, 35],
+  plasticEr: [2.4, 3.2],
+  filament: [0, 3],
 };
-// Feed layouts: 0 none, 1 prime focus, 2 Cassegrain (convex secondary), 3 Gregorian collector (concave bowl + insert mast).
+// Feed layouts: 0 none, 1 prime focus, 2 Cassegrain (convex secondary), 3 Gregorian collector (concave bowl + insert mast),
+// 4 polarizer disc (a flat strip-grid reflector that turns on its center, facing a small feed on the mast).
+// Polarization: polarizer 1 adds a quarter-wave cartridge for a feed with a round throat (throatDiameter, its bore). The
+// signal to receive is polarization: 0 linear, 1 left-hand circular, 2 right-hand circular (IEEE, as the satellite sends
+// it); feedSkew is the angle of a linear signal. Both only say where the marks are set: the printed parts are the same.
+// feedCollar 1 prints a split collar with a degree scale for a feed feedOuter across. plasticEr: the relative
+// permittivity of the plastic the polarizer is printed in.
+// filament, for weights and slicer settings: 0 ASA, 1 PETG, 2 PCTG, 3 PLA.
+// azimuthKnob 1: the azimuth bolt points up and takes a printed hand knob; 0: a socket head from above.
 // Rod count (feedLegs): 0 automatic (4 rods when the petal count divides by 4, else 3), or 3 or 4.
 // Stiffeners (stiffeners.js): rimBand 0 none, 1 L (a wall behind the rim, square to the dish), 2 U (its foot bent 90°
 // toward the hub), 3 frame (its foot bent 45° toward the hub, the default); rimDepth the wall's depth along the dish
@@ -345,6 +371,11 @@ export function validate(p) {
     'clipMaterial',
     'mountMode',
     'mountDrive',
+    'azimuthKnob',
+    'polarizer',
+    'polarization',
+    'feedCollar',
+    'filament',
     'mountBase',
     'mountArcLock',
     'mountSides',
