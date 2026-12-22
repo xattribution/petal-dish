@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { defaults, validate, stockLength, FASTENER } from '../src/core/params.js';
 import { patch, printMesh, bounds, volume } from '../src/core/mesh.js';
+import { build } from '../src/build.js';
 import { solid, solidScope, cylinder, box, prism } from '../src/core/solid.js';
 import { rz, rad } from '../src/core/scene.js';
 import {
@@ -461,6 +462,48 @@ for (const [settings, layout] of [
     });
   }
 console.log('PASS wide cups, pedestals and rods past the index ring');
+
+// The length the page asks for is enough: entered, it raises no warning, and no printed parts meet. A wide feed without the
+// collar stands below the sleeves for the rods.
+for (const settings of [
+  { diameter: 400 },
+  { diameter: 500, polarizer: 1 },
+  { diameter: 500, fd: 0.6 },
+  { diameter: 300, fd: 0.8, feedOuter: 60 },
+  { diameter: 500, polarizer: 1, feedCollar: 0, frequencyGHz: 6, throatDiameter: 35, feedOuter: 37, rodDiameter: 6.35 },
+  { diameter: 600, fd: 0.75, polarizer: 1, feedCollar: 0, frequencyGHz: 6, throatDiameter: 35, feedOuter: 37 },
+]) {
+  const at = (length) =>
+      build({
+        packPlates: 0,
+        resolution: 10,
+        feedMode: 1,
+        frequencyGHz: 12.2,
+        rodDiameter: 0,
+        ...settings,
+        phaseOffset: -length,
+      }),
+    short = (m) => m.feed.warnings.map((w) => w.match(/at least (\d+) mm below the carrier/)?.[1]).find(Boolean),
+    named = Number(short(at(1))),
+    m = at(named),
+    label = JSON.stringify(settings);
+  assert(named > 1, label);
+  assert.equal(short(m), undefined, `${label}: ${named} mm is enough`);
+  if (settings.feedCollar !== 0) assert.equal(at(0).feed.collar.minLength, named, `${label}: the guide names the same`);
+  solidScope(() => {
+    const posed = m.instances
+      .filter((q) => /^feed-(puck|collar|pointer|index-ring|cartridge)$/.test(q.part.id))
+      .map((q) => [q.part.id, solid(q.part.mesh).transform((v) => rz(v, q.a))]);
+    assert(posed.length > 1, label);
+    posed.forEach(([a, s], i) =>
+      posed.slice(i + 1).forEach(([b, t]) => {
+        const shared = s.intersect(t).raw.volume();
+        assert(shared < 0.5, `${label}, ${named} mm: ${a} and ${b} share ${shared.toFixed(1)} mm³`);
+      }),
+    );
+  });
+}
+console.log('PASS the shortest feed the page names is long enough');
 
 // 5. One kit for every signal: the same meshes, only turned, and straight from the memo.
 for (const settings of [

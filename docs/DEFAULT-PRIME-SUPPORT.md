@@ -33,7 +33,7 @@ Auto rod sizing screens 4, 5, 6, 6.35, 8, 10, 12 and 12.7 mm SOLID aluminum usin
 The collar bolts under the carrier and holds a round feed 40 mm across outside.
 
 1. Heat-set 4 short M3 inserts into the narrow end of the collar. Screw the collar to the underside of the carrier, scale downward, with 4 M3 × 20 screws from the top of the carrier.
-2. Push the feed in until its back rests on the step, 19.0 mm below the carrier. The cable leaves through the middle. Length below the carrier = 19.0 mm + the length of the feed from its back to its mouth. The collar and rings need at least 45 mm.
+2. Push the feed in until its back rests on the step, 19.0 mm below the carrier. The cable leaves through the middle. Length below the carrier = 19.0 mm + the length of the feed from its back to its mouth. The collar and rings need at least 47 mm.
 3. Clamp the pointer ring on the feed, pointer upward, touching the rim of the collar, with the pointer on the line of the probe. The probe is the small pin inside the throat. On a feed with a rectangular waveguide flange, its direction is parallel to the short side of the opening. An LNB with two probes at right angles picks one by its supply voltage (13 V or 18 V). Switching the voltage then does the same as turning between LH and RH.
 4. Turn the feed until the pointer shows the angle you want, then tighten the pinch screw of the collar. The ring keeps the feed at the same height while you turn it.
 

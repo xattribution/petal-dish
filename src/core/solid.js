@@ -35,6 +35,11 @@ class Solid {
   trim(n, d) {
     return new Solid(this.raw.trimByPlane(n, d));
   }
+  // The largest of its connected bodies.
+  largest() {
+    const bodies = this.raw.decompose().map((raw) => new Solid(raw));
+    return bodies.sort((a, b) => b.raw.volume() - a.raw.volume())[0];
+  }
   transform(fn) {
     const o = fn([0, 0, 0]),
       basis = [

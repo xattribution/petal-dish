@@ -670,7 +670,7 @@ function rodSpan(p, d, { hung, bowl, disc, offset }, rodD) {
     cut: distance - lowerEntrance - upperEntrance + FEED.engagement + upperEngagement,
   };
 }
-export function feedGeometry(p, layout) {
+export function feedGeometry(p, layout, settle = true) {
   if (!p.feedMode) return null;
   const at = rodDatum(p, layout.n, layout.rows);
   if (!at)
@@ -848,41 +848,54 @@ export function feedGeometry(p, layout) {
     notes,
     rodLoad: carried,
   };
-  g.hold = feedHold(p, g);
+  g.hold = feedHold(p, g, layout, settle);
   return g;
 }
 // How the feed is held and where its polarizer sits. Printed parts depend on this; the settings that only turn them do not
 // (see feedPose).
-function feedHold(p, g) {
+function feedHold(p, g, layout, settle) {
   if (p.feedMode === 2) return null;
   const axes = skewAxes(g),
     cartridge = polarizerKind(p) === 'cartridge' ? cartridgeFor(p) : null,
     ring = cartridge ? indexLayout(p) : null,
     collar = p.feedCollar && p.feedMode === 1 ? collarLayout(p, g) : null;
-  let mouthZ = null;
+  let mouthZ = null,
+    need = null,
+    least = null;
   if (p.feedMode === 1) {
     // The mouth is at the focus, but no nearer to the carrier than the parts around the feed allow. A feed that is
     // shorter, or whose length is not entered yet, is drawn at that length.
     const a = rad(g.rodAngle),
-      need = Math.max(
-        (collar ? collar.height + COLLAR.ring : 0) + (ring ? ring.clamp + 1 : 0),
-        cartridge ? (collar ? collar.seat : 0) + cartridge.total + CARTRIDGE.room : 0,
-        // the rods have to be 1 mm outside the ring's ears where these begin
-        ring
-          ? (ring.reach + 1 + g.rodDiameter / 2 / Math.sin(a) - g.topRadius) * Math.tan(a) -
-              (g.upperZ - g.carrierFace) +
-              ring.clamp
-          : 0,
-      ),
-      length = -g.offset;
+      sleeves = 22 * Math.sin(a) + (g.rodDiameter / 2 + 2.5) * Math.cos(a) - (g.upperZ - g.carrierFace);
+    need = Math.max(
+      (collar ? collar.height + COLLAR.ring : 0) + (ring ? ring.clamp + 1 : 0),
+      cartridge ? (collar ? collar.seat : p.feedOuter > 32 ? sleeves : 0) + cartridge.total + CARTRIDGE.room : 0,
+      // the rods have to be 1 mm outside the ring's ears where these begin
+      ring
+        ? (ring.reach + 1 + g.rodDiameter / 2 / Math.sin(a) - g.topRadius) * Math.tan(a) -
+            (g.upperZ - g.carrierFace) +
+            ring.clamp
+        : 0,
+    );
+    const length = -g.offset;
+    // A longer feed lifts the carrier and the rods get steeper, so the parts need more room: name a length that is still
+    // enough once it is entered.
+    least = Math.ceil(need);
+    if (settle)
+      try {
+        const at = (mm) => feedGeometry({ ...p, phaseUnits: 0, phaseOffset: -mm }, layout, false).hold.need;
+        for (let q = at(least); q > least; q = at(least)) least = Math.ceil(q);
+      } catch {
+        // the rods do not reach that far
+      }
     if (length !== 0 && length < need)
       g.warnings.push(
-        `The feed is too short for the parts around it. They need its mouth at least ${Math.ceil(need)} mm below the carrier; ${length > 0 ? `${+length.toFixed(1)} mm is entered` : 'the entered phase center is above the carrier'}.`,
+        `The feed is too short for the parts around it. They need its mouth at least ${least} mm below the carrier; ${length > 0 ? `${+length.toFixed(1)} mm is entered` : 'the entered phase center is above the carrier'}.`,
       );
     mouthZ = g.carrierFace - Math.max(length, need);
-    if (collar) collar.minLength = need;
+    if (collar) collar.minLength = least;
   } else mouthZ = g.mast.cupRim + g.offset;
-  return { zero: axes.zero, collar, cartridge, ring, mouthZ };
+  return { zero: axes.zero, collar, cartridge, ring, mouthZ, need, least };
 }
 // The angle of each part that turns, in radians about the dish axis, counterclockwise seen from in front of the dish.
 // A circular signal has no skew angle: the probe then stands at the scale's zero.

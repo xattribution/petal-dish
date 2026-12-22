@@ -116,12 +116,22 @@ function mixedCoupons(m) {
               { o, e, v } = g.frame,
               center = [o[0] + t * e[0], o[1] + t * e[1]],
               dot = (a, b) => a[0] * b[0] + a[1] * b[1];
-            const crop = solid(other.part.mesh)
-              .trim([...e, 0], dot(center, e) - 12)
-              .trim([-e[0], -e[1], 0], -dot(center, e) - 12)
-              .trim([...v, 0], dot(center, v) - 16)
-              .trim([-v[0], -v[1], 0], -dot(center, v) - 16)
-              .mesh();
+            // 12 mm to either side of the bolt along the seam (a radial seam: along the petal's middle, x) and 16 mm across
+            // it, but nothing is cut off toward the bed: the strip stands on the same flange as the whole petal.
+            const up = [Math.sin(PI / m.layout.n), Math.cos(PI / m.layout.n)],
+              radial = Math.abs(e[0]) > 0.5,
+              along = radial ? [1, 0] : e,
+              down = radial ? v : e;
+            let cut = solid(other.part.mesh);
+            for (const [axis, reach] of [
+              [along, 12],
+              [v, 16],
+            ])
+              for (const side of [1, -1]) {
+                const d = axis.map((x) => side * x);
+                if (axis !== down || dot(d, up) > 0) cut = cut.trim([-d[0], -d[1], 0], -dot(center, d) - reach);
+              }
+            const crop = cut.largest().mesh();
             result.push({
               id: 'seam-' + signature + '-strip-' + (member++ ? 'B' : 'A'),
               qty: 1,

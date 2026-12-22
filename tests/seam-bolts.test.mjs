@@ -136,6 +136,33 @@ for (const c of [
   const [strip] = connectionCoupon(build({ ...defaults, diameter: 500, sectors: 6, rows: 3, packPlates: 0 }));
   assert(strip.mesh.f.length > 100, `fit strip of a one-bolt seam: ${strip.mesh.f.length} triangles`);
 }
+// Strips for joints that differ from the rest are single pieces and stand flat on the bed, on the petal's own flange.
+for (const o of [
+  { diameter: 500, sectors: 6, rows: 3, seamBolt: 4, connections: { families: { radial: { seamBolt: 3 } } } },
+  { diameter: 500, sectors: 8, rows: 2, connections: { families: { radial: { seamBolt: 4 } } } },
+  { diameter: 500, connections: { families: { radial: { seamBolt: 4 } } } },
+  { diameter: 600, rows: 2, connections: { families: { ring: { seamJoint: 1 } } } },
+]) {
+  const m = build({ ...defaults, bedX: 350, bedY: 350, bedZ: 350, packPlates: 0, resolution: 10, ...o }),
+    strips = connectionCoupon(m).filter((c) => /strip/.test(c.id));
+  assert(strips.length >= 2, JSON.stringify(o));
+  for (const { id, output } of strips)
+    solidScope(() => {
+      const bodies = solid(output).raw.decompose(),
+        label = `${JSON.stringify(o)} ${id}`;
+      assert.equal(bodies.length, 1, label + ' is one piece');
+      bodies.forEach((b) => b.delete());
+      const floor = Math.min(...output.v.map((v) => v[2]));
+      let bed = 0;
+      for (const t of output.f) {
+        const [a, b, c] = t.map((i) => output.v[i]);
+        if (Math.max(a[2], b[2], c[2]) < floor + 0.02)
+          bed += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) / 2;
+      }
+      assert(bed > 150, `${label}: ${bed.toFixed(0)} mm² on the bed`);
+    });
+}
+console.log('PASS strips for single joints: one piece each, flat on the bed');
 // The shell is `thickness` thick square to its surface, at the rim as at the hub.
 for (const fd of [0.25, 0.42, 0.8]) {
   const p = { ...defaults, fd, rimBand: 0 };
