@@ -61,11 +61,21 @@ const SETTINGS = {
   lever: { walls: 6, infill: 100, why: 'small and highly loaded' },
   wedge: { walls: 6, infill: 100, why: 'small and highly loaded' },
 };
+// Parts that need other settings than the rest of their kind, by id.
+const dielectric = { ...SETTINGS.feed, infill: 100, why: 'the signal passes through it; air inside changes the phase' };
+const OWN = {
+  'feed-disc': dielectric,
+  'feed-cartridge': dielectric,
+  'mount-worm': { ...SETTINGS.mount, infill: 100, why: 'its thread carries the dish' },
+};
+// Layer height (mm). The plastic between the disc's strips and its foil is a whole number of layers of the disc's own.
+export const LAYER = 0.2;
+export const layerOf = (part, m) => (part.id === 'feed-disc' ? +m.feed.disc.layer.toFixed(3) : LAYER);
 // {walls, infill (%), brim (mm, 0 for none), why}. A brim holds down parts that stand tall on a small foot, the petals above
 // all. It is as wide as the gap to the next part allows: neighboring brims then meet and hold each other, but none runs
 // under another part or, with a narrow margin, off the bed.
 export function printSettings(part, p) {
-  const s = SETTINGS[part.kind] ?? SETTINGS.feed,
+  const s = OWN[part.id] ?? SETTINGS[part.kind] ?? SETTINGS.feed,
     { height, contact } = measure(part.output),
     tall = height > 60 && height > 2.5 * Math.sqrt(contact);
   return {

@@ -14,18 +14,21 @@ Use one filament, one printer and one set of settings for all petals. A petal fr
 
 ## Settings for every material
 
-0.4 mm nozzle, 0.2 mm layers, 0.45 mm lines.
+0.4 mm nozzle, 0.2 mm layers, 0.45 mm lines. The polarizer disc takes a layer height of its own, near 0.2 mm. The kit's `README.md` and `FEED-SUPPORT.md` give it.
 
 | Part | Walls | Infill | Brim |
 | --- | --- | --- | --- |
 | Petals | 6, more for a shell over 5 mm | 15% | up to 8 mm |
 | Hub and mount | 6 | 40% | only on tall narrow parts |
+| Worm of the mount | 6 | 100% | none |
 | Feed support | 4 | 30% | none |
+| Polarizer disc and cartridge | 4 | 100% | none |
 | Clips, levers, wedge keys | 6 | 100% | none |
 
 - **Walls.** Six walls fill the shell and the seam flanges completely, so infill is left only in the bosses. Look at the preview: there should be no infill inside the shell.
+- **100% infill.** Choose a straight pattern such as rectilinear. Gyroid leaves gaps even at 100%.
 - **Brim.** Parts over 60 mm tall on a small foot get one. It is never wider than the gap between parts or the bed margin, so it cannot run under the next part. With the default 6 mm gap the brims of two neighbors join. Cut them apart after printing, or set **Gap between parts** to 16 mm or more to keep 8 mm brims separate.
-- **Supports.** None. The petals bring their own breakaway rim support. Turn automatic supports off.
+- **Supports.** None. The petals bring their own breakaway rim support. Turn automatic supports off. The rod sockets and nut pockets of the feed carrier have a few small overhangs. They should print without support but come out rough; add local support there if you like.
 - **Orientation.** Keep it. Every part file lies the way it has to print.
 
 ## Settings by material
@@ -39,11 +42,22 @@ Use one filament, one printer and one set of settings for all petals. A petal fr
 | Drying | yes | yes | 65 °C for 4 to 6 hours | if it strings |
 | Density used for weights | 1.07 g/cm³ | 1.27 g/cm³ | 1.23 g/cm³ | 1.24 g/cm³ |
 
-Take temperatures and speeds from the profile for your exact filament. PETG and PCTG can stick too well to a smooth sheet: use a textured one or a release layer. PLA softens in a warm car or in the sun, so do not leave a PLA dish outdoors. The springs of the seam levers are TPU. They have a plate of their own: print it with the profile for your TPU.
+Take temperatures and speeds from the profile for your exact filament. PETG and PCTG can stick too well to a smooth sheet: use a textured one or a release layer. PLA softens in a warm car or in the sun, so do not leave a PLA dish outdoors.
+
+Some small parts have a plastic of their own:
+
+| Part | Filament |
+| --- | --- |
+| Clips | the **Clip material** you chose: PETG, ASA or your own |
+| Levers, draw bars, keepers | PETG, or PCTG with a PCTG dish |
+| Springs of the levers | TPU 95A |
+| Wedge keys | as the dish, but PETG with a PLA dish |
+
+A plate never mixes plastics. The kit's `README.md` names the filament of every part and every plate.
 
 ## What the 3MF plates carry
 
-Each `PACKED/plate-N.3mf` holds one bed, already arranged. Every copy is its own object with a name such as `Petal 1 #2`. The breakaway support of a petal is a separate volume of that object. Each object carries its walls, infill and brim. The file carries no printer, filament, temperature, layer height or speed, so choose your own profile first.
+Each `PACKED/plate-N.3mf` holds one bed, already arranged. Every copy is its own object with a name such as `Petal 1 #2`. The breakaway support of a petal is a separate volume of that object. Each object carries its walls, infill and brim. The polarizer disc also carries its layer height. The file carries no printer, filament, temperature or speed, so choose your own profile first.
 
 | Slicer | State |
 | --- | --- |

@@ -4,6 +4,7 @@ import { rootChoice, mountChoice } from '../core/connections.js';
 import { WEDGE, seamBolt, FASTENER, insertPilot, stockLength, stockDown } from '../core/params.js';
 import { mountHole, rootBottom, hubSeatFloor, rootSeatFloor } from './datums.js';
 import { seamStations } from './seams.js';
+import { filamentOf } from '../export/filament.js';
 export const hubMountGrip = (p, n) => hubSeatFloor(p, n) - (rootBottom(p) - 6);
 // Hub-to-mount through bolt, before the adapter plate: from the hub rear to the nut, which sits in the front seat or, with
 // a collector, on top of the mast foot's flange (the foot rests on the hub front). Plus a washer under the head and one
@@ -181,7 +182,7 @@ function legacyHardwareSchedule(m) {
       ? [
           {
             item: 'seam lever set',
-            spec: `printed, in the kit: lever, draw bar and keeper (PCTG/PETG) plus a TPU 95A spring, for Ø${levers.spec.hole_d} holes`,
+            spec: `printed, in the kit: lever, draw bar and keeper (${filamentOf(levers, m.p).name}) plus a TPU 95A spring, for Ø${levers.spec.hole_d} holes`,
             quantity: levers.qty,
             note: `${levers.installed} stations plus ${levers.spares} spares${m.boltStations ? ` (the other ${m.boltStations} stations take bolts)` : ''}. Bar through both flanges, keeper and spring onto its neck from behind, lever onto the cross pin, then flip the handle down to clamp. No screws.`,
           },

@@ -287,7 +287,16 @@ export function volume(mesh) {
   }
   return sum / 6;
 }
-export { packParts, packAll, plateRows, manualPlates, movePlacement, footprint, PACK } from '../export/pack.js';
+export {
+  packParts,
+  packByFilament,
+  packAll,
+  plateRows,
+  manualPlates,
+  movePlacement,
+  footprint,
+  PACK,
+} from '../export/pack.js';
 const placed = (mesh, { yaw, x, y }) => {
   const m = rotateBed(mesh, yaw);
   return { v: m.v.map((v) => [v[0] + x, v[1] + y, v[2]]), f: m.f };

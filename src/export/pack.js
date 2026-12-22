@@ -5,6 +5,7 @@
 // everything else as rectangles (guillotine cut).
 // Plate coordinates: the usable area (bed less the margin) is W × H with its corner at 0; a placement's x, y move the
 // part's yaw-rotated print mesh so that the bed center is the origin, as before.
+import { byFilament, filamentOf } from './filament.js';
 export const PACK = { gap: 6, band: 4 };
 const EPS = 1e-6,
   PI = Math.PI;
@@ -492,17 +493,13 @@ export function packParts(parts, p, c = packCell(p)) {
     }
   return finish(best);
 }
-// TPU springs can't share a bed with rigid parts on a single-material printer: pack them on their own plates.
-export const packAll = (parts, p) => [
-  ...packParts(
-    parts.filter((x) => x.printIncluded !== false && !x.flex),
+// Parts of different plastics cannot share a bed on a single-material printer: each plastic gets plates of its own.
+export const packByFilament = (parts, p, c) => byFilament(parts, p).flatMap((group) => packParts(group, p, c));
+export const packAll = (parts, p) =>
+  packByFilament(
+    parts.filter((x) => x.printIncluded !== false),
     p,
-  ),
-  ...packParts(
-    parts.filter((x) => x.printIncluded !== false && x.flex),
-    p,
-  ),
-];
+  );
 export function plateRows(plates) {
   return plates.flatMap((plate, i) =>
     plate.placements.map((x) => ({ copy: x.copy, part: x.part.id, plate: i + 1, x: x.x, y: x.y, yaw: x.yaw })),
@@ -567,8 +564,10 @@ export function manualPlates(parts, p, rows, trusted = false) {
       for (const q of plate.placements)
         if (clash(here.fp, ...here.o, q.fp, ...q.o))
           throw Error(`${r.copy} overlaps the ${gapOf(p)} mm clearance of ${q.copy} on plate ${r.plate}.`);
-    if (plate.placements.some((q) => Boolean(q.part.flex) !== Boolean(part.flex)))
-      throw Error(`${r.copy} is a ${part.flex ? 'TPU' : 'rigid'} part; keep TPU springs on their own plates.`);
+    const own = filamentOf(part, p).name,
+      theirs = plate.placements.length ? filamentOf(plate.placements[0].part, p).name : own;
+    if (own !== theirs)
+      throw Error(`${r.copy} prints in ${own} and plate ${r.plate} in ${theirs}. Keep each plastic on its own plates.`);
     plate.placements.push({ part, copy: r.copy, yaw, x, y, bounds: here.bounds, fp: here.fp, o: here.o });
   }
   // Keep intentional empty plates so the requested plate numbers remain stable.
@@ -590,7 +589,7 @@ export function movePlacement(plates, copy, target, hx, hy, p, budget = 1500) {
   if (from < 0) return null;
   const moving = plates[from].placements.find((x) => x.copy === copy),
     others = target < plates.length ? plates[target].placements.filter((x) => x.copy !== copy) : [];
-  if (others.some((q) => Boolean(q.part.flex) !== Boolean(moving.part.flex))) return null;
+  if (others.some((q) => filamentOf(q.part, p) !== filamentOf(moving.part, p))) return null;
   const Wc = Math.floor(W / c + EPS),
     Hc = Math.floor(H / c + EPS),
     occupied = new Map();

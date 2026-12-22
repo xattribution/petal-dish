@@ -195,3 +195,41 @@ console.log(
   assert.deepEqual(cells, [1, 1.5, 3]);
   console.log('PASS automatic plates pass the manual check at gaps 3 to 30 mm on every cell size');
 }
+// A plate holds one plastic, whoever arranged it, and the estimate counts the beds the packer uses.
+{
+  const { movePlacement } = await import('../src/export/pack.js'),
+    { filamentOf } = await import('../src/export/filament.js'),
+    { estimatePlates, petalFootprints } = await import('../src/dish/plan.js');
+  for (const o of [
+    { seamJoint: 1 },
+    { seamJoint: 1, clipMaterial: 1 },
+    { seamJoint: 3 },
+    { seamJoint: 3, filament: 2 },
+    { seamJoint: 4, filament: 3 },
+  ]) {
+    const m = build({ diameter: 300, resolution: 10, ...o }),
+      { p } = m,
+      plastic = (x) => filamentOf(x.part ?? x, p).name,
+      kinds = m.plates.map((plate) => new Set(plate.placements.map(plastic))),
+      label = JSON.stringify(o);
+    assert(
+      kinds.every((k) => k.size === 1),
+      label + ': one plastic per plate',
+    );
+    assert.deepEqual(plateRows(manualPlates(m.parts, p, plateRows(m.plates))), plateRows(m.plates), label);
+    const extras = m.parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub'),
+      mine = estimatePlates(p, m.layout.n, petalFootprints(p, m.layout.n, m.layout.rows), undefined, extras);
+    assert.equal(mine, m.plates.length, `${label}: estimated ${mine} plates, packed ${m.plates.length}`);
+    // a copy cannot move to a plate of another plastic, by dragging or in a saved arrangement
+    const other = kinds.findIndex((k) => ![...k].includes([...kinds[0]][0]));
+    if (new Set(m.parts.map(plastic)).size === 1) assert.equal(other, -1, label);
+    else {
+      const moved = m.plates[other].placements[0].copy,
+        rows = plateRows(m.plates).map((r) => (r.copy === moved ? { ...r, plate: 1 } : r));
+      assert.equal(movePlacement(m.plates, moved, 0, 0, 0, p), null, label);
+      // trusted: without the check for overlaps, which would come first
+      assert.throws(() => manualPlates(m.parts, p, rows, true), /Keep each plastic on its own plates/, label);
+    }
+    console.log('PASS one plastic per plate', label, kinds.map((k) => [...k][0]).join(', '));
+  }
+}

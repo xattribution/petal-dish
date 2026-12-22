@@ -5,7 +5,9 @@ import { mountHardware } from '../mount/mount.js';
 import { feedHardware } from '../feed/feed.js';
 import { hardwareSchedule } from '../dish/hardware.js';
 import { FASTENER } from '../core/params.js';
-import { estimateModel, filamentOf } from './estimate.js';
+import { estimateModel } from './estimate.js';
+import { and } from './fastening.js';
+import { filamentOf } from './filament.js';
 
 const PI = Math.PI;
 export const KINDS = ['screws', 'nuts', 'washers', 'inserts', 'rods and tubes', 'other'];
@@ -120,7 +122,7 @@ function shopSpec(m, { kind, item, spec, note }) {
     if (/^external mount/.test(item) && !m.mount && /adapter/.test(spec))
       return `M${s} socket head screw, ${length} mm for a 12 mm adapter plate`;
     if (/set screw|headless/i.test(item + note)) return `M${s} × ${length} set screw (no head)`;
-    return `M${s} × ${length} ${/hex head/.test(spec) ? 'hex head' : 'socket head'} screw`;
+    return `M${s} × ${length} ${(spec.match(/(hex|button) head/) || ['socket head'])[0]} screw`;
   }
   if (kind === 'nuts')
     return `M${s} ${/nyloc/.test(spec) ? 'nyloc' : /wing/.test(spec) ? 'wing' : 'hex'} nut${/10511/.test(spec) ? ', thin (ISO 10511)' : ''}`;
@@ -161,18 +163,32 @@ export function shoppingList(m) {
   });
 }
 const quote = (x) => '"' + String(x ?? '').replaceAll('"', '""') + '"';
+const PRINTS = {
+  panel: 'petals',
+  hub: 'hub',
+  feed: 'feed support',
+  mount: 'mount',
+  clip: 'clips',
+  lever: 'levers',
+  spring: 'springs',
+  wedge: 'keys and wedges',
+};
 // Filament by the estimate, rounded up to 50 g; 10% more for purge, brims and one failed small part.
 export function filamentRows(m) {
   const { byFilament } = estimateModel(m),
-    sample = m.parts.find((part) => !part.flex && part.printIncluded !== false);
+    printed = m.parts.filter((part) => part.printIncluded !== false),
+    uses = (name) => [
+      ...new Set(
+        printed
+          .filter((part) => filamentOf(part, m.p).name === name)
+          .map((part) => PRINTS[part.flex ? 'spring' : part.kind]),
+      ),
+    ];
   return Object.entries(byFilament).map(([name, grams]) => ({
     kind: 'filament',
     spec: `${name} filament`,
     quantity: `${((Math.ceil((1.1 * grams) / 50) * 50) / 1000).toFixed(2)} kg`,
-    use:
-      sample && name === filamentOf(sample, m.p).name
-        ? `the printed parts, estimated ${(grams / 1000).toFixed(2)} kg plus 10%`
-        : `the springs, estimated ${grams.toFixed(0)} g plus 10%`,
+    use: `${and(uses(name))}, estimated ${grams < 1000 ? `${grams.toFixed(0)} g` : `${(grams / 1000).toFixed(2)} kg`} plus 10%`,
   }));
 }
 export const shoppingCSV = (m) =>

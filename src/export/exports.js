@@ -13,13 +13,14 @@ import { hardwareSchedule } from '../dish/hardware.js';
 import { wedgeLayout } from '../dish/wedge-key.js';
 import { PACK, gapOf } from './pack.js';
 import { SEAM_MODES, and, fastening, places, seamSizes } from './fastening.js';
-import { guide, guideSections, mountText, hubDeparture, hasWedges, wedgeStats } from './guide.js';
+import { LARGE_PETALS, guide, guideSections, mountText, hubDeparture, hasWedges, wedgeStats } from './guide.js';
 export { guide, guideSections, wedgeGuide } from './guide.js';
 import { configInfo } from '../core/config.js';
 import { plate3MF } from './threemf.js';
 import { partEstimate, plateEstimate } from './estimate.js';
 import { shoppingCSV } from './hardware-list.js';
 import { driveCoupon, driveTestGuide } from './drive-test.js';
+import { clipFilament, filamentOf } from './filament.js';
 import { kitReadme } from './readme.js';
 export { hardwareRows, shoppingList } from './hardware-list.js';
 export { estimateModel, partEstimate, plateEstimate } from './estimate.js';
@@ -207,10 +208,11 @@ export function manifest(m) {
       installed: p.installed ?? p.qty,
       spares: p.spares || 0,
       dimensions_mm: p.dim,
-      volume_cm3: volume(p.mesh) / 1000,
+      // a spring prints relaxed and is shown compressed; rim supports are listed on their own
+      volume_cm3: volume(p.flex ? p.output : p.mesh) / 1000,
       ...(p.rimSupport ? { rim_support: { tines: p.rimSupport.tines, volume_cm3: p.rimSupport.volume / 1000 } } : {}),
       orientation: p.kind === 'panel' ? 'flat radial flange down' : 'use exported orientation',
-      ...(p.spec?.material ? { material: p.spec.material } : {}),
+      material: filamentOf(p, m.p).name,
       bed_rotation_degrees: p.bedRotation,
     })),
     packed_plates: m.plates.map((p) =>
@@ -256,7 +258,7 @@ Petals print standing on one seam flange, so one seam face lies on the bed and t
 
 Example: length ${f(g.nominal.x * 0.998)} and height ${f(g.file.z * 0.995)} gives ${((100 * 0.998) / 0.995).toFixed(2)}%.
 
-The correction only scales the side-printed parts (petals, their rim supports and the seam strips) along the print's Z; flat-printed parts are unchanged. It does not fix bow from bed lift; see docs/PRINTING-LARGE-PETALS.md for that.
+The correction only scales the side-printed parts (petals, their rim supports and the seam strips) along the print's Z; flat-printed parts are unchanged. It does not fix bow from bed lift; ${LARGE_PETALS} covers that.
 `;
 }
 const csv = (rows) =>
@@ -322,7 +324,9 @@ const fitTestReadme = (m, f, drive) => {
         ][f.methods[0]] +
         '; do not flatten them against a table. See ASSEMBLY.md.\n') +
     (clips
-      ? '\nThe seam-clip-fit files are the same clip at distinct available squeeze settings (mm per side): print them flat as exported, try each, and set Clip squeeze to the one that clicks firmly without whitening.\n'
+      ? '\nThe seam-clip-fit files are the same clip at distinct available squeeze settings (mm per side): print them flat as exported, in ' +
+        clipFilament(m.p) +
+        ', try each, and set Clip squeeze to the one that clicks firmly without whitening.\n'
       : '') +
     (f.methods.includes(4) ? '\n' + wedgeFitTest : '') +
     (drive ? '\n' + driveTestGuide() : '')

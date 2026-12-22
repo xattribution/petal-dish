@@ -5,20 +5,26 @@
 // - one mesh per object, never <components>: PrusaSlicer splits those into separate objects. A petal and its breakaway
 //   support are two closed shells in that mesh, and PrusaSlicer is told which triangles belong to which;
 // - walls, infill and brim are in two sidecar files, one for PrusaSlicer and one for the Bambu Studio family. A part that
-//   needs no brim says so: a brim from the user's own profile may be wider than the gap to the next part;
+//   needs no brim says so: a brim from the user's own profile may be wider than the gap to the next part. A solid part
+//   names a straight infill pattern (zig-zag is Bambu's word for rectilinear), because gyroid leaves gaps even at 100%.
+//   Only the polarizer disc carries a layer height, because its thickness depends on it;
 // - there is no print profile inside and the application is named as it is: a file that looks like a slicer's own project
 //   replaces the user's printer, filament and temperatures.
 import { VERSION } from '../core/version.js';
 import { weldedMesh } from '../core/mesh.js';
 import { zipBytes } from './zip.js';
-import { printSettings } from './print-settings.js';
+import { LAYER, layerOf, printSettings } from './print-settings.js';
 export { printSettings } from './print-settings.js';
 
 const xml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const num = (x) => String(+x.toFixed(4));
 const HEAD = '<?xml version="1.0" encoding="UTF-8"?>\n';
-// Printers and G-code show plain ASCII only, so a separator in a part's name becomes a space.
-export const plainName = (part) => part.name.replace(/\s*·\s*/g, ' ').replace(/([a-z])-(?=[a-z])/g, '$1 ');
+// Printers and G-code show plain ASCII only, so a separator in a part's name becomes a space and Ø12 becomes D12.
+export const plainName = (part) =>
+  part.name
+    .replace(/\s*·\s*/g, ' ')
+    .replace(/Ø\s*/g, 'D')
+    .replace(/([a-z])-(?=[a-z])/g, '$1 ');
 const copyName = ({ part, copy }) =>
   plainName(part) + (part.qty > 1 && copy ? ' #' + String(copy).split(':').pop() : '');
 
@@ -63,6 +69,7 @@ export function plate3MF(m, plate, title = 'Plate', meshes = new Map()) {
       id = i + 1,
       name = xml(copyName(q)),
       s = printSettings(part, p),
+      layer = layerOf(part, m),
       a = (q.yaw * Math.PI) / 180,
       c = Math.cos(a),
       n = Math.sin(a);
@@ -76,7 +83,7 @@ export function plate3MF(m, plate, title = 'Plate', meshes = new Map()) {
     const set = (key, value) => `<metadata type="object" key="${key}" value="${value}"/>`,
       vol = (key, value) => `<metadata type="volume" key="${key}" value="${value}"/>`;
     prusa.push(
-      `<object id="${id}" instances_count="1">${set('name', name)}${set('perimeters', s.walls)}${set('fill_density', s.infill + '%')}${set('perimeter_generator', 'arachne')}${set('brim_type', s.brim ? 'outer_only' : 'no_brim')}${set('brim_width', s.brim)}${volumes
+      `<object id="${id}" instances_count="1">${set('name', name)}${set('perimeters', s.walls)}${set('fill_density', s.infill + '%')}${s.infill === 100 ? set('fill_pattern', 'rectilinear') : ''}${layer === LAYER ? '' : set('layer_height', layer)}${set('perimeter_generator', 'arachne')}${set('brim_type', s.brim ? 'outer_only' : 'no_brim')}${set('brim_width', s.brim)}${volumes
         .map(
           (v) =>
             `<volume firstid="${v.first}" lastid="${v.last}">${vol('name', volumes.length > 1 ? v.name : name)}${vol('volume_type', 'ModelPart')}</volume>`,
@@ -85,7 +92,7 @@ export function plate3MF(m, plate, title = 'Plate', meshes = new Map()) {
     );
     const put = (key, value) => `<metadata key="${key}" value="${value}"/>`;
     bambu.push(
-      `<object id="${id}">${put('name', name)}${put('extruder', 1)}${put('wall_loops', s.walls)}${put('sparse_infill_density', s.infill + '%')}${put('wall_generator', 'arachne')}${put('brim_type', s.brim ? 'outer_only' : 'no_brim')}${put('brim_width', s.brim)}</object>\n`,
+      `<object id="${id}">${put('name', name)}${put('extruder', 1)}${put('wall_loops', s.walls)}${put('sparse_infill_density', s.infill + '%')}${s.infill === 100 ? put('sparse_infill_pattern', 'zig-zag') : ''}${layer === LAYER ? '' : put('layer_height', layer)}${put('wall_generator', 'arachne')}${put('brim_type', s.brim ? 'outer_only' : 'no_brim')}${put('brim_width', s.brim)}</object>\n`,
     );
   });
   return zipBytes([

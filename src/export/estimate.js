@@ -4,17 +4,8 @@
 // print-settings.js, grams came out 4% low to 12% high and hours 17% low to 9% high. A faster or slower profile scales the
 // hours, not the grams. Purge, skirts and failed prints are not included.
 // Pure and fast: each mesh is measured once, so the page can call it on every build.
+import { dishFilament, filamentOf } from './filament.js';
 import { LINE, measure, printSettings } from './print-settings.js';
-
-// By the filament setting (params.js): name and density, g/cm3. Springs always print in TPU.
-export const FILAMENTS = [
-  { name: 'ASA', density: 1.07 },
-  { name: 'PETG', density: 1.27 },
-  { name: 'PCTG', density: 1.23 },
-  { name: 'PLA', density: 1.24 },
-];
-export const TPU = { name: 'TPU 95A', density: 1.21 };
-export const filamentOf = (part, p) => (part.flex ? TPU : (FILAMENTS[p.filament ?? 0] ?? FILAMENTS[0]));
 
 // Plastic: walls 0.285 cm3 per cm2 of steep surface at 6 walls, skins 0.08 per cm2 of flat surface. Time: hours per cm3 of
 // wall and skin, per cm3 of infill (short strokes, so twice as slow) and per mm of height (travel and layer changes).
@@ -81,7 +72,7 @@ export function estimateModel(m) {
     grams: sum('grams'),
     hours: plates.length ? plates.reduce((s, e) => s + e.hours, 0) : sum('hours'),
     height: Math.max(0, ...parts.map((e) => e.height)),
-    filament: FILAMENTS[m.p.filament ?? 0]?.name,
+    filament: dishFilament(m.p).name,
     byFilament,
     parts,
     plates,

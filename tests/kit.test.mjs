@@ -1,11 +1,14 @@
 // The kit as a whole: 3MF plates, estimates, shopping list, fastener texts, drive test and progress.
 import assert from 'node:assert/strict';
+import { inflateSync } from 'node:zlib';
 import { build, defaults } from '../src/dish/geometry.js';
 import { kit, manifest, guide, hardwareCSV } from '../src/export/exports.js';
 import { unzip } from '../src/export/zip.js';
 import { gapOf } from '../src/export/pack.js';
 import { printSettings, wallsToFill, measure } from '../src/export/print-settings.js';
-import { estimateModel, partEstimate, plateEstimate, FILAMENTS } from '../src/export/estimate.js';
+import { plainName } from '../src/export/threemf.js';
+import { estimateModel, partEstimate, plateEstimate } from '../src/export/estimate.js';
+import { FILAMENTS, filamentOf } from '../src/export/filament.js';
 import { hardwareRows, shoppingList, KINDS } from '../src/export/hardware-list.js';
 import { hardwareSchedule } from '../src/dish/hardware.js';
 import { mountHardware } from '../src/mount/mount.js';
@@ -301,3 +304,182 @@ console.log('PASS manifest, guide, README and test instructions follow the joint
   assert.deepEqual(Object.keys(same), Object.keys(files));
 }
 console.log('PASS README order and wording, drive test pieces, progress');
+// Which plastic a part prints in is said in one place, whatever the filament of the dish.
+{
+  const names = (part) => [0, 1, 2, 3].map((filament) => filamentOf(part, { filament, clipMaterial: 0 }).name);
+  assert.deepEqual(names({ kind: 'panel' }), ['ASA', 'PETG', 'PCTG', 'PLA']);
+  assert.deepEqual(names({ kind: 'clip' }), ['PETG', 'PETG', 'PETG', 'PETG']);
+  assert.deepEqual(names({ kind: 'lever' }), ['PETG', 'PETG', 'PCTG', 'PETG']);
+  assert.deepEqual(names({ kind: 'lever', flex: true }), Array(4).fill('TPU 95A'));
+  assert.deepEqual(names({ kind: 'wedge' }), ['ASA', 'PETG', 'PCTG', 'PETG'], 'no keys and wedges in PLA');
+  assert.equal(filamentOf({ kind: 'clip' }, { filament: 3, clipMaterial: 1 }).name, 'ASA');
+}
+// Everything a kit says agrees with what is in it: the plastics, the files it names, and what its plates set.
+const pdfText = (data) =>
+  [
+    ...Buffer.from(data)
+      .toString('latin1')
+      .matchAll(/FlateDecode[^]*?stream\r?\n([^]*?)\r?\nendstream/g),
+  ]
+    .map((q) => inflateSync(Buffer.from(q[1], 'latin1')).toString('latin1'))
+    .join('\n');
+const petals = { diameter: 400, resolution: 10, rows: 2, sectors: 10 };
+for (const [name, o, check] of [
+  [
+    'clips and a thick shell',
+    { ...petals, seamJoint: 1, thickness: 5.5, mountMode: 1 },
+    ({ q, g }) => {
+      const brims = q.parts.filter((x) => x.kind === 'panel').map((x) => printSettings(x, q.p).brim);
+      assert(brims.includes(0) && brims.some(Boolean), 'one ring of petals needs a brim and the other does not');
+      assert.match(g, /The 3MF plates set a 6 mm brim on the tall petals \(see the table in README\.md\)/);
+      assert.match(g, /7 walls of 0\.45 mm on the petals.*the 3MF plates already set these walls/);
+      assert.match(g, /Print them in unfilled PETG, not in the plastic of the dish; no plate holds both/);
+    },
+  ],
+  [
+    'levers and wedge keys, dish in PLA, mount left out',
+    {
+      ...petals,
+      sectors: 8,
+      filament: 3,
+      mountMode: 1,
+      printSelection: { mount: false },
+      connections: { families: { radial: { seamJoint: 4 }, ring: { seamJoint: 3 } } },
+    },
+    ({ q, g, f, readme, x }) => {
+      assert.match(g, /Start with one strip A and one strip B of every seam method and screw size in FIT_TEST/);
+      assert(Object.keys(f).filter((n) => /^FIT_TEST\/seam-.*-strip-[AB]\.stl$/.test(n)).length >= 4);
+      assert.match(g, /Print levers, bars and keepers in PETG and the springs in TPU 95A/);
+      assert(!/drive-gear-slice/.test(readme) && !Object.keys(f).some((n) => /drive-/.test(n)), 'no drive test');
+      assert.match(readme, /reading its elevation scale/, 'the mount itself has the drive');
+      const spring = q.parts.find((part) => part.flex),
+        listed = x.parts.find((part) => part.file.startsWith('seam-lever-spring'));
+      assert(Math.abs(listed.volume_cm3 - volume(spring.output) / 1000) < 1e-6, 'the volume of the spring as printed');
+      const cheek = q.parts.find((part) => part.id === 'mount-cheek'),
+        worn = x.parts.find((part) => part.file.startsWith('mount-cheek'));
+      assert(Math.abs(worn.volume_cm3 - volume(cheek.mesh) / 1000) < 1e-6);
+    },
+  ],
+  [
+    'polarizer disc on a mast',
+    {
+      diameter: 500,
+      resolution: 10,
+      feedMode: 4,
+      frequencyGHz: 12.2,
+      rodDiameter: 0,
+      mountMode: 1,
+      bedX: 300,
+      bedY: 300,
+    },
+    async ({ q, g, f, readme, pdf }) => {
+      const disc = q.parts.find((part) => part.id === 'feed-disc'),
+        layer = q.feed.disc.layer.toFixed(3),
+        at = q.plates.findIndex((plate) => plate.placements.some((z) => z.part === disc)),
+        inner = await unzip(new Blob([f[`PACKED/plate-${at + 1}.3mf`]])),
+        object = (file) =>
+          text(inner[file]).match(
+            RegExp(`<object id="\\d+"[^>]*><metadata[^>]*value="Polarizer disc"/>.*?</object>`),
+          )[0];
+      // solid, without the gaps of a gyroid, and in layers of its own height
+      const prusa = object('Metadata/Slic3r_PE_model.config'),
+        bambu = object('Metadata/model_settings.config');
+      for (const [key, value] of [
+        ['fill_density', '100%'],
+        ['fill_pattern', 'rectilinear'],
+        ['layer_height', layer],
+      ])
+        assert(prusa.includes(`key="${key}" value="${value}"`), `${key} ${value}`);
+      for (const [key, value] of [
+        ['sparse_infill_density', '100%'],
+        ['sparse_infill_pattern', 'zig-zag'],
+        ['layer_height', layer],
+      ])
+        assert(bambu.includes(`key="${key}" value="${value}"`), `${key} ${value}`);
+      assert.equal(text(inner['Metadata/Slic3r_PE_model.config']).match(/layer_height/g).length, 1, 'the disc alone');
+      assert.match(readme, /\| feed-disc \| ASA \| 4 \| 100% \|/);
+      assert(readme.includes(`feed-disc takes ${layer} mm layers`) && pdf.includes(`${layer} mm layers`));
+      assert(text(f['FEED-SUPPORT.md']).includes(`layer height to ${layer} mm`), 'the feed guide says the same');
+      assert.equal(
+        printSettings(
+          q.parts.find((part) => part.id === 'mount-worm'),
+          q.p,
+        ).infill,
+        100,
+      );
+      const buy = text(f['SHOPPING-LIST.csv']);
+      assert(/"M3 × 6 button head screw","2"/.test(buy) && !/M3 × 6 socket/.test(buy), 'a button head stays one');
+      // the hub bolts clamp the mast foot, so no text may send their nuts into the seats under it
+      assert.match(
+        g,
+        /washers and nuts sit on top of the foot, and the Ø10 mm seats in the hub front under it stay empty/,
+      );
+      assert(!/front seats|seats 5 mm deep in the hub front for the washers/.test(g), 'one place for the nuts');
+      assert(pdf.includes('lower hole datum') && pdf.includes('upper hole datum') && !/endpoint/.test(pdf));
+    },
+  ],
+  [
+    'no packed plates',
+    { diameter: 300, resolution: 10, packPlates: 0, rimSupport: 0 },
+    ({ g, f }) => {
+      assert(!Object.keys(f).some((n) => /3mf$/.test(n)));
+      assert.match(g, /set these walls in your slicer/);
+      assert.match(g, /Give the petals a 6 mm brim in your slicer/);
+      assert(!/3MF/.test(g), 'nothing is said to be set in files that are not there');
+    },
+  ],
+]) {
+  const q = build({ ...defaults, ...o }),
+    f = await unzip(kit(q)),
+    [readme, g, buy] = ['README.md', 'ASSEMBLY.md', 'SHOPPING-LIST.csv'].map((n) => text(f[n])),
+    x = JSON.parse(text(f['parameters.json'])),
+    pdf = pdfText(f['ASSEMBLY.pdf']),
+    printed = q.parts.filter((part) => part.printIncluded !== false),
+    plastic = (part) => filamentOf(part, q.p).name,
+    plastics = [...new Set(printed.map(plastic))];
+  // plates of one plastic, named on the plate in every list
+  for (const [i, plate] of q.plates.entries()) {
+    const here = new Set(plate.placements.map((z) => plastic(z.part)));
+    assert.equal(here.size, 1, `${name}: plate ${i + 1} holds ${[...here]}`);
+    assert.match(
+      readme,
+      RegExp(`^\\| ${i + 1} \\|.* \\d+ g ${[...here][0]} \\|`, 'm'),
+      `${name}: plate ${i + 1} in README`,
+    );
+    assert(pdf.includes(`(Plate ${i + 1}, ${[...here][0]})`), `${name}: plate ${i + 1} in the PDF`);
+  }
+  for (const part of printed) {
+    const row = readme.split('\n').find(
+      (r) =>
+        r.startsWith('|') &&
+        r
+          .split('|')[1]
+          .split(',')
+          .some((id) => id.trim() === part.id),
+    );
+    assert.equal(row.split('|')[2].trim(), plastic(part), `${name}: ${part.id} in README`);
+    assert.equal(x.parts.find((z) => z.file.startsWith(part.id + '_qty')).material, plastic(part), part.id);
+  }
+  assert.deepEqual(
+    [...buy.matchAll(/^"filament","(.*?) filament"/gm)].map((r) => r[1]).sort(),
+    [...plastics].sort(),
+    name + ': filaments to buy',
+  );
+  // every file a text names is in the kit; the one document that is not says where it is
+  const files = Object.keys(f),
+    base = files.map((n) => n.split('/').at(-1));
+  for (const n of files.filter((n) => /\.(md|csv)$/.test(n)))
+    for (const [word] of text(f[n])
+      .replaceAll('docs/PRINTING-LARGE-PETALS.md in the PETAL repository', '')
+      .matchAll(/[\w./*-]*\w\.(?:stl|3mf|md|csv|pdf|scad|json)\b/g))
+      assert(files.includes(word) || base.includes(word) || word === '*_qty-N.stl', `${name}: ${n} names ${word}`);
+  await check({ q, g, f, readme, x, pdf });
+  console.log('PASS kit agrees with itself:', name, plastics.join(', '));
+}
+// A slicer's object names are plain ASCII for every part there is.
+{
+  const { parts } = build({ ...defaults, diameter: 300, resolution: 10, seamJoint: 4 });
+  for (const part of parts) assert.match(plainName(part), /^[\x20-\x7e]+$/, part.id);
+  assert.equal(plainName(parts.find((part) => part.id === 'wedge-key-thumb-nut')), 'Thumb screw option D12 thumb nut');
+}
+console.log('PASS plastics, plain names');

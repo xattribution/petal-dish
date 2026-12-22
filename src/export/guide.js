@@ -8,9 +8,12 @@ import { zAt } from '../core/mesh.js';
 import { rootHole, mountHole, hubFace } from '../dish/datums.js';
 import { mountScrew, rootScrew } from '../dish/hardware.js';
 import { wedgeLayout } from '../dish/wedge-key.js';
+import { clipFilament, dishFilament, filamentOf } from './filament.js';
 import { gapOf } from './pack.js';
 import { printSettings } from './print-settings.js';
 import { and, fastening, places, seamSizes } from './fastening.js';
+// The kit does not hold the repository's documents, so its texts say where this one is.
+export const LARGE_PETALS = 'docs/PRINTING-LARGE-PETALS.md in the PETAL repository';
 // Flat hub: highest point above the parabola, at the edge of the 30 mm center opening.
 export const hubDeparture = (m) => (m.p.hubFlat ? hubFace(m.p, m.layout.n) - zAt(15, m.p) : 0);
 // Wedge-key seams (seamJoint 4): guide text shared by the single-method and mixed kits.
@@ -38,7 +41,7 @@ export function wedgeGuide(m) {
     'Release. Push each wedge back out by its thin end (a fingernail or a coin on the tip), pull the key, and slide the petal out radially.',
     `Parts and materials. ${w.installed} stations take a key and a wedge${w.flipped ? ` (${w.flipped} of them go in end for end, as the assembly view shows, to clear a neighboring flange)` : ''}; the kit has ${w.spares} spare sets. Print keys and wedges in PETG, PCTG or ASA with at least four perimeters, not in a carbon-filled grade for the wedge: its taper face must slide and hold. All print as exported, without supports: the key lies on its side so the pull runs along the layers, the wedge prints flat, the drift keeper on its outer face, the thumb nut with its pocket up.`,
     `Same-slot alternatives. M4 × 20 hex-head bolt, washer and nut: the head goes into the printed drift keeper's hex pocket on the upper flange (the keeper's boss lines the slots up), the nut is pressed into the printed Ø12 thumb nut on the bed-side flange; finger-tight gives roughly 250–500 N with unlimited draw. ${w.thumb ? `It is required at the ${w.thumb} station${w.thumb === 1 ? '' : 's'} listed in HARDWARE.csv; t` : 'T'}he kit also prints two spare keepers and thumb nuts for any station on a badly warped petal. A 3.6 mm UV-stabilized cable tie through both slots and around both flange bottoms gives about 100–200 N; replace it yearly.`,
-    `Limits. The wedge keys are not load-rated: the figures here are hand calculations (a 50–80 N thumb push gives roughly 70–165 N of clamp per station), not tests. They can draw out typical warp, a bow of up to about 1–1.5 mm along a seam (at most ${L.closes.toFixed(1)} mm at a station), and the register sets the step to about ±0.1 mm. They cannot fix waviness shorter than about 75 mm, a curled corner beyond the last station, or a ring that will not close because each petal's angle is off. Fix warp and angle errors at the printer first (Z-scale compensation, brim, enclosure; docs/PRINTING-LARGE-PETALS.md). Pulling a bow flat also stresses the shell and can move the reflecting surface: measure it.`,
+    `Limits. The wedge keys are not load-rated: the figures here are hand calculations (a 50–80 N thumb push gives roughly 70–165 N of clamp per station), not tests. They can draw out typical warp, a bow of up to about 1–1.5 mm along a seam (at most ${L.closes.toFixed(1)} mm at a station), and the register sets the step to about ±0.1 mm. They cannot fix waviness shorter than about 75 mm, a curled corner beyond the last station, or a ring that will not close because each petal's angle is off. Fix warp and angle errors at the printer first (Z-scale compensation, brim, enclosure; ${LARGE_PETALS}). Pulling a bow flat also stresses the shell and can move the reflecting surface: measure it.`,
   ].join('\n\n');
 }
 // One sentence per screw size where a design uses both.
@@ -57,7 +60,7 @@ function seamFit(m, f, method) {
     case 2:
       return `Each ${several ? 'bolt-or-clip ' : ''}station takes either an ${M(sizes)} bolt (flat seats on both flanges, loose nut) or a printed snap clip (its bumps click into the grooves across the walls). FIT_TEST has unique available squeeze settings around the ${p.clipFit.toFixed(2)} mm squeeze: try them on the strips before printing the set.`;
     case 3:
-      return `${several ? 'Some seams' : 'Seams'} are held by screwless seam levers (cad/seam-lever.scad) at stations with 5 mm flat walls, bores (${bySize(sizes, (s, B) => `Ø${2 * B.holeR} mm for the M${s} lever set`)}) and guide ridges either side. A draw bar passes through both flanges; a keeper with a TPU spring sits on its neck behind the far flange; the lever's cam pulls the bar about 1.1 mm and goes over-center onto a flat when the handle flips down. Each station still has its bolt hole and clip window, so any station can take an ${M(sizes)} bolt or a clip instead.${m.boltStations ? ` ${m.boltStations} ring-junction stations have no room for a lever and take bolts.` : ''} Try one lever set on the seam strips first.`;
+      return `${several ? 'Some seams' : 'Seams'} are held by screwless seam levers at stations with 5 mm flat walls, bores (${bySize(sizes, (s, B) => `Ø${2 * B.holeR} mm for the M${s} lever set`)}) and guide ridges either side. A draw bar passes through both flanges; a keeper with a TPU spring sits on its neck behind the far flange; the lever's cam pulls the bar about 1.1 mm and goes over-center onto a flat when the handle flips down. Each station still has its bolt hole and clip window, so any station can take an ${M(sizes)} bolt or a clip instead.${m.boltStations ? ` ${m.boltStations} ring-junction stations have no room for a lever and take bolts.` : ''} Try one lever set on the seam strips first.`;
     default:
       return wedgeFit(m);
   }
@@ -98,17 +101,23 @@ const rootFit = (p, h) =>
   ]
     .filter(Boolean)
     .join(' ');
-const mountFit = (p, h) =>
-  [
+const mountFit = (m, h) => {
+  const p = m.p,
+    seat = +(2 * mountHole({ ...p, mountThrough: 1 }).seatR).toFixed(1),
+    mast = m.feed?.mast;
+  return [
     h.through
-      ? p.mountSeat
-        ? `The M${h.size} hub mount bolts${holes(h, h.throughAt)} pass fully through; the washers and nuts sit on the hub front${p.hubFlat ? '' : ' on flat spot faces'}.`
-        : `The M${h.size} hub mount bolts${holes(h, h.throughAt)} pass fully through, with Ø${+(2 * mountHole({ ...p, mountThrough: 1 }).seatR).toFixed(1)} mm seats 5 mm deep in the hub front for the washers and nuts.`
+      ? mast
+        ? `The M${h.size} hub mount bolts${holes(h, h.throughAt)} pass fully through the hub and the ${mast.flange} mm mast foot on its front; the washers and nuts sit on top of the foot${p.mountSeat ? '' : `, and the Ø${seat} mm seats in the hub front under it stay empty`}.`
+        : p.mountSeat
+          ? `The M${h.size} hub mount bolts${holes(h, h.throughAt)} pass fully through; the washers and nuts sit on the hub front${p.hubFlat ? '' : ' on flat spot faces'}.`
+          : `The M${h.size} hub mount bolts${holes(h, h.throughAt)} pass fully through, with Ø${seat} mm seats 5 mm deep in the hub front for the washers and nuts.`
       : '',
     h.blind ? `The hub mount${holes(h, h.blindAt)} uses blind M${h.size} heat-set inserts.` : '',
   ]
     .filter(Boolean)
     .join(' ');
+};
 function insertText(m, { roots, mounts }) {
   const p = m.p,
     sizes = [...new Set([...(roots.blind ? [roots.size] : []), ...(mounts.blind ? [mounts.size] : [])])];
@@ -151,15 +160,28 @@ export function mountText(m) {
 }
 const CHOICES =
   'Some joints in this kit differ from the general setting. CONNECTIONS.csv lists every joint with its method, screw size and the petal variants that meet there; HARDWARE.csv has the quantities. Keep variant petals at their listed azimuths. Test each seam method and screw size with its own fit strips before printing the full kit.';
-// Brims: what the 3MF plates set, and how wide one may get.
+const clipPlates = (m) =>
+  filamentOf({ kind: 'clip' }, m.p) !== dishFilament(m.p)
+    ? `, not in the plastic of the dish${m.p.packPlates ? '; no plate holds both' : ''}`
+    : ', like the dish. If the filament of your dish has fibers in it, print the clips apart, from their own file';
+// Petal walls, and brims: what the 3MF plates set, or what to set without them, and how wide a brim may get.
+const petalWalls = (m) =>
+  printSettings(
+    m.parts.find((x) => x.kind === 'panel'),
+    m.p,
+  ).walls;
 function brimText(m) {
   const p = m.p,
     gap = gapOf(p),
-    petal = m.parts.find((x) => x.kind === 'panel' && printSettings(x, p).brim),
-    brim = petal ? printSettings(petal, p).brim : 0;
+    brims = m.parts.filter((x) => x.kind === 'panel').map((x) => printSettings(x, p).brim),
+    brim = Math.max(...brims),
+    wide = `${brim === 8 ? 'an' : 'a'} ${brim} mm brim`,
+    who = brims.every(Boolean) ? 'the petals' : 'the tall petals (see the table in README.md)';
   return (
     (brim
-      ? `The 3MF plates set a ${brim} mm brim on the petals; set the same if you slice the STL files. `
+      ? p.packPlates
+        ? `The 3MF plates set ${wide} on ${who}; set the same if you slice the STL files. `
+        : `Give ${who} ${wide} in your slicer. `
       : 'Petals this low need no brim if the first layer sticks well. ') +
     (p.packPlates
       ? `Packed parts stand ${gap} mm apart at every height${gap !== p.plateGap && p.plateGap !== undefined ? ` (the ${p.plateGap} mm you set, rounded up to the packing grid)` : ''}, so side-printed petals that lean the same way nest closely and the brims of two neighbors merge into one. Raise the gap between parts before you use a brim wider than ${gap} mm: it would run under the next part. `
@@ -176,12 +198,22 @@ export function guideSections(m) {
       body:
         'PETAL uses integral flanges and one rear hub, interface revision ' +
         JOINT.revision +
-        '. Do not mix older petals, saddles, caps or hubs with this kit. The first article is a geometric prototype, not a validated antenna or outdoor load-bearing structure. Start with two copies of FIT_TEST/seam-strip-print-two.stl in their exported orientations. These are sections of the real petal, including both flange edges and a fastening station. They intentionally retain the petal width so the upper flange prints in the same orientation as the full part. They do not test full-length warping or the hub.',
+        '. Do not mix older petals, saddles, caps or hubs with this kit. The first article is a geometric prototype, not a validated antenna or outdoor load-bearing structure. Start with ' +
+        (m.connectionCounts
+          ? 'one strip A and one strip B of every seam method and screw size in FIT_TEST'
+          : 'two copies of FIT_TEST/seam-strip-print-two.stl') +
+        ' in their exported orientations. These are sections of the real petal, including both flange edges and a fastening station. They intentionally retain the petal width so the upper flange prints in the same orientation as the full part. They do not test full-length warping or the hub.',
     },
     {
       title: 'Materials and side printing',
       body:
-        'Use dry PETG for an indoor fit article; use ASA for outdoor trials only with a controlled enclosure and a verified material profile. For long ASA, ASA-CF or ASA-GF petals run the chamber at the top of its range (50–65 °C) with a low part fan, dry the filament first, and print one of the longest petals alone before full plates (docs/PRINTING-LARGE-PETALS.md). PLA can establish fit but is a poor choice for a warm, sunlit dish. Start with a 0.4 mm nozzle, 0.2 mm layers and six walls of 0.45 mm on the petals, so that the shell and the flanges print as walls without infill between them; the 3MF plates already set this. Preview thin walls and use locally solid root bosses. Exported petals stand on their flat radial flange; the curved underside is sideways. A full-depth upper-flange gusset, ramped inner end and bed-connected root boss reduce broad unsupported projections. The underside is a smooth curved shell by default; optional small tangent-plane facets add material without changing the RF face. ' +
+        'Use dry PETG for an indoor fit article; use ASA for outdoor trials only with a controlled enclosure and a verified material profile. For long ASA, ASA-CF or ASA-GF petals run the chamber at the top of its range (50–65 °C) with a low part fan, dry the filament first, and print one of the longest petals alone before full plates (' +
+        LARGE_PETALS +
+        '). PLA can establish fit but is a poor choice for a warm, sunlit dish. Start with a 0.4 mm nozzle, 0.2 mm layers and ' +
+        petalWalls(m) +
+        ' walls of 0.45 mm on the petals, so that the shell and the flanges print as walls without infill between them; ' +
+        (m.p.packPlates ? 'the 3MF plates already set these walls' : 'set these walls in your slicer') +
+        '. Preview thin walls and use locally solid root bosses. Exported petals stand on their flat radial flange; the curved underside is sideways. A full-depth upper-flange gusset, ramped inner end and bed-connected root boss reduce broad unsupported projections. The underside is a smooth curved shell by default; optional small tangent-plane facets add material without changing the RF face. ' +
         (m.p.rimBand
           ? `Each outer petal has a band behind its rim, square to the dish: a ${m.p.rimDepth} mm wall${['', ' alone', ' whose foot bends 90° toward the hub', ' whose foot bends 45° toward the hub'][m.p.rimBand]}${m.p.rimLip ? `, standing ${m.p.rimLip} mm above the reflecting face` : ''}. In the side print every layer ends in it instead of a free edge, so the tall rim edge does not flex when the nozzle turns there, and its end adds bed contact. Assembled, the bands form one frame around the dish. `
           : '') +
@@ -197,18 +229,25 @@ export function guideSections(m) {
         brimText(m) +
         'Avoid sequential-by-object printing unless the slicer confirms toolhead clearance. The upper flange, bores and clip recesses still require layer-preview inspection; pointed roofs reduce unsupported spans but are not a universal support-free guarantee. Use localized supports if your slicer/material requires them. Hub prints flat rear down.' +
         (levers
-          ? ' Seam lever parts print as exported with no supports: the lever stands on its clamping flat, the bar lies flat so the shaft runs along the extrusion lines, the keeper prints back face down. Print levers, bars and keepers in PCTG or PETG and the springs in TPU 95A; the springs are packed on their own plate. Tune clamp force with the spring (TPU walls/infill), not the cam.'
+          ? ' Seam lever parts print as exported with no supports: the lever stands on its clamping flat, the bar lies flat so the shaft runs along the extrusion lines, the keeper prints back face down. Print levers, bars and keepers in ' +
+            filamentOf({ kind: 'lever' }, m.p).name +
+            ' and the springs in TPU 95A' +
+            (m.p.packPlates ? '; each plate holds parts of one plastic only' : '') +
+            '. Tune clamp force with the spring (TPU walls/infill), not the cam.'
           : '') +
         (wedges
           ? ' Wedge-key parts print as exported with no supports: the key on its side, the wedge flat, the drift keeper on its outer face, the thumb nut with its pocket up. Print them in PETG, PCTG or ASA, not a carbon-filled grade for the wedge.'
           : '') +
         (clips
-          ? ' Seam clips print on their broad side, with the jaw profile in the layer plane. Use the selected unfilled clip material or a material qualified for repeated flexing, separately from the rigid dish/mount material. A reinforced material is not automatically suitable for snaps. The strain budget is a user-supplied design limit, not a material certification. Qualify cycling, retention and warm creep on the coupons.'
+          ? ' Seam clips print on their broad side, with the jaw profile in the layer plane. Print them in ' +
+            clipFilament(m.p) +
+            clipPlates(m) +
+            '. A reinforced material is not automatically suitable for snaps. The strain budget is a user-supplied design limit, not a material certification. Qualify cycling, retention and warm creep on the coupons.'
           : ''),
     },
     {
       title: 'Fit and fasteners',
-      body: `Remove first-layer flare only from mating edges; ${wedges ? 'the mating faces are flat apart from the V-register (ridges on the upper flange, grooves in the bed-side one).' : 'the mating faces are flat, with no keys.'} ${f.summary} ${f.methods.map((k) => seamFit(m, f, k)).join(' ')} ${rootFit(m.p, f.roots)} ${mountFit(m.p, f.mounts)} ${insertText(m, f)} The hub front is ${m.p.hubFlat ? 'flat, level with the petals at the hub corners and chamfered down to them along each edge' : 'curved, following the dish'}.${m.p.hubFlat ? ` It stands up to ${hubDeparture(m).toFixed(2)} mm above the parabola near the center opening, which sits in the feed\'s shadow; choose Curved if the hub area must follow the parabola.` : ''}`,
+      body: `Remove first-layer flare only from mating edges; ${wedges ? 'the mating faces are flat apart from the V-register (ridges on the upper flange, grooves in the bed-side one).' : 'the mating faces are flat, with no keys.'} ${f.summary} ${f.methods.map((k) => seamFit(m, f, k)).join(' ')} ${rootFit(m.p, f.roots)} ${mountFit(m, f.mounts)} ${insertText(m, f)} The hub front is ${m.p.hubFlat ? 'flat, level with the petals at the hub corners and chamfered down to them along each edge' : 'curved, following the dish'}.${m.p.hubFlat ? ` It stands up to ${hubDeparture(m).toFixed(2)} mm above the parabola near the center opening, which sits in the feed\'s shadow; choose Curved if the hub area must follow the parabola.` : ''}`,
     },
     {
       title: 'Assembly without pulling in warp',

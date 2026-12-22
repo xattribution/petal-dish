@@ -10,11 +10,16 @@ const TEETH = 3,
   INNER = 46.8; // radius the slice starts at: outside the scale's digits, so none is cut in half
 export const DRIVE_TEST = { teeth: TEETH, files: ['drive-gear-slice', 'drive-worm-stub'] };
 
-export function driveCoupon(m) {
+// The two parts the test stands for, or null where this kit does not print them.
+export function driveParts(m) {
   const part = (id) => m.parts.find((q) => q.id === id && q.printIncluded !== false),
-    cheek = part('mount-cheek'),
-    worm = part('mount-worm');
-  if (!m.mount?.drive || !cheek || !worm) return [];
+    parts = { cheek: part('mount-cheek'), worm: part('mount-worm') };
+  return m.mount?.drive && parts.cheek && parts.worm ? parts : null;
+}
+export function driveCoupon(m) {
+  const parts = driveParts(m);
+  if (!parts) return [];
+  const { cheek, worm } = parts;
   return solidScope(() => {
     const model = (q) => solid(q.mesh).transform((v) => apply(q.mesh.toModel, v)),
       side = cheek.spec.variant.endsWith('-left') ? -1 : 1,
@@ -41,7 +46,7 @@ export function driveCoupon(m) {
   });
 }
 export const driveTestGuide = () =>
-  `Elevation drive: print drive-gear-slice.stl and drive-worm-stub.stl once each, with the filament and settings of the mount.
+  `Elevation drive: print drive-gear-slice.stl and drive-worm-stub.stl once each, with the filament of the mount: the slice with the settings of the cheek, the stub with those of the worm.
 
 1. Scrape any first-layer flare off the gear's teeth and brush the thread clean.
 2. Push an M${DRIVE.bolt} bolt through the stub and hold it by the bolt.

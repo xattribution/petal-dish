@@ -2,7 +2,7 @@
 // real petals where it is close.
 import { limits, validate } from '../core/params.js';
 import { SettingError } from '../core/setting-error.js';
-import { bounds, patch, packParts } from '../core/mesh.js';
+import { bounds, patch, packByFilament } from '../core/mesh.js';
 import { solidScope, solid } from '../core/solid.js';
 import { feedFits } from '../feed/feed.js';
 import { backZ, rootBottom, rowBounds } from './datums.js';
@@ -107,22 +107,21 @@ const HUB_FOOTPRINT = (() => {
   }
   return { v, f };
 })();
-// `extras`: other printed parts to pack with them (accessories); TPU parts get beds of their own, as packAll does.
+// `extras`: other printed parts to pack with them (accessories); each plastic gets beds of its own, as packAll does.
 export function estimatePlates(p, n, footprints, cell, extras = []) {
   const parts = [
-      { name: 'hub', output: HUB_FOOTPRINT, dim: [120, 120, 16], qty: 1 },
-      ...footprints.map((c, j) => ({
-        name: 'petal ' + (j + 1),
-        output: c.mesh,
-        dim: c.dim,
-        qty: n,
-        kind: 'panel',
-        row: j,
-      })),
-      ...extras.filter((x) => !x.flex),
-    ],
-    flex = extras.filter((x) => x.flex);
-  return packParts(parts, p, cell).length + (flex.length ? packParts(flex, p, cell).length : 0);
+    { name: 'hub', output: HUB_FOOTPRINT, dim: [120, 120, 16], qty: 1 },
+    ...footprints.map((c, j) => ({
+      name: 'petal ' + (j + 1),
+      output: c.mesh,
+      dim: c.dim,
+      qty: n,
+      kind: 'panel',
+      row: j,
+    })),
+    ...extras,
+  ];
+  return packByFilament(parts, p, cell).length;
 }
 // The real petals (flanges, root boss, ring flanges) of a layout on the bed, null where one does not fit. Built once per
 // layout and kept (dishPart), so build() reuses the winner's meshes.

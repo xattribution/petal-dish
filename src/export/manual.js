@@ -8,7 +8,8 @@ import { configInfo } from '../core/config.js';
 import { drawModel, colors } from './draw.js';
 import { drivePage } from './drive-page.js';
 import { estimateModel, partEstimate } from './estimate.js';
-import { printSettings } from './print-settings.js';
+import { filamentOf } from './filament.js';
+import { LAYER, layerOf, printSettings } from './print-settings.js';
 import { plainName } from './threemf.js';
 
 const clean = (s) =>
@@ -92,7 +93,11 @@ function platePages(doc, m, page, text, getY, setY, B) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(10);
     doc.setTextColor(24, 68, 93);
-    doc.text(`Plate ${i + 1}`, x, y + 8);
+    doc.text(
+      `Plate ${i + 1}${plate.placements.length ? ', ' + filamentOf(plate.placements[0].part, m.p).name : ''}`,
+      x,
+      y + 8,
+    );
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8);
     doc.setTextColor(90, 105, 116);
@@ -371,7 +376,8 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(10);
     const e = partEstimate(p, m.p),
-      s = printSettings(p, m.p);
+      s = printSettings(p, m.p),
+      layer = layerOf(p, m);
     const facts = [
       p.printIncluded === false
         ? 'Reuse compatible existing parts'
@@ -381,7 +387,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
         ? []
         : [
             `About ${e.grams < 10 ? e.grams.toFixed(1) : Math.round(e.grams)} g and ${e.hours.toFixed(1)} h per copy`,
-            `${s.walls} walls, ${s.infill}% infill, ${s.brim ? s.brim + ' mm brim' : 'no brim'}`,
+            `${filamentOf(p, m.p).name}: ${s.walls} walls, ${s.infill}% infill, ${s.brim ? s.brim + ' mm brim' : 'no brim'}${layer === LAYER ? '' : `, ${layer} mm layers`}`,
           ]),
       p.kind === 'panel' ? 'Flat radial flange on bed' : 'Keep the exported orientation',
       p.printIncluded === false ? 'STL excluded from kit' : `${p.id}_qty-${p.qty}.stl`,
@@ -469,7 +475,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     row('Phase-center offset', `${m.feed.offset.toFixed(2)} mm`);
     for (const leg of m.feed.legs)
       text(
-        `Rod ${leg.number}: ${leg.cutLength.toFixed(2)} mm; azimuth ${((leg.angle * 180) / Math.PI).toFixed(2)} deg; lower endpoint [${leg.lower.map((x) => x.toFixed(2)).join(', ')}]; upper endpoint [${leg.upper.map((x) => x.toFixed(2)).join(', ')}].`,
+        `Rod ${leg.number}: ${leg.cutLength.toFixed(2)} mm; azimuth ${((leg.angle * 180) / Math.PI).toFixed(2)} deg; lower hole datum [${leg.lower.map((x) => x.toFixed(2)).join(', ')}]; upper hole datum [${leg.upper.map((x) => x.toFixed(2)).join(', ')}].`,
         10,
       );
     for (const [title, list] of [

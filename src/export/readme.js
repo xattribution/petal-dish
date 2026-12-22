@@ -1,11 +1,12 @@
 // README.md of the kit: what to know before printing, what the files are, the order to print them in and with which
 // settings. Everything specific to the design is generated, so it cannot disagree with the parts beside it.
 import { VERSION } from '../core/version.js';
-import { estimateModel, filamentOf } from './estimate.js';
+import { estimateModel } from './estimate.js';
 import { fastening } from './fastening.js';
-import { DRIVE_TEST } from './drive-test.js';
+import { DRIVE_TEST, driveParts } from './drive-test.js';
+import { filamentOf } from './filament.js';
 import { gapOf } from './pack.js';
-import { printSettings } from './print-settings.js';
+import { LAYER, layerOf, printSettings } from './print-settings.js';
 import { plainName } from './threemf.js';
 
 const time = (h) =>
@@ -47,7 +48,7 @@ function plateTable(m, estimate) {
         [
           i + 1,
           [...n].map(([part, k]) => `${k} × ${plainName(part)}`).join(', '),
-          `${Math.round(e.grams)} g`,
+          `${Math.round(e.grams)} g ${filamentOf(plate.placements[0].part, m.p).name}`,
           time(e.hours),
           `${Math.round(e.height)} mm`,
         ],
@@ -61,11 +62,14 @@ export function kitReadme(m) {
     packed = m.plates.some((plate) => plate.placements.length),
     petal = m.parts.find((x) => x.kind === 'panel' && x.printIncluded !== false),
     drive = Boolean(m.mount?.drive),
+    disc = m.parts.find((x) => x.printIncluded !== false && layerOf(x, m) !== LAYER),
+    solid = m.parts.some((x) => x.printIncluded !== false && printSettings(x, p).infill === 100),
+    plastics = Object.keys(e.byFilament),
     checks = [...(m.warnings || []), ...(m.feed?.warnings || [])],
     steps = [
       `The fit strips in FIT_TEST, with the fasteners this design uses. FIT_TEST/README.md says what to look for.`,
       'FIT_TEST/sector-scale-gauge.stl. Two caliper readings tell you whether your printer needs a different Petal Z scale. Set it before you print any petal: FIT_TEST/SECTOR-GAUGE.md.',
-      ...(drive
+      ...(driveParts(m)
         ? [
             `FIT_TEST/${DRIVE_TEST.files[0]}.stl and FIT_TEST/${DRIVE_TEST.files[1]}.stl, before the cheek and the worm of the mount.`,
           ]
@@ -87,13 +91,13 @@ ${steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}
 
 ## Settings
 
-0.2 mm layers, 0.4 mm nozzle, 0.45 mm lines.
+${LAYER} mm layers, 0.4 mm nozzle, 0.45 mm lines.${disc ? ` ${disc.id} takes ${layerOf(disc, m)} mm layers, which bring its plastic to the thickness it needs.` : ''}
 
 ${settingsTable(m)}
-
+${solid ? '\nFor 100% infill choose a straight pattern such as rectilinear. Gyroid leaves gaps even at 100%.\n' : ''}
 ${
   packed
-    ? `The .3mf plates carry these walls, infill and brims for each part. They carry no printer, filament, temperature or speed: choose your own profile. The .stl plates carry nothing, so set the table yourself. Parts on a plate stand ${gapOf(p)} mm apart; a wider brim would run under the next part.
+    ? `The .3mf plates carry these walls, infill and brims for each part${disc ? ', and the layer height of ' + disc.id : ''}. They carry no printer, filament, temperature or speed: choose your own profile.${plastics.length > 1 ? ' Each plate holds parts of one filament only; the table of plates says which.' : ''} The .stl plates carry nothing, so set the table yourself. Parts on a plate stand ${gapOf(p)} mm apart; a wider brim would run under the next part.
 
 PrusaSlicer opens the .3mf plates with every copy named. OrcaSlicer loaded a file of the same form from its command line. Bambu Studio has not been tried. It is likely to say that the file is not from Bambu Lab and may load the shapes only, so compare its settings with the table.
 
