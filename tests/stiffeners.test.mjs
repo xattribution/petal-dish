@@ -94,11 +94,13 @@ for (const c of cases) {
       mine = steep(part),
       plainSteep = steep(base),
       limit = Math.max(45, 360 / n) + 1.5;
-    // (the bolt seats in the upper flange of a petal with 10 or more to the ring do; without a band the last of them sits
-    // closer to the rim, so the plain petal counts whole)
+    // From 10 petals to the ring, the bolt seats in the upper flange are steep. Without a band the last of them sits closer
+    // to the rim, so there the plain petal counts whole.
+    const away = (faces) => sum(faces.filter((x) => x.r < edge)),
+      allowed = n < 10 ? away(plainSteep) : sum(plainSteep);
     assert(
-      sum(mine.filter((x) => x.r < edge)) <= sum(plainSteep) + 1,
-      `${label}: ${sum(mine.filter((x) => x.r < edge)).toFixed(1)} mm² steep faces away from the band, plain ${sum(plainSteep).toFixed(1)}`,
+      away(mine) <= allowed + 1,
+      `${label}: ${away(mine).toFixed(1)} mm² steep faces away from the band, plain ${allowed.toFixed(1)}`,
     );
     const worst = Math.max(0, ...mine.filter((x) => x.r >= edge && x.area > 0.05).map((x) => x.down));
     assert(worst <= limit, `${label}: band face ${worst.toFixed(1)}° from vertical, limit ${limit}`);
