@@ -30,6 +30,12 @@ for (const c of [
   { diameter: 600, sectors: 12, rows: 2, seamBolt: 4 },
   { ...wide, diameter: 700, sectors: 8, rows: 2, staggerRings: 0 },
   { ...wide, diameter: 700, sectors: 8, rows: 2, fd: 0.25, seamBolt: 4 },
+  // inner seams too short for two bolts
+  { diameter: 500, sectors: 6, rows: 3 },
+  { diameter: 500, sectors: 6, rows: 3, seamBolt: 4 },
+  { diameter: 500, sectors: 6, rows: 3, staggerRings: 0, seamBolt: 4 },
+  { diameter: 500, sectors: 8, rows: 3, seamBolt: 4 },
+  { diameter: 500, sectors: 8, rows: 3, staggerRings: 0 },
 ]) {
   const m = build({ ...defaults, packPlates: 0, rimSupport: 0, ...c }),
     p = m.p,
@@ -58,9 +64,16 @@ for (const c of [
           const gaps = f.stations.slice(1).map((s, k) => s - f.stations[k]);
           assert(Math.max(...gaps) <= 60.001, `${name}: bolts ${Math.max(...gaps).toFixed(1)} mm apart`);
           assert(Math.max(...gaps) - Math.min(...gaps) < 1e-6, name + ': evenly spaced');
-          // 20 mm in, or as far as the upper flange of an outer ring needs to get deep enough for the washer
+          assert(Math.min(...gaps) >= (big ? 11 : 9), `${name}: bolts only ${Math.min(...gaps).toFixed(1)} mm apart`);
           const first = f.stations[0] - f.start;
-          assert(first > 19.99 && first < (n > 8 ? 34 : 22), `${name}: first bolt ${first.toFixed(1)} mm in`);
+          if (gaps.length)
+            // 20 mm in, or as far as the upper flange of an outer ring needs to get deep enough for the washer
+            assert(first > 19.99 && first < (n > 8 ? 34 : 22), `${name}: first bolt ${first.toFixed(1)} mm in`);
+          else {
+            // one bolt, only where two washers and a nut driver do not fit side by side, and about as far from both ends
+            assert(f.end - f.start < (big ? 62 : 60), `${name}: one bolt on ${(f.end - f.start).toFixed(1)} mm`);
+            assert(first > 19.8 && f.end - f.stations[0] > 21.8, `${name}: only bolt ${first.toFixed(1)} mm in`);
+          }
           if (outer) {
             toRim = R - f.stations.at(-1);
             assert(
@@ -79,8 +92,10 @@ for (const c of [
           assert(hits(big ? 4.5 : 3.5, 5.03, big ? 5.8 : 5.5) < 0.5, `${name}: washer at station ${k + 1}`);
           assert(hits(big ? 4.05 : 3.2, 5.5, 9) < 0.01, `${name}: nut at station ${k + 1}`);
           // straight room for the nut driver: 45 mm, or 30 mm near the hub of a petal narrower than 60 mm there and in the
-          // corner where four petals meet
-          const room = p.staggerRings && f.stations[k] * Math.tan(2 * h) > 60 ? 45 : 30;
+          // corner where four petals meet; 25 mm with six petals in three rings on 500 mm, whose inner seams are so short
+          // that the ring flanges are close to every bolt
+          const wideThere = p.staggerRings && f.stations[k] * Math.tan(2 * h) > 60,
+            room = n === 6 && rows === 3 ? 25 : wideThere ? 45 : 30;
           if (radial) assert(hits(big ? 5 : 4.25, 5.8, room) < 0.5, `${name}: nut driver at station ${k + 1}`);
         }
       }
@@ -92,8 +107,9 @@ for (const c of [
         face = Math.min(seamArea(part.mesh, h, 1), seamArea(part.mesh, h, -1)),
         contact = pushed.intersect(next).raw.volume() / push;
       assert(s.intersect(next).raw.volume() < 0.02, name + ': petals overlap');
+      // the inner petals of three rings on 500 mm have seams only 42 mm long
       assert(
-        face > 1000 && contact > 0.95 * face,
+        face > (rows === 3 ? 800 : 1000) && contact > 0.95 * face,
         `${name}: ${contact.toFixed(0)} of ${face.toFixed(0)} mm² in contact`,
       );
       // the front edge of the seam face stays 0.4 mm behind the reflecting face (or behind the front lip at the rim)

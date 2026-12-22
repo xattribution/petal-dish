@@ -39,8 +39,10 @@ function boltStations(p, start, end, rampEnd, D) {
     first = start + Math.max(20, washer + (rampEnd * (7 + washer)) / (D - 0.5)),
     last =
       end -
-      (end < p.diameter / 2 - 1.5 ? (p.staggerRings ? 22 : 30) : p.rimBand ? rimReach(p) + seamBolt(p).seatR + 4 : 12),
-    count = Math.max(2, Math.ceil((last - first) / BOLT_PITCH - 1e-9) + 1);
+      (end < p.diameter / 2 - 1.5 ? (p.staggerRings ? 22 : 30) : p.rimBand ? rimReach(p) + seamBolt(p).seatR + 4 : 12);
+  // A short inner seam has no room for two washers and a nut driver side by side: one bolt in the middle.
+  if (last - first < 2 * washer + 2) return [(first + last) / 2];
+  const count = Math.max(2, Math.ceil((last - first) / BOLT_PITCH - 1e-9) + 1);
   return Array.from({ length: count }, (_, i) => first + ((last - first) * i) / (count - 1));
 }
 // Integral edge flange: a wall square to the seam, joined to the shell by a 4 mm fillet on the bed-side edge and a full
