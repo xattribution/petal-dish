@@ -37,6 +37,7 @@ export {
   rootHole,
   mountHole,
   backZ,
+  rearDrop,
   rootBottom,
   hubFace,
   hubSeatFloor,

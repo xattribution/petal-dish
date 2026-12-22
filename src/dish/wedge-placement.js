@@ -1,5 +1,6 @@
 // Wedge keys on the assembled dish: their printed parts, and which way round each set goes in, or the thumb-screw option
 // where none fits. The solids themselves are in wedge-key.js.
+import { SettingError } from '../core/setting-error.js';
 import { WEDGE } from '../core/params.js';
 import { printMesh } from '../core/mesh.js';
 import { solidScope, solid } from '../core/solid.js';
@@ -23,7 +24,7 @@ function wedgeParts(p, parts) {
     const solidPart = make(),
       mesh = solidPart.mesh(),
       choice = chooseBed(printMesh({ v: mesh.v.map(orient), f: mesh.f }), p);
-    if (!choice) throw Error(name + ' exceeds the print volume.');
+    if (!choice) throw new SettingError(name + ' does not fit the print volume.', 'bedX');
     const part = {
       id: 'wedge-key-' + key,
       name,
@@ -173,7 +174,8 @@ export function placeWedges(m, list) {
       }
     });
   }
-  if (!installed) throw Error('No seam station has room for a wedge key. Use bolts, clips or Both.');
+  if (!installed)
+    throw new SettingError('No seam has room for a wedge key. Use bolts or clips.', 'seamJoint', { seamJoint: 0 });
   const spares = Math.max(2, Math.ceil(installed / 10));
   for (const part of [key, wedge]) {
     part.installed = installed;

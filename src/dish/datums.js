@@ -20,12 +20,17 @@ export const mountHole = (p) => {
   const F = FASTENER[p.mountBolt];
   return { r: F.clear / 2 + 0.05, seatR: F.washer / 2 + 0.5, pilot: insertPilot(p, p.mountBolt), depth: F.insert + 1 };
 };
+// How far the shell's rear lies below the reflecting face along the dish axis, r from it. The shell is p.thickness thick
+// square to its surface, so this grows with the slope r / 2F: an axial thickness would leave the rim, the part that is
+// held least, about 12% thinner than the middle.
+export const rearDrop = (r, p) => p.thickness * Math.hypot(1, r / (2 * p.diameter * p.fd));
 export function backZ(x, y, p) {
-  if (!p.rearStyle) return zAt(Math.hypot(x, y), p) - p.thickness;
+  const r = Math.hypot(x, y);
+  if (!p.rearStyle) return zAt(r, p) - rearDrop(r, p);
   const q = p.facetSize,
     X = Math.round(x / q) * q,
     Y = Math.round(y / q) * q;
-  return (2 * X * x + 2 * Y * y - X * X - Y * Y) / (4 * p.diameter * p.fd) - p.thickness;
+  return (2 * X * x + 2 * Y * y - X * X - Y * Y) / (4 * p.diameter * p.fd) - rearDrop(r, p);
 }
 export const rootBottom = (p) => zAt(45, p) - 10;
 // Optional flat hub front: easier to print, and it is in the feed's shadow. It sits level with the highest petal edge,

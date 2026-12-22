@@ -1,5 +1,6 @@
 // Seam stations on the assembled dish: their frames and count, the seam levers' parts and the check for room around them, and
 // the hardware of a dish with per-joint connections. build.js fits a dish with one seam type throughout.
+import { SettingError } from '../core/setting-error.js';
 import { printMesh } from '../core/mesh.js';
 import { solidScope, solid } from '../core/solid.js';
 import { affine, rz } from '../core/scene.js';
@@ -175,7 +176,7 @@ export function addLevers(p, parts, seams, suffix = '') {
     const src = set[key],
       mesh = { v: src.installed.v.map((q) => [...q]), f: src.installed.f },
       choice = chooseBed(printMesh({ v: src.print.v.map((q) => [...q]), f: src.print.f }), p);
-    if (!choice) throw Error(name + ' exceeds the print volume.');
+    if (!choice) throw new SettingError(name + ' does not fit the print volume.', 'bedX');
     const part = {
       id: 'seam-lever-' + key + suffix,
       name: name + suffix,

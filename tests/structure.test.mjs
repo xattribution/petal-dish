@@ -7,6 +7,7 @@ import {
   volume,
   bounds,
   backZ,
+  rearDrop,
   connectionCoupon,
   binarySTL,
   rootBottom,
@@ -162,12 +163,19 @@ for (const [c, cfg] of cases.entries()) {
         // Bearing lands must join the underside and remain inside the curved lower
         // flange edge. Check the real exported vertices, not the pad construction.
         for (const f of part.spec.flanges) {
-          const { o, e, v } = f.frame;
+          const { o, e, v } = f.frame,
+            // Radial flanges are 17 mm deep with up to 8 petals, everything else 14 mm. At a ring joint of a deep dish the
+            // bolts sit lower, and the flange carries on 0.5 mm past their washers.
+            [s0] = f.stations,
+            level = backZ(o[0] + s0 * e[0], o[1] + s0 * e[1], m.p) - f.levels[0],
+            rise = Math.max(0, (5 * (o[0] * v[0] + o[1] * v[1])) / (2 * m.p.diameter * m.p.fd)),
+            washer = m.p.seamBolt === 4 ? 4.5 : 3.5,
+            depth = m.layout.n <= 8 && Math.hypot(...o) < 1 ? 17 : Math.max(14, level + washer + 0.5 + rise);
           for (const q of part.mesh.v) {
             const ss = (q[0] - o[0]) * e[0] + (q[1] - o[1]) * e[1],
               t = (q[0] - o[0]) * v[0] + (q[1] - o[1]) * v[1];
             if (t > 3.25 && t < 5.01 && f.stations.some((s) => Math.abs(ss - s) < seamBolt(m.p).padW + 2.1))
-              assert(q[2] >= backZ(q[0], q[1], m.p) - 14 - 0.2, 'bearing land protrudes past curved flange floor');
+              assert(q[2] >= backZ(q[0], q[1], m.p) - depth - 0.2, 'bearing land protrudes past curved flange floor');
           }
         }
         const chordTolerance = 0.03 + m.p.resolution ** 2 / (2 * m.focal);
@@ -522,7 +530,7 @@ for (const [c, cfg] of cases.entries()) {
   const coupon = connectionCoupon(m)[0];
   checkMesh(coupon.mesh, 'coupon');
   assert.equal(coupon.qty, 2);
-  assert.equal(manifest(m).interface_revision, 12);
+  assert.equal(manifest(m).interface_revision, 13);
   if (!m.p.seamJoint)
     assert.equal(
       hardwareSchedule(m)[0].quantity,
@@ -539,13 +547,13 @@ for (const [c, cfg] of cases.entries()) {
 const p = { ...defaults, rearStyle: 1 };
 for (let x = 45; x < 200; x += 3.1)
   for (let y = -80; y < 80; y += 4.3) {
-    const ideal = (x * x + y * y) / (4 * p.diameter * p.fd) - p.thickness,
+    const ideal = (x * x + y * y) / (4 * p.diameter * p.fd) - rearDrop(Math.hypot(x, y), p),
       d = ideal - backZ(x, y, p);
     assert(d >= -1e-9 && d <= p.facetSize ** 2 / (8 * p.diameter * p.fd) + 1e-9);
   }
 const m = build(defaults);
 assert.equal(build({ ...defaults, rimSupport: 0 }).plates.length, 2, 'six nested petals and the hub on two beds');
-assert.equal(m.plates.length, 4, 'the rim support wall and its ribs spread the nested petals onto four 220 mm plates');
+assert.equal(m.plates.length, 4, 'eight petals with their breakaway walls and the hub on four 220 mm beds');
 fs.writeFileSync('/tmp/petal5-validation/default-kit.zip', Buffer.from(await kit(m).arrayBuffer()));
 console.log('PASS tangent facet thickness bound and complete kit export');
 {

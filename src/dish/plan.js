@@ -1,49 +1,92 @@
 // Segmentation: how many petals and rings a dish is split into for a given printer, from quick footprints first and the
 // real petals where it is close.
-import { validate } from '../core/params.js';
-import { patch, packParts } from '../core/mesh.js';
-import { solidScope, solid, cylinder } from '../core/solid.js';
+import { limits, validate } from '../core/params.js';
+import { SettingError } from '../core/setting-error.js';
+import { bounds, patch, packParts } from '../core/mesh.js';
+import { solidScope, solid } from '../core/solid.js';
 import { feedFits } from '../feed/feed.js';
-import { backZ, rowBounds } from './datums.js';
+import { backZ, rootBottom, rowBounds } from './datums.js';
+import { rimBack } from './stiffeners.js';
 import { printZ, sidePrint, withSupport, chooseBed } from './orient.js';
-import { panelSolid, meshedPanel } from './petal.js';
+import { cutRing, panelSolid, meshedPanel } from './petal.js';
 import { dishPart } from './memo.js';
 const PI = Math.PI,
   TAU = 2 * PI;
-// Segmentation. Automatic petal count and rings either use the largest petals that fit the bed (fewest pieces and
-// seams; segmentGoal 0) or the layout that packs onto the fewest shared print beds (segmentGoal 1), which may use more,
-// smaller petals. Plate counts are estimated from each ring's side-printed footprint plus the hub.
-export function petalFootprints(p, n, rows) {
-  if (!feedFits(p, n, rows)) return null;
-  const h = PI / n,
-    R = p.diameter / 2,
-    span = (R - 45 / Math.cos(h)) / rows;
-  if (span < 66 || 45 * Math.tan(h) < 8.5) return null;
-  {
-    const diag = Math.hypot(p.bedX - 2 * p.margin, p.bedY - 2 * p.margin);
-    for (let j = 0; j < rows; j++) {
-      const [a, b] = rowBounds(p, n, rows, j);
-      if (Math.min(R, b / Math.cos(h)) - a > diag) return null;
-    }
-  } // a seam longer than the bed's diagonal never fits: skip building it
-  const result = [];
+// Segmentation. Automatic petal count and rings weigh print plates against pieces (segmentGoal 1, the default), or take
+// the largest petals that fit the bed (segmentGoal 0: fewest pieces and seams).
+const PETALS = [6, 8, 10, 12, 14, 16],
+  RINGS = [1, 2, 3, 4, 5, 6, 7, 8];
+// The layouts the settings allow, fewest pieces first; for the same count, fewer rings.
+const candidates = (p) =>
+  (p.rows ? [p.rows] : RINGS)
+    .flatMap((rows) => (p.sectors ? [p.sectors] : PETALS).map((n) => ({ n, rows })))
+    .sort((x, y) => x.n * x.rows - y.n * y.rows || x.rows - y.rows);
+// What a flange needs for its bolts and tools: the depth of a ring, and the width of a petal where two rings meet.
+const MIN_RING = 66,
+  minJoint = (p) => (p.staggerRings ? 36 : 62);
+const ringDepth = (p, n, rows) => (p.diameter / 2 - 45 / Math.cos(PI / n)) / rows,
+  jointWidth = (p, n, b) => 2 * b * Math.tan(PI / n / (p.staggerRings ? 2 : 1)),
+  usable = (p) => [p.bedX - 2 * p.margin, p.bedY - 2 * p.margin, p.bedZ - 2];
+// Why a layout cannot be built, or its seams cannot lie on the bed at any angle; null if neither.
+//   rods: the feed's rods find no place on it     ring: its rings are too short     joint: too narrow where rings meet
+//   seam: a seam is longer than the bed's diagonal
+function layoutLimit(p, n, rows) {
+  if (!feedFits(p, n, rows)) return { why: 'rods' };
+  const ring = ringDepth(p, n, rows);
+  if (ring < MIN_RING) return { why: 'ring', size: ring };
   for (let j = 0; j < rows; j++) {
     const [a, b] = rowBounds(p, n, rows, j),
-      r1 = Math.min(R, b / Math.cos(h));
-    if (rows > 1 && j < rows - 1 && (p.staggerRings ? 2 * b * Math.tan(h / 2) < 36 : 2 * b * Math.tan(h) < 62))
-      return null;
-    const spec = { r0: Math.max(1, a - 2), r1, a0: -h, a1: h, backFn: (x, y) => backZ(x, y, p) - 17 };
-    // inner edge as clipped() cuts it: with staggered rings an outer petal's inner edge is a V that reaches r = a
-    const m = solidScope(() => {
-      let s = solid(patch(spec, p));
-      if (p.staggerRings && a > 45.001) {
-        let inner = cylinder([0, 0, -100], [0, 0, p.diameter], p.diameter, 32);
-        for (const t of [-h / 2, h / 2]) inner = inner.trim([-Math.cos(t), -Math.sin(t), 0], -a);
-        s = s.subtract(inner);
-      } else s = s.trim([1, 0, 0], a);
-      return withSupport(p, n, rows, j, s.rawMesh());
-    });
-    const choice = chooseBed(sidePrint(m, n, printZ(p)), p);
+      seam = Math.min(p.diameter / 2, b / Math.cos(PI / n)) - a;
+    if (seam > Math.hypot(...usable(p).slice(0, 2))) return { why: 'seam', size: seam };
+    if (j < rows - 1 && jointWidth(p, n, b) < minJoint(p)) return { why: 'joint', size: jointWidth(p, n, b) };
+  }
+  return null;
+}
+// The rear of a petal as the packer needs to see it: the shell, deepest along the edges that carry a flange or the rim
+// band and at the root boss, each sloping back to the shell within EDGE mm. The petals of a nested stack touch there, so
+// a plain slab as deep as the flanges would claim more plates than the real petals take.
+const EDGE = 12;
+function outlineBack(p, n, rows, j) {
+  const h = PI / n,
+    R = p.diameter / 2,
+    [a, b] = rowBounds(p, n, rows, j),
+    band = rimBack(p),
+    flange = !p.seamJoint && n > 8 ? 14 : 17,
+    normals = (p.staggerRings ? [-h / 2, h / 2] : [0]).map((t) => [Math.cos(t), Math.sin(t)]);
+  return (x, y) => {
+    const back = backZ(x, y, p);
+    // the root boss, up to where the flanges start
+    if (j === 0 && Math.hypot(x, y) < 63) return Math.min(back, rootBottom(p));
+    const along = Math.max(...normals.map(([c, s]) => c * x + s * y)),
+      near = (distance, depth) => depth * Math.min(1, Math.max(0, 1 - distance / EDGE)),
+      deep = Math.max(
+        near(x * Math.sin(h) - Math.abs(y) * Math.cos(h), flange),
+        j > 0 ? near(along - a, flange) : 0,
+        j < rows - 1 ? near(b - along, flange) : near(R - Math.hypot(x, y), band),
+      );
+    return back - deep;
+  };
+}
+// Ring j's petal as a quick outline, side-printed but not yet turned to fit the bed.
+function outline(p, n, rows, j) {
+  const [a, b] = rowBounds(p, n, rows, j),
+    h = PI / n,
+    spec = {
+      r0: Math.max(1, a - 2),
+      r1: Math.min(p.diameter / 2, b / Math.cos(h)),
+      a0: -h,
+      a1: h,
+      backFn: outlineBack(p, n, rows, j),
+    };
+  const mesh = solidScope(() => withSupport(p, n, rows, j, cutRing(solid(patch(spec, p)), p, n, a, b).rawMesh()));
+  return sidePrint(mesh, n, printZ(p));
+}
+// Each ring's outline on the bed; null where the layout cannot be built or does not fit.
+export function petalFootprints(p, n, rows) {
+  if (layoutLimit(p, n, rows)) return null;
+  const result = [];
+  for (let j = 0; j < rows; j++) {
+    const choice = chooseBed(outline(p, n, rows, j), p);
     if (!choice) return null;
     result.push(choice);
   }
@@ -81,104 +124,144 @@ export function estimatePlates(p, n, footprints, cell, extras = []) {
     flex = extras.filter((x) => x.flex);
   return packParts(parts, p, cell).length + (flex.length ? packParts(flex, p, cell).length : 0);
 }
+// The real petals (flanges, root boss, ring flanges) of a layout on the bed, null where one does not fit. Built once per
+// layout and kept (dishPart), so build() reuses the winner's meshes.
+function realPetals(p) {
+  const memo = new Map();
+  return (n, rows) => {
+    const k = n + ':' + rows;
+    if (!memo.has(k))
+      memo.set(
+        k,
+        Array.from({ length: rows }, (_, j) => {
+          const { mesh } = p.connections
+            ? { mesh: solidScope(() => panelSolid(p, n, rows, j, false).body.rawMesh()) }
+            : dishPart(p, `panel:${j}:false:${n}:${rows}`, () => meshedPanel(p, n, rows, j, false));
+          return chooseBed(sidePrint(withSupport(p, n, rows, j, mesh), n, printZ(p)), p);
+        }),
+      );
+    const petals = memo.get(k);
+    return petals.every(Boolean) ? petals : null;
+  };
+}
+// The layout with the fewest pieces. An outline within 15 mm of the bed's limits is checked with the real petals.
+function fewestPieces(p, real) {
+  const near = (c) => c.dim.some((x, k) => x > usable(p)[k] - 15);
+  return candidates(p).find(({ n, rows }) => {
+    const outlines = petalFootprints(p, n, rows);
+    return outlines && (!outlines.some(near) || real(n, rows));
+  });
+}
+// How much work the pieces of a layout are. 8 petals count for less than 6: they stand lower (their height on the bed is
+// the chord of one petal), so they sway less, lean at most 45°, and each has its center of mass over its foot. From 10
+// petals on the upper flange needs a gusset and more bolts, a tenth more plastic for the whole dish.
+const effort = ({ n, rows }) => (n === 6 ? 9 : n < 10 ? n : 1.1 * n) * rows;
+// Which of two layouts to print: plates times pieces, so twice the pieces have to halve the plates. Every petal more is
+// a seam in the reflector and a row of bolts: at 600 mm on a 220 mm bed, 24 petals would save one plate of six over 16
+// and take 132 screws instead of 80. For the same product, fewer plates.
+export const better = (x, y) => x.plates * effort(x) - y.plates * effort(y) || x.plates - y.plates || x.rows - y.rows;
+// For the largest dish on a given number of plates only the plates count.
+export const fewerPlates = (x, y) => x.plates - y.plates || effort(x) - effort(y) || x.rows - y.rows;
+// The best layout by plates and pieces: ranked on coarse outlines and a 2 mm packing grid, the close ones again on the
+// packer's own grid, then checked with the real petals, best first, until no other layout is estimated to beat the one in
+// hand. Layouts with more than 3 times the pieces of the simplest one, or more than one ring beyond it, are left out.
+function leastPlates(p, real) {
+  const coarse = { ...p, resolution: Math.max(p.resolution, 12) },
+    ranked = [];
+  for (const { n, rows } of candidates(p)) {
+    if (ranked.length && (n * rows > 3 * ranked[0].n * ranked[0].rows || rows > ranked[0].rows + 1)) continue;
+    const outlines = petalFootprints(coarse, n, rows);
+    if (outlines) ranked.push({ n, rows, outlines, plates: estimatePlates(p, n, outlines, 2) });
+  }
+  // close: would win if the finer grid saved it a plate
+  const best = Math.min(...ranked.map((c) => c.plates * effort(c))),
+    close = (c) => (c.plates - 1) * effort(c) <= best,
+    refined = ranked.filter(close).map((c) => ({ n: c.n, rows: c.rows, plates: estimatePlates(p, c.n, c.outlines) }));
+  let pick = null;
+  for (const c of [...refined.sort(better), ...ranked.filter((c) => !close(c)).sort(better)]) {
+    if (pick && better(c, pick) >= 0) break;
+    const petals = real(c.n, c.rows);
+    if (!petals) continue;
+    const checked = { ...c, plates: estimatePlates(p, c.n, petals) };
+    if (!pick || better(checked, pick) < 0) pick = checked;
+  }
+  return pick;
+}
 export function plan(p) {
   validate(p);
-  if (Math.min(p.bedX, p.bedY) - 2 * p.margin < 120) throw Error('The 120 mm hub needs more usable bed space.');
-  const rowsList = p.rows ? [p.rows] : [1, 2, 3, 4, 5, 6, 7, 8],
-    nList = p.sectors ? [p.sectors] : [6, 8, 10, 12, 14, 16];
-  // The real petals (flanges, root boss, ring flanges) are checked whenever the estimate comes within 15 mm of the bed.
-  // the real petals of a candidate, built once per layout and kept (dishPart) so build() reuses the winner's meshes
-  const realMemo = new Map(),
-    real = (n, rows) => {
-      const k = n + ':' + rows;
-      if (!realMemo.has(k))
-        realMemo.set(
-          k,
-          Array.from({ length: rows }, (_, j) => {
-            const { mesh } = p.connections
-              ? { mesh: solidScope(() => panelSolid(p, n, rows, j, false).body.rawMesh()) }
-              : dishPart(p, `panel:${j}:false:${n}:${rows}`, () => meshedPanel(p, n, rows, j, false));
-            return chooseBed(sidePrint(withSupport(p, n, rows, j, mesh), n, printZ(p)), p);
-          }),
-        );
-      return realMemo.get(k);
+  const [x, y] = usable(p);
+  if (Math.min(x, y) < 120)
+    throw new SettingError(
+      `The hub is 120 mm across and this printer has ${Math.min(x, y)} mm to use between the bed margins. Use a larger print volume or a smaller margin.`,
+      x < y ? 'bedX' : 'bedY',
+    );
+  const real = realPetals(p),
+    automatic = !(p.sectors && p.rows),
+    layout = (automatic && p.segmentGoal === 1 && leastPlates(p, real)) || fewestPieces(p, real);
+  if (!layout) throw noLayout(p);
+  return { n: layout.n, rows: layout.rows };
+}
+// What to tell the person when no layout fits: what stands in the way in the layout that comes closest, and the first of a
+// few changes that leads to a layout that fits.
+function noLayout(p) {
+  // a coarse mesh is enough to tell, and twenty layouts may have to be tried
+  const works = (change) => {
+      const q = { ...p, resolution: Math.max(p.resolution, 12), ...change };
+      return Boolean(fewestPieces(q, realPetals(q)));
     },
-    fitsReal = (n, rows) => real(n, rows).every(Boolean),
-    near = (fp) =>
-      fp.some(
-        (c) =>
-          c.dim[0] > p.bedX - 2 * p.margin - 15 || c.dim[1] > p.bedY - 2 * p.margin - 15 || c.dim[2] > p.bedZ - 2 - 15,
-      );
-  // Fewest pieces first; for the same count, fewer rings.
-  const order = rowsList
-    .flatMap((rows) => nList.map((n) => ({ n, rows })))
-    .sort((x, y) => x.n * x.rows - y.n * y.rows || x.rows - y.rows);
-  let best;
-  for (const c of order) {
-    const fp = petalFootprints(p, c.n, c.rows);
-    if (!fp || (near(fp) && !fitsReal(c.n, c.rows))) continue;
-    best = { n: c.n, rows: c.rows, choices: [] };
-    break;
-  }
-  if (!best) {
-    if (p.feedMode) {
-      let fits = false;
-      try {
-        plan({ ...p, feedMode: 0 });
-        fits = true;
-      } catch {}
-      if (fits)
-        throw Error(
-          p.feedLegs
-            ? `No petal count fits both your printer and ${p.feedLegs} rods: the petal count must be a multiple of the rod count${p.sectors ? '' : ', and petals must stay wide enough at the hub'}. Try automatic rods${p.sectors ? ' or automatic petals' : ''}, or a larger print volume.`
-            : `No petal count fits both your printer and the rod support: rods need 6, 8, 12 or 16 petals${p.sectors ? '' : ' wide enough at the hub'}. ${p.sectors ? 'Try automatic petals or' : 'Try'} a larger print volume.`,
-        );
-    }
-    throw Error(
-      `No side-printed layout fits.${p.sectors || p.rows ? ' Use automatic segmentation,' : ' Use'} a larger print volume or a smaller dish. Flange joints need enough room for hardware and tools.`,
+    automatic = (names) => Object.fromEntries(names.map((k) => [k, 0])),
+    set = ['rows', 'sectors'].filter((k) => p[k]),
+    words = { rows: 'rings', sectors: 'petals', feedLegs: 'rod count' };
+  // the rods are to blame wherever the dish alone would fit
+  if (p.feedMode && works({ feedMode: 0 })) {
+    const name = [...(p.feedLegs ? ['feedLegs'] : []), ...set].find((k) => works({ [k]: 0 }));
+    return new SettingError(
+      `No layout that fits this printer has room for the feed rods. ${p.feedLegs ? `The petal count must be a multiple of the ${p.feedLegs} rods` : 'Rods need 6, 8, 12 or 16 petals'}, and the petals they stand on must be wide enough. ${name ? `Set the ${words[name]} to Automatic.` : 'Use a larger print volume or a smaller dish.'}`,
+      name || 'feedMode',
+      name ? { [name]: 0 } : null,
     );
   }
-  if (p.segmentGoal === 1 && (!p.sectors || !p.rows)) {
-    // Rank candidates on coarse footprints (the packer's per-height footprints on a 2 mm grid), then confirm the winner at
-    // full detail.
-    const coarse = { ...p, resolution: Math.max(p.resolution, 12) },
-      ranked = [];
-    for (const rows of rowsList.filter((r) => r <= best.rows + 2))
-      for (const n of nList) {
-        if (rows * n > 3 * best.n * best.rows) continue;
-        const fp = petalFootprints(coarse, n, rows);
-        if (fp) ranked.push({ n, rows, plates: estimatePlates(p, n, fp, 2) });
-      }
-    const least = Math.min(...ranked.map((c) => c.plates)),
-      close = ranked.filter((c) => c.plates <= least + 1 || (c.n === best.n && c.rows === best.rows));
-    let pick = null;
-    for (const c of close) {
-      const fp = petalFootprints(p, c.n, c.rows);
-      if (!fp) continue;
-      const plates = estimatePlates(p, c.n, fp, 2);
-      if (
-        !pick ||
-        plates < pick.plates ||
-        (plates === pick.plates &&
-          (c.n * c.rows < pick.n * pick.rows || (c.n * c.rows === pick.n * pick.rows && c.rows < pick.rows)))
-      )
-        pick = { n: c.n, rows: c.rows, plates };
-    }
-    // A different layout has to earn its extra petals: check both with the real petals before switching.
-    if (pick && !(pick.n === best.n && pick.rows === best.rows)) {
-      const fp = real(pick.n, pick.rows),
-        base = real(best.n, best.rows);
-      if (fp.every(Boolean)) {
-        const b = estimatePlates(p, pick.n, fp);
-        if (!base.every(Boolean)) return { n: pick.n, rows: pick.rows, choices: [], estimatedPlates: b };
-        const a = estimatePlates(p, best.n, base);
-        return b < a
-          ? { n: pick.n, rows: pick.rows, choices: [], estimatedPlates: b }
-          : { ...best, estimatedPlates: a };
-      }
-      return best;
-    }
-    if (pick) return { ...best, estimatedPlates: pick.plates };
-  }
-  return best;
+  const tried = candidates(p).map((c) => ({ ...c, ...(layoutLimit(p, c.n, c.rows) || { why: 'bed' }) })),
+    why = ['bed', 'seam', 'joint', 'ring', 'rods'].find((k) => tried.some((c) => c.why === k)),
+    // for petals that do not fit the printer: of the outer petal's height and its length, the one that is further off
+    [bedX, bedY, bedZ] = usable(p),
+    excess = (c) =>
+      Math.max(
+        (p.diameter * Math.sin(PI / c.n)) / bedZ,
+        (p.diameter / 2 - rowBounds(p, c.n, c.rows, c.rows - 1)[0]) / Math.hypot(bedX, bedY),
+      ),
+    { n, rows, size } = tried.filter((c) => c.why === why).sort((x, y) => excess(x) - excess(y))[0],
+    mm = (v) => `${Math.round(v)} mm`,
+    layout = `${n} petals and ${rows} ${rows === 1 ? 'ring' : 'rings'}`,
+    even = set.length === 2 ? 'With' : 'Even with';
+  let reason,
+    limit = 'bedX';
+  if (why === 'ring')
+    reason = `${rows} rings are too many for a ${p.diameter} mm dish: each would be ${mm(size)} deep, and flanges, bolts and tools need ${MIN_RING} mm.`;
+  else if (why === 'joint')
+    reason = `With ${layout} the seam between two rings is ${mm(size)} wide, and its flange and bolts need ${minJoint(p)} mm.`;
+  else if (why === 'seam')
+    reason = `${even} ${layout} a seam is ${mm(size)} long. The longest that fits on this print bed is ${mm(Math.hypot(bedX, bedY))}.`;
+  else if (why === 'bed') {
+    // (the real petals are a little larger than their outlines, so all the outlines may fit: then the outer one is named)
+    const outlines = Array.from({ length: rows }, (_, j) => outline(p, n, rows, j)),
+      over = bounds(outlines.filter((m) => !chooseBed(m, p)).at(-1) || outlines.at(-1)).size;
+    if (over[2] > bedZ) limit = 'bedZ';
+    reason = `${even} ${layout} a petal is ${mm(over[0])} long, ${mm(over[1])} deep and ${mm(over[2])} high on the bed. This printer has ${bedX} × ${bedY} × ${mm(bedZ)} to use.`;
+  } else reason = 'The feed rods find no place on this layout.';
+  const change = [...set.map((k) => [k]), ...(set.length === 2 ? [set] : [])].map(automatic).find(works);
+  if (change)
+    return new SettingError(
+      `${reason} Set the ${Object.keys(change)
+        .map((k) => words[k])
+        .join(' and ')} to Automatic.`,
+      Object.keys(change)[0],
+      change,
+    );
+  // in 50 mm steps: near enough for a suggestion
+  let diameter = Math.ceil(p.diameter / 50) * 50 - 50;
+  while (diameter >= limits.diameter[0] && !works({ diameter })) diameter -= 50;
+  return diameter >= limits.diameter[0]
+    ? new SettingError(`${reason} Use a larger print volume, or a ${diameter} mm dish.`, 'diameter', { diameter })
+    : new SettingError(`${reason} Use a larger print volume.`, limit);
 }

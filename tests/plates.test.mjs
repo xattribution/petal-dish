@@ -173,3 +173,25 @@ console.log(
     'mm',
   );
 }
+// The automatic plates pass the manual check at every gap. The packer keeps parts apart by whole grid cells on each side, so
+// both must work with the gap those cells give, not with the number the user typed. One bed per cell size.
+{
+  const { packAll, packCell, gapOf } = await import('../src/export/pack.js');
+  const { parts, p: base } = build({ diameter: 300, resolution: 10, seamJoint: 1, feedMode: 1, mountMode: 1 });
+  const cells = [];
+  for (const [bedX, bedY] of [
+    [220, 220],
+    [325, 320],
+    [500, 480],
+  ]) {
+    cells.push(packCell({ ...base, bedX, bedY }));
+    for (let plateGap = 3; plateGap <= 30; plateGap++) {
+      const p = { ...base, bedX, bedY, plateGap },
+        plates = packAll(parts, p);
+      assert(gapOf(p) >= plateGap && gapOf(p) < plateGap + 2 * packCell(p), `${bedX} mm bed: gap ${plateGap}`);
+      assert.doesNotThrow(() => manualPlates(parts, p, plateRows(plates)), `${bedX} mm bed, gap ${plateGap}`);
+    }
+  }
+  assert.deepEqual(cells, [1, 1.5, 3]);
+  console.log('PASS automatic plates pass the manual check at gaps 3 to 30 mm on every cell size');
+}

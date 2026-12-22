@@ -3,10 +3,11 @@
 // front (the front lip, or the reflecting face without one) is the part's front-most edge, at one depth all the way up.
 // The support is a solid wall supportWall thick standing on the bed just in front of that edge, its face vertical and
 // parallel to it, supportGap away. Its outer edge follows the rim; its inner edge runs from the rim's top almost straight
-// down to the bed, leaning supportLean out (12° by default), so the wall is wide at the bed and every layer is one solid island (no travel across
-// a window, no strings). Optional ribs stand square to the wall on its outer face (supportRibs). The other shape
-// (supportStyle 1) keeps only a rib along the rim's front edge, square to it. Tines, tineHeight tall (0.5 mm, two layers or more, by
-// default), bridge the gap: each narrows from the wall to tineWidth
+// down to the bed, leaning supportLean out (12° by default), so the wall is wide at the bed and every layer is one solid
+// island (no travel across a window, no strings). Optional ribs stand square to the wall on its outer face (supportRibs).
+// The other shape (supportStyle 1) keeps only a rib along the rim's front edge, square to it; it takes less plastic but
+// steadies the rim far less (calculated, not measured), so it is there to choose and not recommended.
+// Tines, tineHeight tall (0.5 mm, two layers or more, by default), bridge the gap: each narrows from the wall to tineWidth
 // where it meets the rim's front, so it snaps there and leaves only a small nub on the rim's outer edge. They run from
 // 1 mm above the bed to the top, evenly along the rim, never more than tinePitch apart.
 // Everything prints without support: the outer edge steps in as it rises, the inner edge leans at most 30°, and a tine is a

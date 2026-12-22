@@ -1,6 +1,6 @@
 // Configuration codes. A code holds every setting that differs from a fixed baseline, the joint overrides, the print
 // selection and any hand arrangement of the plates, as deflated JSON in URL-safe base64 behind the tag "P1.". Its ID is
-// a hash of the same content, so two screens that show the same ID have the same design.
+// a hash of the same content without the aim (AIM), so two screens that show the same ID have the same parts to print.
 // Format P1 is frozen: no entry of BASE and nothing in DICT may change, or old codes would load as different designs.
 // A new setting is added to BASE only with the value that reproduces the designs made before it existed (its feature
 // off); a setting missing from BASE is always carried in the code. A new dictionary needs a new tag (P2). Pure (no DOM, no geometry kernel): the page, the engine and Node all use it.
@@ -8,7 +8,7 @@ import { deflateSync, inflateSync } from 'fflate';
 import { defaults, validate } from './params.js';
 import { VERSION } from './version.js';
 export const TAG = 'P1.';
-const BASE = Object.freeze({
+export const BASE = Object.freeze({
   segmentGoal: 0,
   rootBolt: 4,
   mountBolt: 4,
@@ -134,7 +134,10 @@ const canon = (x) =>
       : JSON.stringify(x);
 const norm = (v) => (typeof v === 'number' ? +v.toPrecision(12) : v);
 const mm = (v) => Math.round(v * 1000) / 1000 + 0;
-const PRINT_KEYS = ['feed', 'mount', 'clip', 'lever', 'wedge'];
+export const PRINT_KEYS = ['feed', 'mount', 'clip', 'lever', 'wedge'];
+// Where the finished dish points and how its feed is turned. The printed parts are the same at every aim, so a code carries
+// these but its ID leaves them out: turning a dish does not make it another design.
+export const AIM = Object.freeze(['azimuth', 'elevation', 'polarization', 'feedSkew']);
 // Plate rows (as plateRows gives them) of a model's hand arrangement, or null when the packer arranged the plates.
 export const handRows = (m) =>
   m.manualPacking && m.p.packPlates
@@ -165,7 +168,8 @@ export const modelConfig = (m) => configOf(m.p, handRows(m));
 export const isBaseline = (cfg) =>
   canon({ c: cfg.c, p: cfg.p, pl: cfg.pl, s: cfg.s }) ===
   canon(configOf({ ...defaults, printSelection: Object.fromEntries(PRINT_KEYS.map((k) => [k, true])) }));
-// ID: 40 bits of a 53-bit hash of the content (not the app version), as two groups of four Crockford base-32 digits.
+// ID: 40 bits of a 53-bit hash of the content (not the app version, not the aim), as two groups of four Crockford base-32
+// digits. IDs made before the aim was left out differ from today's only for designs whose aim was not that of BASE.
 const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 function cyrb53(text) {
   let h1 = 0xdeadbeef,
@@ -182,7 +186,8 @@ function cyrb53(text) {
   return 4294967296 * (2097151 & h2) + (h1 >>> 0);
 }
 export function configId(cfg) {
-  let n = cyrb53(canon({ c: cfg.c, p: cfg.p, pl: cfg.pl, s: cfg.s })),
+  const p = Object.fromEntries(Object.entries(cfg.p).filter(([k]) => !AIM.includes(k)));
+  let n = cyrb53(canon({ c: cfg.c, p, pl: cfg.pl, s: cfg.s })),
     id = '';
   for (let i = 0; i < 8; i++) {
     id = ALPHABET[n % 32] + id;
@@ -285,6 +290,7 @@ export function readConfig(input) {
     throw first;
   }
   if (/\bP(?:[2-9]|\d\d+)\.[A-Za-z0-9_-]{8,}/.test(text)) throw Error('This code comes from a newer version of PETAL.');
+  if (/\bP1(\.|$)/i.test(text)) throw damaged();
   throw Error('Paste a PETAL code, a link with one, or a configuration file.');
 }
 // Settings to build from a configuration (validated), its hand arrangement, and any settings this version lacks.

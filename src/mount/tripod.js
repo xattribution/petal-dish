@@ -7,6 +7,7 @@ import { cylinder, loft } from '../core/solid.js';
 import { octagon, teardrop } from '../feed/sockets.js';
 import { mountMesh } from './mount-fasteners.js';
 import { FASTENER } from '../core/params.js';
+import { SettingError } from '../core/setting-error.js';
 export const TRIPOD = {
   embed: 4,
   top: 3,
@@ -49,7 +50,11 @@ export function tripodGeometry(p) {
     { clear: hole, washer } = FASTENER[bolt],
     nut = NYLOC[bolt];
   if (hole > d / 2 + 1e-9)
-    throw Error(`M${bolt} leg bolts need legs of at least Ø${2 * hole} mm. Pick a smaller leg bolt.`);
+    throw new SettingError(
+      `M${bolt} leg bolts need legs of at least Ø${2 * hole} mm. Pick a smaller leg bolt.`,
+      'legBolt',
+      { legBolt: 0 },
+    );
   const c = (z0 + 1 + boreR * Math.sin(s)) / Math.cos(s),
     S = c + E,
     boltAt = S - E / 2,
@@ -88,7 +93,11 @@ export function tripodGeometry(p) {
     [inner] = reach(rc),
     half = afRoot / 2 / Math.cos(Math.PI / 8);
   if (inner < T.nutClear || rc * Math.sin(Math.PI / 3) < half + 1)
-    throw Error(`Ø${+d.toFixed(2)} mm leg sockets do not fit the Ø116 mm base. Use legs up to 25.4 mm.`);
+    throw new SettingError(
+      `Ø${+d.toFixed(2)} mm leg sockets do not fit the Ø116 mm base. Use legs up to 25.4 mm.`,
+      'legDiameter',
+      { legDiameter: 25.4 },
+    );
   const legs = [0, 1, 2].map((k) => {
     const phi = Math.PI / 2 + (k * 2 * Math.PI) / 3,
       er = [Math.cos(phi), Math.sin(phi), 0],

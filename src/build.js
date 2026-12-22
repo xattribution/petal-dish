@@ -1,6 +1,7 @@
 // Builds the whole model from the settings: segmentation, petals and hub, seam hardware, feed, mount and print plates.
 import { rootChoice } from './core/connections.js';
 import { defaults, usesClips, usesLevers, usesWedges, validate } from './core/params.js';
+import { SettingError } from './core/setting-error.js';
 import { patch, bounds, printMesh, packAll, zAt } from './core/mesh.js';
 import { solidScope, solid } from './core/solid.js';
 import { affine, rz } from './core/scene.js';
@@ -15,6 +16,7 @@ import { clipSolid } from './dish/clip.js';
 import { stationFrame, seamStations, leverProbe, installConnections, addLevers } from './dish/seams.js';
 import { placeWedges } from './dish/wedge-placement.js';
 import { rootScrew } from './dish/hardware.js';
+import { dishWarnings } from './dish/warnings.js';
 const PI = Math.PI,
   TAU = 2 * PI;
 export function build(input) {
@@ -39,7 +41,10 @@ export function build(input) {
         if (choice && (kind === 'panel' || kind === 'hub')) bedChoices.set(mesh, choice);
       }
       if (!choice)
-        throw Error(name + ' exceeds the print volume after adding joints. Increase print volume or segmentation.');
+        throw new SettingError(
+          `${name} does not fit the print volume with its joints. Use a larger print volume or more petals.`,
+          'bedX',
+        );
       const part = {
         id,
         name,
@@ -71,7 +76,9 @@ export function build(input) {
           if (groups.has(signature)) groups.get(signature).angles.push(angle);
           else
             groups.set(signature, {
-              ...dishPart(p, `panel:${j}:${signature}`, () => meshedPanel(local, n, rows, j, mount, angle)),
+              ...dishPart(p, `panel:${j}:${signature}:${n}:${rows}`, () =>
+                meshedPanel(local, n, rows, j, mount, angle),
+              ),
               angles: [angle],
               mount,
             });
@@ -98,7 +105,7 @@ export function build(input) {
             .filter((i) => Boolean(p.feedMode && j === rodRow && i % (n / rodCount(p, n)) === 0) === mount)
             .map((i) => i * step + (p.staggerRings ? ((j % 2) * PI) / n : 0));
           if (!angles.length) continue;
-          const { mesh, spec } = dishPart(p, `panel:${j}:${mount}${mount ? '' : ':' + n + ':' + rows}`, () =>
+          const { mesh, spec } = dishPart(p, `panel:${j}:${mount}:${n}:${rows}`, () =>
             meshedPanel(p, n, rows, j, mount),
           );
           add(
@@ -116,7 +123,7 @@ export function build(input) {
     add(
       'hub',
       'Hub · clear center',
-      dishPart(p, 'hub', () => solidScope(() => hubSolid(p, n).mesh())),
+      dishPart(p, `hub:${n}`, () => solidScope(() => hubSolid(p, n).mesh())),
       1,
       [0],
       'hub',
@@ -154,7 +161,10 @@ export function build(input) {
           for (const f of ins.part.spec.flanges)
             if (f.male) for (let k = 0; k < f.stations.length; k++) list.push({ ins, f, k, F: stationFrame(f, k) });
         if (list.length !== seams)
-          throw Error('Seam stations do not pair across the seams. Change mesh or segmentation.');
+          throw new SettingError(
+            'Seam stations do not pair across the seams. Change mesh or segmentation.',
+            'resolution',
+          );
         m.wedgeCounts = placeWedges(m, list);
       }
       // One clip or one lever set per seam station, shown installed; stations are shared by two petals, so pair them once.
@@ -196,10 +206,14 @@ export function build(input) {
                 });
             }
         if (placed.length !== seams)
-          throw Error('Seam stations do not pair across the seams. Change mesh or segmentation.');
+          throw new SettingError(
+            'Seam stations do not pair across the seams. Change mesh or segmentation.',
+            'resolution',
+          );
         const installed = placed.length - (m.boltStations || 0),
           spares = Math.max(2, Math.ceil(installed / 10));
-        if (!installed) throw Error('No seam station has room for a lever. Use bolts, clips or Both.');
+        if (!installed)
+          throw new SettingError('No seam has room for a lever. Use bolts or clips.', 'seamJoint', { seamJoint: 0 });
         for (const part of fitted) {
           if (part.kind === 'lever') part.qty = installed + spares;
           part.installed = installed;
@@ -211,6 +225,7 @@ export function build(input) {
     appendFeedParts(m, { patch, printMesh, bounds });
     appendMount(m);
     m.rootScrew = `M${p.rootBolt} × ${rootScrew(p)}`;
+    m.warnings = dishWarnings(m);
     for (const part of parts) part.printIncluded = p.printSelection?.[part.kind] !== false;
     m.plates = p.packPlates ? packAll(parts, p) : [];
     return m;

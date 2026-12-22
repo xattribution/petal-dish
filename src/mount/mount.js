@@ -4,6 +4,7 @@ import { FASTENER, insertPilot, stockLength, stockDown, seamHardware } from '../
 import { MOUNT_MESH_IGNORES, memoKey } from '../core/memo-keys.js';
 import { bounds, rotateBed } from '../core/mesh.js';
 import { affine, apply, rx, rz, rad, scenePoint, sceneBounds, localPoint } from '../core/scene.js';
+import { SettingError } from '../core/setting-error.js';
 import { solid } from '../core/solid.js';
 import { DRIVE, degreesPerTurn, wormPlace } from './drive.js';
 import { knobStack } from './azimuth-knob.js';
@@ -75,7 +76,7 @@ export function appendMount(m) {
         break;
       }
     }
-    if (!choice) throw Error('Mount ' + name + ' exceeds the print volume.');
+    if (!choice) throw new SettingError(`Mount ${name} does not fit the print volume.`, 'bedX');
     const { output, dim, yaw } = choice;
     const part = {
       id: 'mount-' + name,
@@ -143,7 +144,10 @@ export function appendMount(m) {
       const overlap = s.s.intersect(t.s).raw.volume();
       maxOverlap = Math.max(maxOverlap, overlap);
       if (overlap > 0.1)
-        throw Error(`${i.part.name} interferes with ${t.name} at this aiming pose. Change elevation or dish settings.`);
+        throw new SettingError(
+          `${i.part.name} interferes with ${t.name} where the dish points now. Change the elevation.`,
+          'elevation',
+        );
     }
   }
   // clearances are measured below the lowest mount face: the base bottom (z 0) or, without the base, the yoke plate (z 14)
@@ -202,7 +206,11 @@ export function appendMount(m) {
           ((Math.PI * (g.mast.diameter - 1) * g.mast.cutLength) / 1000) * P.aluminum,
         ]);
       masses.push([
-        toCradle([0, 0, g.bowl ? g.bowl.insertFocus : g.secondary ? g.secondary.backFocus : g.carrierFace]),
+        toCradle([
+          0,
+          0,
+          g.bowl?.insertFocus ?? g.disc?.feedZ ?? g.secondary?.backFocus ?? g.carrierFace, // where the feed's front is
+        ]),
         p.feedPayload,
       ]);
     }

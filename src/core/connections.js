@@ -1,10 +1,5 @@
-export const CONNECTION_METHODS = [
-  'Bolts',
-  'Snap clips',
-  'Bolts + clips',
-  'Quick-release levers',
-  'Wedge keys · tool-less',
-];
+import { SettingError } from './setting-error.js';
+export const CONNECTION_METHODS = ['Bolts', 'Snap clips', 'Bolts + clips', 'Quick-release levers', 'Wedge keys'];
 // Endpoints rounded to 0.1 mm. They are snapped to 1e-6 mm first: with 6 petals the endpoints often fall exactly on an
 // x.x5 boundary, and the two petals sharing a seam reach it from either side (±1e-13), which split one seam into two IDs.
 export function jointKey(frame, start, end, angle) {
@@ -34,30 +29,33 @@ export function seamChoice(p, frame, start, end, angle = 0) {
 }
 export const rootChoice = (p, index) => p.connections?.roots?.[index] ?? p.rootThrough;
 export const mountChoice = (p, index) => p.connections?.mounts?.[index] ?? p.mountThrough;
+// Joint choices have no field of their own in the form, so these errors name none.
 export function validateConnections(config) {
   if (config === undefined) return;
-  if (!config || typeof config !== 'object' || Array.isArray(config)) throw Error('Invalid connection settings.');
+  if (!config || typeof config !== 'object' || Array.isArray(config))
+    throw new SettingError('Invalid connection settings.');
   for (const key of Object.keys(config))
-    if (!['families', 'joints', 'roots', 'mounts'].includes(key)) throw Error('Unknown connection group.');
+    if (!['families', 'joints', 'roots', 'mounts'].includes(key)) throw new SettingError('Unknown connection group.');
   for (const group of Object.values(config))
-    if (!group || typeof group !== 'object' || Array.isArray(group)) throw Error('Invalid connection group.');
+    if (!group || typeof group !== 'object' || Array.isArray(group))
+      throw new SettingError('Invalid connection group.');
   for (const key of ['families', 'joints'])
     for (const [id, choice] of Object.entries(config[key] || {})) {
-      if (key === 'families' && !['radial', 'ring'].includes(id)) throw Error('Unknown seam family.');
+      if (key === 'families' && !['radial', 'ring'].includes(id)) throw new SettingError('Unknown seam family.');
       if (
         !choice ||
         typeof choice !== 'object' ||
         Object.keys(choice).some((k) => !['seamJoint', 'seamBolt'].includes(k))
       )
-        throw Error('Invalid seam choice.');
+        throw new SettingError('Invalid seam choice.');
       if (choice.seamJoint !== undefined && ![0, 1, 2, 3, 4].includes(choice.seamJoint))
-        throw Error('Choose an available seam method.');
+        throw new SettingError('Choose an available seam method.');
       if (choice.seamBolt !== undefined && ![3, 4].includes(choice.seamBolt))
-        throw Error('Choose M3 or M4 seam hardware.');
+        throw new SettingError('Choose M3 or M4 seam hardware.');
     }
   for (const key of ['roots', 'mounts'])
     for (const [id, value] of Object.entries(config[key] || {}))
-      if (!/^\d+$/.test(id) || ![0, 1].includes(value)) throw Error('Choose inserts or through bolts.');
+      if (!/^\d+$/.test(id) || ![0, 1].includes(value)) throw new SettingError('Choose inserts or through bolts.');
 }
 export function connectionCatalog(m) {
   const seams = new Map(),
@@ -97,11 +95,11 @@ export function connectionCatalog(m) {
     (j) =>
       (j.label =
         j.family === 'radial'
-          ? `Petal seam ${++numbering.radial} · ring ${j.row + 1}`
-          : `Ring ${j.row + 1} → ${j.row + 2} · seam ${++numbering.ring}`),
+          ? `Petal seam ${++numbering.radial}, ring ${j.row + 1}`
+          : `Ring ${j.row + 1} to ring ${j.row + 2}, seam ${++numbering.ring}`),
   );
   roots.sort((a, b) => a.index - b.index);
-  roots.forEach((j) => (j.label = 'Petal ' + (j.index + 1) + ' → hub'));
+  roots.forEach((j) => (j.label = `Petal ${j.index + 1} to hub`));
   return [
     ...joints,
     ...roots,
@@ -111,7 +109,7 @@ export function connectionCatalog(m) {
       index,
       method: mountChoice(m.p, index),
       size: m.p.mountBolt,
-      label: 'Hub → mount ' + (index + 1),
+      label: `Hub to mount ${index + 1}`,
     })),
   ];
 }

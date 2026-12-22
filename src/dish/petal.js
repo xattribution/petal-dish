@@ -5,24 +5,32 @@ import { SEAM_BOLT } from '../core/params.js';
 import { patch, zAt } from '../core/mesh.js';
 import { solidScope, solid, cylinder, loft } from '../core/solid.js';
 import { petalRodSocket } from '../feed/feed.js';
-import { rimBandSolid, ribSolids } from './stiffeners.js';
-import { rootHole, backZ, rootBottom, rootSeatFloor, rowBounds } from './datums.js';
+import { RIM, rimBandSolid, ribSolids } from './stiffeners.js';
+import { rootHole, backZ, rearDrop, rootBottom, rootSeatFloor, rowBounds } from './datums.js';
 import { flange, flangeFrames } from './flange.js';
 const PI = Math.PI,
   TAU = 2 * PI;
-function clipped(s, p, n, a, b, gap = 0) {
+// Cut a petal's solid to its ring, from a at the inner edge to b at the outer one (Infinity at the rim), each less `inset`.
+export function cutRing(s, p, n, a, b, inset = 0) {
   const h = PI / n;
-  s = s.trim([Math.sin(h), Math.cos(h), 0], gap / 2).trim([Math.sin(h), -Math.cos(h), 0], gap / 2);
   if (p.staggerRings) {
     // One shared 2n-sided polygon at each ring boundary. Each petal spans two faces.
     if (a > 45.001) {
       let inner = cylinder([0, 0, -100], [0, 0, p.diameter], p.diameter, 32);
-      for (const t of [-h / 2, h / 2]) inner = inner.trim([-Math.cos(t), -Math.sin(t), 0], -a - gap / 2);
+      for (const t of [-h / 2, h / 2]) inner = inner.trim([-Math.cos(t), -Math.sin(t), 0], -a - inset);
       s = s.subtract(inner);
-    } else s = s.trim([1, 0, 0], a + gap / 2);
-    if (Number.isFinite(b)) for (const t of [-h / 2, h / 2]) s = s.trim([-Math.cos(t), -Math.sin(t), 0], -b + gap / 2);
-  } else s = s.trim([1, 0, 0], a + gap / 2).trim([-1, 0, 0], Number.isFinite(b) ? -b + gap / 2 : -p.diameter);
-  return s.intersect(
+    } else s = s.trim([1, 0, 0], a + inset);
+    if (Number.isFinite(b)) for (const t of [-h / 2, h / 2]) s = s.trim([-Math.cos(t), -Math.sin(t), 0], -b + inset);
+    return s;
+  }
+  return s.trim([1, 0, 0], a + inset).trim([-1, 0, 0], Number.isFinite(b) ? -b + inset : -p.diameter);
+}
+// gap: the clearance to the neighboring ring or the hub, half of it on each part. The radial seams have none: the shell
+// ends flush with its flanges, so the seam that lies on the bed starts as one flat face and the reflecting faces meet.
+function clipped(s, p, n, a, b, gap = 0) {
+  const h = PI / n;
+  s = s.trim([Math.sin(h), Math.cos(h), 0], 0).trim([Math.sin(h), -Math.cos(h), 0], 0);
+  return cutRing(s, p, n, a, b, gap / 2).intersect(
     cylinder(
       [0, 0, -100],
       [0, 0, p.diameter],
@@ -30,6 +38,29 @@ function clipped(s, p, n, a, b, gap = 0) {
       Math.max(96, Math.ceil((PI * p.diameter) / p.resolution)),
     ),
   );
+}
+// The reflecting face's edge along both radial seams is broken by a small 45° chamfer: in the side print it keeps the brim
+// and the first layer's flare off the reflecting face, and two petals meet in a shallow V that foil or tape covers.
+// front(s): the height of that edge at radius s; the chamfer runs from r0 to r1.
+const SEAM_CHAMFER = 0.4;
+function chamferSeams(body, p, h, r0, r1, front) {
+  const c = SEAM_CHAMFER,
+    count = Math.ceil((r1 - r0) / p.resolution);
+  for (const side of [-1, 1])
+    body = body.subtract(
+      loft(
+        Array.from({ length: count + 1 }, (_, i) => {
+          const s = r0 + ((r1 - r0) * i) / count,
+            z = front(s);
+          return [
+            [-1, z - c - 1],
+            [c + 1, z + 1],
+            [-1, z + 1],
+          ].map(([t, zz]) => [s * Math.cos(h) + t * Math.sin(h), side * (s * Math.sin(h) - t * Math.cos(h)), zz]);
+        }),
+      ),
+    );
+  return body;
 }
 // Petals with the same root fastener, rod mount and seam choices are identical solids.
 export const petalSignature = (p, n, rows, j, mount, angle) =>
@@ -83,6 +114,7 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
     b,
     p.gap,
   );
+  body = chamferSeams(body, p, h, Math.max(1, a - 5), R + 5, (s) => zAt(s, p));
   const makeFlange = (frame, start, end, ...args) => {
     const choice = seamChoice(p, frame, start, end, angle),
       f = flange({ ...p, ...choice }, frame, start, end, ...args);
@@ -103,7 +135,7 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
   const back = (x, y) => backZ(x, y, p),
     socket = feed ? petalRodSocket(p, { n, rows }, back) : null;
   if (p.rimBand && j === rows - 1)
-    body = body.union(rimBandSolid(p, h, back, zAt(R, p) - p.thickness, (x, y) => zAt(Math.hypot(x, y), p)));
+    body = body.union(rimBandSolid(p, h, back, zAt(R, p) - rearDrop(R, p), (x, y) => zAt(Math.hypot(x, y), p)));
   if (p.ribs) {
     const inner = j === 0 ? 64 / Math.cos(h) : a,
       outer = j < rows - 1 ? b : R,
@@ -116,6 +148,9 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
     if (ribs) body = body.union(ribs);
   }
   body = clipped(body, p, n, a, b);
+  // the front lip carries the same chamfer on its own top edge
+  if (p.rimBand && p.rimLip > 0 && j === rows - 1)
+    body = chamferSeams(body, p, h, R - RIM.wall - 1, R + 5, (s) => zAt(s, p) + p.rimLip);
   // the wedge-key register's ridges stand proud of the seam plane, so they join after the trim
   for (const f of flanges) for (const x of f.adds || []) body = body.union(x);
   // Root boss: the full width of the hub end, seam to seam, so the end stands solid from the bed to the upper flange.

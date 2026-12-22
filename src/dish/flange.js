@@ -1,7 +1,7 @@
 // Seam flanges: where they run on a petal, and one flange's solids: the wall with its gusset, and at each fastening
 // station the bolt holes and seats, clip ridges and grooves, or wedge-key slots. petal.js joins them to the shell.
 import { CLIP, boltY, usesWedges, seamHoles, seamBolt } from '../core/params.js';
-import { cylinder, loft } from '../core/solid.js';
+import { cylinder, hullPoints, loft } from '../core/solid.js';
 import { wedgeStation, wedgeSeat, wedgeRegister } from './wedge-key.js';
 import { rimReach } from './stiffeners.js';
 import { backZ, rowBounds } from './datums.js';
@@ -9,27 +9,42 @@ const PI = Math.PI,
   TAU = 2 * PI;
 // The detent axis sits outside the wall so the clip's bump reaches exactly the detent depth into the wall.
 const detentX = (d) => CLIP.wall + CLIP.detentR - d;
-// Station span of a radial seam: with a rim band, the last station keeps clear of the band by its hardware's size
-// (bolt seat and driver, clip and fingers, or lever), so the stations of a long seam move a little toward the hub.
-// The station count stays as it was; only a seam too short to keep the stations apart (30 mm with clips or levers,
-// 20 mm with bolts) loses one.
-function rimSpan(p, frame, start, end, ramp, h, count) {
+// Station span of a radial seam with clips, levers or wedge keys: with a rim band, the last station keeps clear of the
+// band by its hardware's size (clip and fingers, lever or wedge), so the stations of a long seam move a little toward the
+// hub. The station count stays as it was; only a seam too short to keep the stations 30 mm apart loses one.
+function rimSpan(p, frame, start, end, ramp, count) {
   let span = end - start - ramp;
   const { o } = frame;
   if (!p.rimBand || o[0] !== 0 || o[1] !== 0 || end < p.diameter / 2 - 1.5) return [span, count];
-  const keep =
-      rimReach(p) + (p.seamJoint === 4 ? 18 : p.seamJoint === 3 ? 14 : p.seamJoint ? 10 : seamBolt(p).seatR + 4),
-    gap = p.seamJoint ? 30 : 20,
+  const keep = rimReach(p) + (p.seamJoint === 4 ? 18 : p.seamJoint === 3 ? 14 : 10),
     last = (sp, c) => start + ramp + (sp * (c - 0.5)) / c;
   let c = count;
   for (;;) {
     let sp = span;
     while (sp > 8 && last(sp, c) > end - keep) sp -= 0.5;
-    if (c === 1 || sp / c >= gap) return [sp, c];
+    if (c === 1 || sp / c >= 30) return [sp, c];
     c--;
   }
 }
-// Integral edge flange: a 3 mm wall with a 45° root gusset and solid screw pads.
+// Bolts on a radial seam: evenly spaced, at most BOLT_PITCH apart, from close to the inner end to close to the outer one.
+// The free edge past the last bolt is where a petal's angle error and lifted corners show, so that one sits as near the
+// rim as its nut and washer allow beside the rim band's foot; at a ring joint, 22 mm (30 mm where four petals meet at one
+// corner) lets a nut driver or a wrench past the ring flange's gusset.
+// rampEnd: where the upper flange reaches its full depth D (0 on the root boss); the first bolt waits until the wall is
+// deep enough to carry its whole washer.
+const BOLT_PITCH = 60;
+const washerR = (p) => (p.seamBolt === 4 ? 4.5 : 3.5);
+function boltStations(p, start, end, rampEnd, D) {
+  const washer = washerR(p),
+    first = start + Math.max(20, washer + (rampEnd * (7 + washer)) / (D - 0.5)),
+    last =
+      end -
+      (end < p.diameter / 2 - 1.5 ? (p.staggerRings ? 22 : 30) : p.rimBand ? rimReach(p) + seamBolt(p).seatR + 4 : 12),
+    count = Math.max(2, Math.ceil((last - first) / BOLT_PITCH - 1e-9) + 1);
+  return Array.from({ length: count }, (_, i) => first + ((last - first) * i) / (count - 1));
+}
+// Integral edge flange: a wall square to the seam, joined to the shell by a 4 mm fillet on the bed-side edge and a full
+// 45° gusset on the upper one (see plain below for the exception), with solid screw pads.
 // With a faceted rear, the facet grid is snapped in each petal's own frame; on staggered rings the two halves of a ring
 // seam come from petals turned pi/n apart, so each takes the lower of the two rear surfaces (bz): both then compute the
 // same station levels and tilts.
@@ -51,12 +66,18 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
     };
   // Station height. With clips, drop it by the shell's slope across the clip so the jaws clear the shell everywhere.
   // With clips the station is tilted to follow the shell along the seam; it drops only for the shell's slope across the seam.
+  // A bolt sits 7 mm below the shell. At a ring joint of a deep dish the shell comes down toward the nut on the hub side,
+  // so the bolt drops until the nut's far corner clears it; `across` is the slope there, the same for both flanges. Both
+  // reach past the washer; on the rim side the lower edge rises with the shell over the 5 mm to the washer.
+  const across = Math.hypot(o[0], o[1]) / (2 * p.diameter * p.fd),
+    SB = seamBolt(p),
+    drop = Math.max(7, across * (5.8 + 0.8 * p.seamBolt) + (SB.driver / Math.sqrt(3)) * Math.hypot(1, across) + 0.2);
   const tilt = (s) => (p.seamJoint ? Math.atan((back(s + 1) - back(s - 1)) / 2) : 0),
     level = (s) =>
       p.seamJoint
         ? back(s) -
           (7 + Math.max(0, CLIP.top + 0.25 - 7 + (Math.abs(backT(s, 1) - backT(s, -1)) / 2) * 7.6)) / Math.cos(tilt(s))
-        : back(s) - 7;
+        : back(s) - drop;
   const frameAt = (s) => {
       const z = level(s),
         a = tilt(s),
@@ -65,51 +86,58 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
       return (X, Y, U) => point(s + U * c - Y * sn, X, z + U * sn + Y * c);
     },
     hy = boltY(p);
-  const ramp =
-      p.seamJoint && o[0] === 0 && o[1] === 0
-        ? Math.min((end - start) / 4, (20 * Math.sin(PI / 3)) / Math.sin(2 * h)) + 6
-        : 0,
-    countOf = (sp) =>
-      p.seamJoint
-        ? Math.max(1, Math.min(Math.round(sp / 40), Math.floor(sp / 34)))
-        : 2 * Math.max(1, Math.ceil(sp / 240)),
-    [span, countBolts] = rimSpan(p, frame, start, end, ramp, h, countOf(end - start - ramp)),
-    stations = Array.from({ length: countBolts }, (_, i) => start + ramp + (span * (i + 0.5)) / countBolts),
+  // The upper flange of a radial seam starts thin at a ring joint and reaches its full depth D at rampEnd past the start.
+  const radial = o[0] === 0 && o[1] === 0,
+    rampEnd = Math.min((end - start) / 4, (20 * Math.sin(PI / 3)) / Math.sin(2 * h)),
     mid = (start + end) / 2,
     cs = 0,
     W = p.seamJoint ? CLIP.wall : 3,
-    D =
-      14 +
-      (p.seamJoint
-        ? ((sl) => Math.max(0, 5 * sl + 7.6 * Math.abs(sl)))(
-            (backT((start + end) / 2, 1) - backT((start + end) / 2, -1)) / 2,
-          )
-        : 0),
-    dAt = (s) =>
-      male && o[0] === 0 && !frame.onBoss
-        ? Math.min(
-            D,
-            0.5 + ((s - start) * (D - 0.5)) / Math.min((end - start) / 4, (20 * Math.sin(PI / 3)) / Math.sin(2 * h)),
-          )
-        : D;
+    // Bolted radial seams with up to 8 petals: the upper wall leans at most 45° in the side print, so it needs no gusset
+    // under it, and both edges of the petal get one section, 17 mm deep with a small fillet. Ring seams stay near 14 mm:
+    // 17 mm would spread the nested petals of a two-ring dish onto one more plate.
+    plain = !p.seamJoint && radial && Math.round(PI / h) <= 8,
+    D = plain
+      ? 17
+      : p.seamJoint
+        ? 14 + ((sl) => Math.max(0, 5 * sl + 7.6 * Math.abs(sl)))((backT(mid, 1) - backT(mid, -1)) / 2)
+        : Math.max(14, drop + washerR(p) + 0.5 + 5 * Math.max(0, across * Math.sign(o[0] * v[0] + o[1] * v[1]))),
+    dAt = (s) => (male && radial && !frame.onBoss ? Math.min(D, 0.5 + ((s - start) * (D - 0.5)) / rampEnd) : D);
+  const evenly = () => {
+    const ramp = p.seamJoint && radial ? rampEnd + 6 : 0,
+      length = end - start - ramp,
+      [span, count] = rimSpan(
+        p,
+        frame,
+        start,
+        end,
+        ramp,
+        p.seamJoint
+          ? Math.max(1, Math.min(Math.round(length / 40), Math.floor(length / 34)))
+          : 2 * Math.max(1, Math.ceil(length / 240)),
+      );
+    return Array.from({ length: count }, (_, i) => start + ramp + (span * (i + 0.5)) / count);
+  };
+  const stations = !p.seamJoint && radial ? boltStations(p, start, end, frame.onBoss ? 0 : rampEnd, D) : evenly();
   const profile = (s) => {
     const d = dAt(s);
-    const outline = male
-      ? [
-          [cs, -d],
-          [W, -d],
-          [W + d, 0],
-          [W + d, 0.5],
-          [cs, 0.5],
-        ]
-      : [
-          [cs, -d],
-          [W, -d],
-          [W, -4],
-          [W + 4, 0],
-          [W + 4, 0.5],
-          [cs, 0.5],
-        ];
+    const outline =
+      male && !plain
+        ? [
+            [cs, -d],
+            [W, -d],
+            [W + d, 0],
+            [W + d, 0.5],
+            [cs, 0.5],
+          ]
+        : [
+            // from the inner corner of the fillet: loft fans each end face from its first point, which must see all others
+            [W, -4],
+            [W + 4, 0],
+            [W + 4, 0.5],
+            [cs, 0.5],
+            [cs, -d],
+            [W, -d],
+          ];
     return outline.map(([t, z]) => {
       const q = point(s, t, 0);
       return point(s, t, backZ(q[0], q[1], p) + z);
@@ -120,6 +148,7 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
       profile(start - overlap + ((end - start + 2 * overlap) * i) / count),
     );
   let body = loft(rings);
+  const ends = [];
   // An end face whose outward normal (along ±e) points down more than 45° in the side print is cut back at the smallest
   // angle toward print-up that fixes it (the male flange's thin ramped start on the upper side, for example).
   {
@@ -139,11 +168,9 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
           0,
         ],
         P = point(sEnd, sv < 0 ? W + dAt(sEnd) + 1 : 0, 0);
-      body = body.trim(
-        n.map((x) => -x),
-        -(n[0] * P[0] + n[1] * P[1]),
-      );
+      ends.push([n.map((x) => -x), -(n[0] * P[0] + n[1] * P[1])]);
     }
+    for (const plane of ends) body = body.trim(...plane);
   }
   const prism = (s0, s1, t0, t1, z0, z1) =>
     loft(
@@ -186,8 +213,7 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
       [-r * 0.707, r * 0.707],
     ].map(([x, y]) => [c * x - sn * y, sn * x + c * y]);
   };
-  const SB = seamBolt(p),
-    pw = SB.padW,
+  const pw = SB.padW,
     padPoly = (s) => [
       [s - sg * (pw - 5 * Math.tan(psi)), 0],
       [s + sg * (pw + 2), 0],
@@ -300,7 +326,13 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
         return [R * Math.cos(a), R * Math.sin(a)];
       }),
       roofR = roofToward(R, s);
-    const bore = (poly) => loft([5, 21].map((t) => poly.map(([u, w]) => F(t, hy + w, u))));
+    // Next to a ring joint the seat runs into the ring flange's gusset. There its far end is a ceiling in the side print,
+    // so a bolt seat ends in a point, steeper than 45°.
+    const at = (poly, t) => poly.map(([u, w]) => F(t, hy + w, u)),
+      bore = (poly) =>
+        p.seamJoint
+          ? loft([5, 21].map((t) => at(poly, t)))
+          : hullPoints([...at(poly, 5), ...at(poly, 21), F(21 + 1.5 * R, hy, 0)]);
     let seat = seamHoles(p) ? bore(ring).union(bore(roofR)) : null;
     if (p.seamJoint) {
       // clip recess
@@ -366,15 +398,8 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
   const adds = [],
     register = [];
   if (usesWedges(p)) {
-    const radial = o[0] === 0 && o[1] === 0,
-      Dp = 14 + (2.6 * Math.abs(backT((start + end) / 2, 1) - backT((start + end) / 2, -1))) / 2,
-      dRef = (s) =>
-        radial && !frame.onBoss
-          ? Math.min(
-              Dp,
-              0.5 + ((s - start) * (Dp - 0.5)) / Math.min((end - start) / 4, (20 * Math.sin(PI / 3)) / Math.sin(2 * h)),
-            )
-          : Dp,
+    const Dp = 14 + (2.6 * Math.abs(backT((start + end) / 2, 1) - backT((start + end) / 2, -1))) / 2,
+      dRef = (s) => (radial && !frame.onBoss ? Math.min(Dp, 0.5 + ((s - start) * (Dp - 0.5)) / rampEnd) : Dp),
       hi = radial && p.rimBand && end >= p.diameter / 2 - 1.5 ? end - rimReach(p) - 3 : end - 5;
     for (const seg of wedgeRegister({
       point,
@@ -391,7 +416,9 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
       upU,
       upT,
     })) {
-      (male ? adds : cuts).push(seg.solid);
+      // a ridge ends where its wall does, or its lower end would start in mid-air
+      if (male) adds.push(ends.reduce((x, plane) => x.trim(...plane), seg.solid));
+      else cuts.push(seg.solid);
       register.push({
         s: +seg.s.toFixed(2),
         tilt_deg: +((seg.beta * 180) / PI).toFixed(2),

@@ -1,190 +1,728 @@
 // Parameters, limits and validation. Pure: no geometry kernel, so the page can use it without loading WASM.
 import { validateConnections } from './connections.js';
 import { INTERFACE_REVISION } from './interface.js';
-export const defaults = {
-  zScale: 100,
-  segmentGoal: 0,
-  rootBolt: 4,
-  mountBolt: 4,
-  jointBolt: 4,
-  clampBolt: 8,
-  standBolt: 5,
-  legBolt: 0,
-  rootSeat: 0,
-  mountSeat: 0,
-  headSeat: 0,
-  nutSeat: 0,
-  standSeat: 0,
-  hubFloat: 0,
-  feedMode: 0,
-  feedLegs: 0,
-  rodDiameter: 6.35,
-  rodClearance: 0.35,
-  feedPayload: 100,
-  phaseUnits: 0,
-  autoSecondary: 1,
-  secondaryWaves: 4,
-  phaseOffset: 0,
-  secondaryPosition: 0.82,
-  backFocus: -20,
-  frequencyGHz: 0,
-  diameter: 400,
-  fd: 0.42,
-  thickness: 2.4,
-  bedX: 220,
-  bedY: 220,
-  bedZ: 250,
-  margin: 8,
-  gap: 0.4,
-  resolution: 5,
-  sectors: 0,
-  rows: 0,
-  rearStyle: 0,
-  facetSize: 20,
-  packPlates: 1,
-  staggerRings: 1,
-  plateGap: 6,
-  seamJoint: 0,
-  clipFit: 0.05,
-  clipDetent: 0.3,
-  clipMaterial: 0,
-  clipAllowableStrain: 1.5,
-  mountMode: 0,
-  mountDrive: 1,
-  azimuthKnob: 1,
-  mountBase: 1,
-  mountArcLock: 0,
-  mountSides: 0,
-  azimuth: 0,
-  elevation: 30,
-  seamBolt: 3,
-  hubFlat: 1,
-  rootThrough: 0,
-  mountThrough: 1,
-  insertDiameter: 5.6,
-  collectorDiameter: 30,
-  collectorAngle: 25,
-  bowlDiameter: 90,
-  mastDiameter: 16,
-  legDiameter: 20,
-  legSplay: 20,
-  rimBand: 3,
-  rimDepth: 14,
-  rimLip: 1,
-  ribs: 0,
-  ribHeight: 2.5,
-  ribPitch: 50,
-  ringHeight: 3,
-  rimSupport: 1,
-  supportStyle: 0,
-  supportGap: 0.2,
-  supportWall: 2.5,
-  supportLean: 12,
-  supportRibs: 2,
-  tinePitch: 2,
-  tineWidth: 1,
-  tineHeight: 0.5,
-  polarizer: 0,
-  polarization: 0,
-  feedSkew: 0,
-  feedCollar: 1,
-  feedOuter: 40,
-  throatDiameter: 20,
-  plasticEr: 2.75,
-  filament: 0,
+import { SettingError } from './setting-error.js';
+import { feedProblem } from '../feed/polarization.js';
+// The settings table: the one place a setting is described. defaults, limits and the checks in validate() are derived from
+// it below, the memo keys in memo-keys.js, and the page can take its ranges, labels and rules from it.
+//   def        the default
+//   min, max   its range; whole: true where only whole numbers make sense
+//   values     instead of a range: the options it takes (what each number means is in the notes under the table)
+//   zero       what 0 means where it is not an amount; 0 is then allowed beside the range or the values
+//   affects    what a change can reach: 'dish' (segmentation, petals, hub and how they sit on the bed), 'feed' and 'mount'
+//              (their parts and figures), 'seams' (clips, levers and wedge keys, which every build makes anew), 'pose' (only
+//              where things point or a mark is set), 'plates', 'text' (guide, hardware list, slicer settings)
+//   when       whether the setting applies, given the others; left out when it always does. While it is false nothing
+//              may read the setting, because the memo keys then leave it out
+//   only       for a mesh in `affects` that the setting reaches in fewer cases than `when` says, or in more: its own test
+//   label, unit   as messages and the page name it ('M' is written before the number: M4)
+//   tab        the part of the form it belongs to
+// `affects`, `when` and `only` must err toward "it reaches it": a wrong "no" serves a stale mesh, a wrong "yes" only
+// costs a rebuild. tests/memo.test.mjs builds every setting warm and cold and compares.
+const seamList = (p) => [
+  p,
+  ...Object.values(p.connections?.families || {}),
+  ...Object.values(p.connections?.joints || {}),
+];
+const anySeam = (p, methods) => seamList(p).some((c) => methods.includes(c.seamJoint));
+const anyThrough = (all, single) => all === 1 || Object.values(single || {}).includes(1);
+const anyInsert = (all, single) => all === 0 || Object.values(single || {}).includes(0);
+const always = () => true;
+const feed = (p) => p.feedMode > 0;
+const collector = (p) => p.feedMode === 3;
+// The quarter-wave insert for a feed's throat goes with the layouts that hold the feed by its outside.
+const cartridge = (p) => p.polarizer > 0 && (p.feedMode === 1 || p.feedMode === 3);
+const mount = (p) => p.mountMode > 0;
+const throughRoots = (p) => anyThrough(p.rootThrough, p.connections?.roots);
+const throughMounts = (p) => anyThrough(p.mountThrough, p.connections?.mounts);
+const inserts = (p) =>
+  p.mountMode > 0 || anyInsert(p.rootThrough, p.connections?.roots) || anyInsert(p.mountThrough, p.connections?.mounts);
+const fewestPlates = (p) => p.segmentGoal === 1 && !(p.sectors && p.rows);
+const support = (p) => p.rimSupport > 0;
+const supportWall = (p) => p.rimSupport > 0 && p.supportStyle === 0;
+// Sizes given in wavelengths, and the layouts whose optics depend on the frequency. The rods end where the optics put
+// them, so these reach the petals that hold the rods; a prime-focus feed on rods of a given size does not.
+const sizedByWaves = (p) => [2, 3].includes(p.feedMode) && p.autoSecondary > 0 && p.frequencyGHz > 0;
+const frequencyMovesRods = (p) =>
+  p.feedMode > 0 &&
+  !(p.feedMode === 1 && p.rodDiameter > 0 && !p.polarizer && !(p.phaseUnits === 1 && p.phaseOffset !== 0));
+export const PARAMS = {
+  zScale: { def: 100, min: 97, max: 103, affects: ['dish'], label: 'Petal Z scale', unit: '%', tab: 'printing' },
+  segmentGoal: {
+    def: 1,
+    values: [0, 1],
+    affects: ['dish'],
+    when: (p) => !(p.sectors && p.rows),
+    label: 'Automatic sizing',
+    tab: 'dish',
+  },
+  rootBolt: {
+    def: 4,
+    values: [3, 4, 5],
+    affects: ['dish'],
+    label: 'Petal-to-hub screw size',
+    unit: 'M',
+    tab: 'joints',
+  },
+  mountBolt: {
+    def: 4,
+    values: [3, 4, 5],
+    affects: ['dish', 'feed', 'mount'],
+    label: 'Hub-to-mount screw size',
+    unit: 'M',
+    tab: 'joints',
+  },
+  jointBolt: {
+    def: 4,
+    values: [3, 4, 5],
+    affects: ['mount'],
+    when: mount,
+    label: 'Mount joint screw size',
+    unit: 'M',
+    tab: 'mount',
+  },
+  clampBolt: {
+    def: 8,
+    values: [6, 8, 10],
+    affects: ['mount'],
+    when: mount,
+    label: 'Clamp bolt size',
+    unit: 'M',
+    tab: 'mount',
+  },
+  standBolt: {
+    def: 5,
+    values: [4, 5, 6],
+    affects: ['mount'],
+    when: (p) => p.mountMode > 0 && p.mountBase !== 2,
+    label: 'Stand screw size',
+    unit: 'M',
+    tab: 'mount',
+  },
+  legBolt: {
+    def: 0,
+    values: [3, 4, 5, 6],
+    zero: 'automatic',
+    affects: ['mount'],
+    when: (p) => p.mountMode > 0 && p.mountBase === 2,
+    label: 'Leg cross bolt size',
+    unit: 'M',
+    tab: 'mount',
+  },
+  rootSeat: { def: 0, values: [0, 1], affects: ['dish'], when: throughRoots, label: 'Root seats', tab: 'joints' },
+  mountSeat: {
+    def: 0,
+    values: [0, 1],
+    affects: ['dish', 'feed'],
+    when: throughMounts,
+    label: 'Mount seats',
+    tab: 'joints',
+  },
+  headSeat: { def: 0, values: [0, 1], affects: ['mount'], when: mount, label: 'Clamp heads', tab: 'mount' },
+  nutSeat: {
+    def: 0,
+    values: [0, 1],
+    affects: ['mount'],
+    when: (p) => p.mountMode > 0 && p.mountBase !== 0,
+    label: 'Azimuth nut',
+    tab: 'mount',
+  },
+  standSeat: {
+    def: 0,
+    values: [0, 1],
+    affects: ['mount'],
+    when: (p) => p.mountMode > 0 && p.mountBase === 0,
+    label: 'Stand seats',
+    tab: 'mount',
+  },
+  hubFloat: { def: 0, min: 0, max: 0.6, affects: ['dish'], label: 'Hub fit clearance', unit: 'mm', tab: 'joints' },
+  feedMode: { def: 0, values: [0, 1, 2, 3, 4], affects: ['dish', 'feed'], label: 'Feed', tab: 'feed' },
+  feedLegs: {
+    def: 0,
+    values: [3, 4],
+    zero: 'automatic',
+    affects: ['dish', 'feed'],
+    when: feed,
+    label: 'Rod count',
+    tab: 'feed',
+  },
+  rodDiameter: {
+    def: 6.35,
+    min: 2,
+    max: 12.7,
+    zero: 'automatic',
+    affects: ['dish', 'feed'],
+    when: feed,
+    label: 'Rod diameter',
+    unit: 'mm',
+    tab: 'feed',
+  },
+  rodClearance: {
+    def: 0.35,
+    min: 0.15,
+    max: 0.7,
+    affects: ['dish', 'feed'],
+    when: feed,
+    label: 'Socket clearance',
+    unit: 'mm',
+    tab: 'feed',
+  },
+  // The payload picks the rod stock when that is automatic; otherwise it only enters the figures.
+  feedPayload: {
+    def: 100,
+    min: 1,
+    max: 2000,
+    affects: ['dish', 'feed', 'text'],
+    when: feed,
+    only: { dish: (p) => p.feedMode === 1 && !p.rodDiameter }, // the other layouts carry parts PETAL weighs itself
+    label: 'Feed weight',
+    unit: 'g',
+    tab: 'feed',
+  },
+  phaseUnits: {
+    def: 0,
+    values: [0, 1],
+    affects: ['dish', 'feed'],
+    when: feed,
+    label: 'Phase center units',
+    tab: 'feed',
+  },
+  autoSecondary: {
+    def: 1,
+    values: [0, 1],
+    affects: ['dish', 'feed'],
+    when: (p) => p.feedMode === 2 || p.feedMode === 3,
+    label: 'Reflector sizing',
+    tab: 'feed',
+  },
+  secondaryWaves: {
+    def: 4,
+    min: 2,
+    max: 10,
+    affects: ['dish', 'feed'],
+    when: sizedByWaves,
+    label: 'Second reflector diameter',
+    unit: 'wavelengths',
+    tab: 'feed',
+  },
+  phaseOffset: {
+    def: 0,
+    min: -150,
+    max: 150,
+    affects: ['dish', 'feed'],
+    when: feed,
+    label: 'Feed length',
+    tab: 'feed',
+  },
+  secondaryPosition: {
+    def: 0.82,
+    min: 0.6,
+    max: 0.95,
+    affects: ['dish', 'feed'],
+    when: (p) => p.feedMode === 2 && !sizedByWaves(p),
+    label: 'Manual vertex / focus',
+    tab: 'feed',
+  },
+  backFocus: {
+    def: -20,
+    min: -200,
+    max: -5,
+    affects: ['dish', 'feed'],
+    when: (p) => p.feedMode === 2,
+    label: 'Rear feed focus z',
+    unit: 'mm',
+    tab: 'feed',
+  },
+  frequencyGHz: {
+    def: 0,
+    min: 0,
+    max: 100,
+    affects: ['dish', 'feed', 'text'],
+    only: { dish: frequencyMovesRods },
+    label: 'Frequency',
+    unit: 'GHz',
+    tab: 'feed',
+  },
+  diameter: {
+    def: 400,
+    min: 260,
+    max: 1200,
+    affects: ['dish', 'feed', 'mount'],
+    label: 'Dish diameter',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  fd: { def: 0.42, min: 0.25, max: 0.8, affects: ['dish', 'feed', 'mount'], label: 'Focal ratio (f/D)', tab: 'dish' },
+  thickness: {
+    def: 2.5,
+    min: 1.6,
+    max: 6,
+    affects: ['dish', 'feed', 'mount'],
+    label: 'Shell thickness',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  bedX: {
+    def: 220,
+    min: 140,
+    max: 1000,
+    affects: ['dish', 'plates'],
+    label: 'Printer width',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  bedY: {
+    def: 220,
+    min: 140,
+    max: 1000,
+    affects: ['dish', 'plates'],
+    label: 'Printer depth',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  bedZ: {
+    def: 250,
+    min: 60,
+    max: 1000,
+    affects: ['dish', 'plates'],
+    label: 'Printer height',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  margin: { def: 8, min: 2, max: 20, affects: ['dish', 'plates'], label: 'Bed margin', unit: 'mm', tab: 'dish' },
+  gap: {
+    def: 0.4,
+    min: 0.2,
+    max: 1,
+    affects: ['dish', 'feed'],
+    label: 'Face seam gap',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  resolution: {
+    def: 5,
+    min: 2,
+    max: 10,
+    affects: ['dish', 'feed'],
+    label: 'Mesh spacing',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  sectors: {
+    def: 0,
+    values: [6, 8, 10, 12, 14, 16],
+    zero: 'automatic',
+    affects: ['dish', 'feed'],
+    label: 'Petals',
+    tab: 'dish',
+  },
+  rows: {
+    def: 0,
+    min: 1,
+    max: 8,
+    whole: true,
+    zero: 'automatic',
+    affects: ['dish', 'feed'],
+    label: 'Rings',
+    tab: 'dish',
+  },
+  rearStyle: { def: 0, values: [0, 1], affects: ['dish', 'feed'], label: 'Rear construction', tab: 'dish' },
+  facetSize: {
+    def: 20,
+    min: 10,
+    max: 30,
+    affects: ['dish', 'feed'],
+    when: (p) => p.rearStyle > 0,
+    label: 'Facet grid pitch',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  packPlates: {
+    def: 1,
+    values: [0, 1],
+    affects: ['plates'],
+    label: 'Pack parts onto shared plates',
+    tab: 'printing',
+  },
+  staggerRings: { def: 1, values: [0, 1], affects: ['dish', 'feed'], label: 'Stagger adjacent rings', tab: 'dish' },
+  // With "fewest print plates" the segmentation is chosen by packing its candidates at this gap.
+  plateGap: {
+    def: 6,
+    min: 3,
+    max: 30,
+    affects: ['plates', 'dish'],
+    when: (p) => p.packPlates > 0 || fewestPlates(p),
+    only: { dish: fewestPlates },
+    label: 'Gap between parts',
+    unit: 'mm',
+    tab: 'printing',
+  },
+  seamJoint: { def: 0, values: [0, 1, 2, 3, 4], affects: ['dish', 'seams'], label: 'Seam method', tab: 'joints' },
+  clipFit: {
+    def: 0.05,
+    min: 0,
+    max: 0.1,
+    affects: ['seams'],
+    when: (p) => anySeam(p, [1, 2]),
+    label: 'Squeeze per side',
+    unit: 'mm',
+    tab: 'joints',
+  },
+  // Lever stations have the clip's window and grooves too.
+  clipDetent: {
+    def: 0.3,
+    min: 0.3,
+    max: 2,
+    affects: ['dish', 'seams'],
+    when: (p) => anySeam(p, [1, 2, 3]),
+    label: 'Detent depth',
+    unit: 'mm',
+    tab: 'joints',
+  },
+  clipMaterial: {
+    def: 0,
+    values: [0, 1, 2],
+    affects: ['text'],
+    when: (p) => anySeam(p, [1, 2]),
+    label: 'Clip material',
+    tab: 'joints',
+  },
+  clipAllowableStrain: {
+    def: 1.5,
+    min: 0.2,
+    max: 10,
+    affects: ['text'],
+    when: (p) => anySeam(p, [1, 2]),
+    label: 'Strain budget',
+    unit: '%',
+    tab: 'joints',
+  },
+  mountMode: { def: 0, values: [0, 1], affects: ['mount'], label: 'Mount', tab: 'mount' },
+  mountDrive: { def: 1, values: [0, 1], affects: ['mount'], when: mount, label: 'Elevation drive', tab: 'mount' },
+  azimuthKnob: {
+    def: 1,
+    values: [0, 1],
+    affects: ['mount'],
+    when: (p) => p.mountMode > 0 && p.mountBase > 0,
+    label: 'Azimuth knob',
+    tab: 'mount',
+  },
+  mountBase: { def: 1, values: [0, 1, 2], affects: ['mount'], when: mount, label: 'Azimuth base', tab: 'mount' },
+  mountArcLock: {
+    def: 0,
+    values: [0, 1],
+    affects: ['mount'],
+    when: (p) => p.mountMode > 0 && !p.mountDrive,
+    label: 'Elevation lock',
+    tab: 'mount',
+  },
+  mountSides: { def: 0, values: [0, 1, 2], affects: ['mount'], when: mount, label: 'Elevation arm', tab: 'mount' },
+  azimuth: {
+    def: 0,
+    min: -180,
+    max: 180,
+    affects: ['pose'],
+    when: mount,
+    label: 'Azimuth',
+    unit: '°',
+    tab: 'mount',
+  },
+  elevation: {
+    def: 30,
+    min: -10,
+    max: 100,
+    affects: ['pose'],
+    when: mount,
+    label: 'Elevation',
+    unit: '°',
+    tab: 'mount',
+  },
+  // The petals' records name the size at every seam, also where the method has no bolt.
+  seamBolt: {
+    def: 3,
+    values: [3, 4],
+    affects: ['dish', 'seams'],
+    when: (p) => anySeam(p, [0, 2, 3]),
+    only: { dish: always },
+    label: 'Seam bolt size',
+    unit: 'M',
+    tab: 'joints',
+  },
+  hubFlat: { def: 1, values: [0, 1], affects: ['dish', 'feed'], label: 'Hub front', tab: 'dish' },
+  rootThrough: { def: 0, values: [0, 1], affects: ['dish'], label: 'Petal-to-hub fastening', tab: 'joints' },
+  mountThrough: { def: 1, values: [0, 1], affects: ['dish', 'feed'], label: 'Hub-to-mount fastening', tab: 'joints' },
+  insertDiameter: {
+    def: 5.6,
+    min: 5.2,
+    max: 6,
+    affects: ['dish', 'feed', 'mount'],
+    when: inserts,
+    label: 'Heat-set insert hole',
+    unit: 'mm',
+    tab: 'joints',
+  },
+  collectorDiameter: {
+    def: 30,
+    min: 8,
+    max: 120,
+    affects: ['dish', 'feed'],
+    when: collector,
+    label: 'Insert diameter',
+    unit: 'mm',
+    tab: 'feed',
+  },
+  collectorAngle: {
+    def: 25,
+    min: 10,
+    max: 60,
+    affects: ['dish', 'feed'],
+    when: collector,
+    label: 'Insert beam half-angle',
+    unit: '°',
+    tab: 'feed',
+  },
+  bowlDiameter: {
+    def: 90,
+    min: 56,
+    max: 400,
+    affects: ['dish', 'feed'],
+    when: (p) => p.feedMode === 3 && !p.autoSecondary,
+    label: 'Bowl diameter',
+    unit: 'mm',
+    tab: 'feed',
+  },
+  mastDiameter: {
+    def: 16,
+    min: 6,
+    max: 25.4,
+    affects: ['dish', 'feed'],
+    when: (p) => p.feedMode === 3 || p.feedMode === 4,
+    label: 'Mast tube diameter',
+    unit: 'mm',
+    tab: 'feed',
+  },
+  legDiameter: {
+    def: 20,
+    min: 8,
+    max: 25.4,
+    affects: ['mount'],
+    when: (p) => p.mountMode > 0 && p.mountBase === 2,
+    label: 'Leg diameter',
+    unit: 'mm',
+    tab: 'mount',
+  },
+  legSplay: {
+    def: 20,
+    min: 10,
+    max: 30,
+    affects: ['mount'],
+    when: (p) => p.mountMode > 0 && p.mountBase === 2,
+    label: 'Leg splay',
+    unit: '°',
+    tab: 'mount',
+  },
+  rimBand: { def: 3, values: [0, 1, 2, 3], affects: ['dish'], label: 'Rim band', tab: 'dish' },
+  rimDepth: {
+    def: 14,
+    min: 6,
+    max: 30,
+    affects: ['dish'],
+    when: (p) => p.rimBand > 0,
+    label: 'Rim wall depth',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  rimLip: {
+    def: 1,
+    min: 0,
+    max: 3,
+    affects: ['dish'],
+    when: (p) => p.rimBand > 0,
+    label: 'Front lip',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  ribs: { def: 0, values: [0, 1, 2, 3], affects: ['dish'], label: 'Underside ribs', tab: 'dish' },
+  ribHeight: {
+    def: 2.5,
+    min: 1,
+    max: 6,
+    affects: ['dish'],
+    when: (p) => Boolean(p.ribs & 1),
+    label: 'Rib height',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  ribPitch: {
+    def: 50,
+    min: 25,
+    max: 120,
+    affects: ['dish'],
+    when: (p) => Boolean(p.ribs & 1),
+    label: 'Rib spacing',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  ringHeight: {
+    def: 3,
+    min: 2,
+    max: 6,
+    affects: ['dish'],
+    when: (p) => Boolean(p.ribs & 2),
+    label: 'Ring height',
+    unit: 'mm',
+    tab: 'dish',
+  },
+  rimSupport: { def: 1, values: [0, 1], affects: ['dish'], label: 'Breakaway rim support', tab: 'printing' },
+  supportStyle: { def: 0, values: [0, 1], affects: ['dish'], when: support, label: 'Support style', tab: 'printing' },
+  supportGap: {
+    def: 0.2,
+    min: 0.15,
+    max: 0.8,
+    affects: ['dish'],
+    when: support,
+    label: 'Support gap to rim',
+    unit: 'mm',
+    tab: 'printing',
+  },
+  supportWall: {
+    def: 1.7,
+    min: 1.6,
+    max: 8,
+    affects: ['dish'],
+    when: support,
+    label: 'Support thickness',
+    unit: 'mm',
+    tab: 'printing',
+  },
+  supportLean: {
+    def: 12,
+    min: 0,
+    max: 30,
+    affects: ['dish'],
+    when: supportWall,
+    label: 'Support lean',
+    unit: '°',
+    tab: 'printing',
+  },
+  supportRibs: {
+    def: 1,
+    min: 0,
+    max: 4,
+    whole: true,
+    affects: ['dish'],
+    when: supportWall,
+    label: 'Support ribs',
+    tab: 'printing',
+  },
+  tinePitch: {
+    def: 2,
+    min: 1,
+    max: 12,
+    affects: ['dish'],
+    when: support,
+    label: 'Tine spacing',
+    unit: 'mm',
+    tab: 'printing',
+  },
+  tineWidth: {
+    def: 1,
+    min: 0.4,
+    max: 2,
+    affects: ['dish'],
+    when: support,
+    label: 'Tine width',
+    unit: 'mm',
+    tab: 'printing',
+  },
+  tineHeight: {
+    def: 0.5,
+    min: 0.2,
+    max: 1.5,
+    affects: ['dish'],
+    when: support,
+    label: 'Tine height',
+    unit: 'mm',
+    tab: 'printing',
+  },
+  polarizer: {
+    def: 0,
+    values: [0, 1],
+    affects: ['dish', 'feed'],
+    when: (p) => p.feedMode === 1 || p.feedMode === 3,
+    label: 'Polarizer',
+    tab: 'feed',
+  },
+  polarization: { def: 0, values: [0, 1, 2], affects: ['pose'], when: feed, label: 'Polarization', tab: 'feed' },
+  feedSkew: {
+    def: 0,
+    min: -90,
+    max: 90,
+    affects: ['pose'],
+    when: (p) => p.feedMode > 0 && !p.polarization,
+    label: 'Polarization angle',
+    unit: '°',
+    tab: 'feed',
+  },
+  feedCollar: {
+    def: 1,
+    values: [0, 1],
+    affects: ['dish', 'feed'],
+    when: (p) => p.feedMode > 0 && p.feedMode !== 2,
+    label: 'Feed collar',
+    tab: 'feed',
+  },
+  feedOuter: {
+    def: 40,
+    min: 16,
+    max: 60,
+    affects: ['dish', 'feed'],
+    when: (p) => p.feedMode === 1 || p.feedMode === 4,
+    label: 'Feed outside diameter',
+    unit: 'mm',
+    tab: 'feed',
+  },
+  throatDiameter: {
+    def: 20,
+    min: 12,
+    max: 35,
+    affects: ['dish', 'feed'],
+    when: cartridge,
+    label: 'Feed throat diameter',
+    unit: 'mm',
+    tab: 'feed',
+  },
+  plasticEr: {
+    def: 2.75,
+    min: 2.4,
+    max: 3.2,
+    affects: ['dish', 'feed'],
+    when: (p) => cartridge(p) || p.feedMode === 4,
+    label: 'Plastic permittivity',
+    tab: 'feed',
+  },
+  filament: { def: 0, values: [0, 1, 2, 3], affects: ['text'], label: 'Filament', tab: 'printing' },
 };
-export const limits = {
-  zScale: [97, 103],
-  segmentGoal: [0, 1],
-  rootBolt: [3, 5],
-  mountBolt: [3, 5],
-  jointBolt: [3, 5],
-  clampBolt: [6, 10],
-  standBolt: [4, 6],
-  legBolt: [0, 6],
-  rootSeat: [0, 1],
-  mountSeat: [0, 1],
-  headSeat: [0, 1],
-  nutSeat: [0, 1],
-  standSeat: [0, 1],
-  hubFloat: [0, 0.6],
-  feedMode: [0, 4],
-  feedLegs: [0, 4],
-  rodDiameter: [0, 12.7],
-  rodClearance: [0.15, 0.7],
-  feedPayload: [1, 2000],
-  phaseUnits: [0, 1],
-  autoSecondary: [0, 1],
-  secondaryWaves: [2, 10],
-  phaseOffset: [-150, 150],
-  secondaryPosition: [0.6, 0.95],
-  backFocus: [-200, -5],
-  frequencyGHz: [0, 100],
-  diameter: [260, 1200],
-  fd: [0.25, 0.8],
-  thickness: [1.6, 6],
-  bedX: [140, 1000],
-  bedY: [140, 1000],
-  bedZ: [60, 1000],
-  margin: [2, 20],
-  gap: [0.2, 1],
-  resolution: [2, 10],
-  sectors: [0, 16],
-  rows: [0, 8],
-  rearStyle: [0, 1],
-  facetSize: [10, 30],
-  packPlates: [0, 1],
-  staggerRings: [0, 1],
-  plateGap: [3, 30],
-  seamJoint: [0, 4],
-  clipFit: [0, 0.1],
-  clipDetent: [0.3, 2],
-  clipMaterial: [0, 2],
-  clipAllowableStrain: [0.2, 10],
-  mountMode: [0, 1],
-  mountDrive: [0, 1],
-  azimuthKnob: [0, 1],
-  mountBase: [0, 2],
-  mountArcLock: [0, 1],
-  mountSides: [0, 2],
-  azimuth: [-180, 180],
-  elevation: [-10, 100],
-  seamBolt: [3, 4],
-  hubFlat: [0, 1],
-  rootThrough: [0, 1],
-  mountThrough: [0, 1],
-  insertDiameter: [5.2, 6],
-  collectorDiameter: [8, 120],
-  collectorAngle: [10, 60],
-  bowlDiameter: [56, 400],
-  mastDiameter: [6, 25.4],
-  legDiameter: [8, 25.4],
-  legSplay: [10, 30],
-  rimBand: [0, 3],
-  rimDepth: [6, 30],
-  rimLip: [0, 3],
-  ribs: [0, 3],
-  ribHeight: [1, 6],
-  ribPitch: [25, 120],
-  ringHeight: [2, 6],
-  rimSupport: [0, 1],
-  supportStyle: [0, 1],
-  supportGap: [0.15, 0.8],
-  supportWall: [2, 8],
-  supportLean: [0, 30],
-  supportRibs: [0, 4],
-  tinePitch: [1, 12],
-  tineWidth: [0.4, 2],
-  tineHeight: [0.2, 1.5],
-  polarizer: [0, 1],
-  polarization: [0, 2],
-  feedSkew: [-90, 90],
-  feedCollar: [0, 1],
-  feedOuter: [16, 60],
-  throatDiameter: [12, 35],
-  plasticEr: [2.4, 3.2],
-  filament: [0, 3],
+const allowed = (s) => s.values ?? [s.min, s.max];
+export const defaults = Object.fromEntries(Object.entries(PARAMS).map(([k, s]) => [k, s.def]));
+// Smallest and largest accepted number: for sliders, and for a first check. isAllowed knows the gaps between.
+export const limits = Object.fromEntries(
+  Object.entries(PARAMS).map(([k, s]) => {
+    const all = s.zero ? [0, ...allowed(s)] : allowed(s);
+    return [k, [Math.min(...all), Math.max(...all)]];
+  }),
+);
+export const isAllowed = (k, v) => {
+  const s = PARAMS[k];
+  if (!Number.isFinite(v)) return false;
+  if (s.zero && v === 0) return true;
+  if (s.values) return s.values.includes(v);
+  return v >= s.min && v <= s.max && (!s.whole || Number.isInteger(v));
 };
+export const applies = (k, p) => (PARAMS[k].when ?? always)(p);
+// Whether a change of setting k can alter the meshes behind a memo ('dish', 'feed' or 'mount') in a design like p.
+export const reaches = (k, mesh, p) =>
+  PARAMS[k].affects.includes(mesh) && (PARAMS[k].only?.[mesh] ?? PARAMS[k].when ?? always)(p);
 // Feed layouts: 0 none, 1 prime focus, 2 Cassegrain (convex secondary), 3 Gregorian collector (concave bowl + insert mast),
 // 4 polarizer disc (a flat strip-grid reflector that turns on its center, facing a small feed on the mast).
 // Polarization: polarizer 1 adds a quarter-wave cartridge for a feed with a round throat (throatDiameter, its bore). The
@@ -270,13 +808,7 @@ export const WEDGE = {
 };
 export const wedgeKey = (clear = WEDGE.clear) => ({ u: WEDGE.slotU - 2 * clear, y: WEDGE.slotY - 2 * clear });
 // Any seam with clips, levers or both, globally or through a per-joint choice: the clip mount needs elevation ≥ -7.5°.
-export const seamHardware = (p) =>
-  Boolean(
-    p.seamJoint ||
-    [...Object.values(p.connections?.families || {}), ...Object.values(p.connections?.joints || {})].some(
-      (c) => c.seamJoint,
-    ),
-  );
+export const seamHardware = (p) => seamList(p).some((c) => Boolean(c.seamJoint));
 // Seam bolt size: M3 (Ø3.4 bore, Ø10 seats) or M4 (Ø4.5 bore, Ø11 seats, larger pads).
 export const SEAM_BOLT = {
   3: {
@@ -350,82 +882,53 @@ export const stockLength = (need) =>
 export const stockDown = (max) =>
   [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 30, 35, 40, 45, 50].filter((l) => l <= max + 1e-9).pop();
 export const JOINT = { revision: INTERFACE_REVISION, wall: 3, depth: 14, boss: 5, insertDepth: 7, insertMaxLength: 6 };
+// "3 or 4", "M6, M8 or M10"
+const orList = (list) => (list.length > 1 ? list.slice(0, -1).join(', ') + ' or ' + list.at(-1) : String(list[0]));
+// What a setting accepts, as a sentence: "Dish diameter must be 260 to 1200 mm."
+export function allowedText(k) {
+  const s = PARAMS[k],
+    unit = !s.unit || s.unit === 'M' ? '' : /^[°%]/.test(s.unit) ? s.unit : ' ' + s.unit,
+    range = s.values
+      ? orList(s.values.map((v) => (s.unit === 'M' ? 'M' : '') + v))
+      : `${s.whole ? 'a whole number from ' : ''}${s.min} to ${s.max}`;
+  return `${s.label} must be ${range}${unit}${s.zero ? `, or 0 for ${s.zero}` : ''}.`;
+}
+// The accepted value nearest to v, or the default when v is not a number.
+const nearest = (k, v) => {
+  const s = PARAMS[k];
+  if (!Number.isFinite(v)) return s.def;
+  if (s.values) return s.values.reduce((a, b) => (Math.abs(b - v) < Math.abs(a - v) ? b : a));
+  const x = Math.min(s.max, Math.max(s.min, v));
+  return s.whole ? Math.round(x) : x;
+};
 export function validate(p) {
   validateConnections(p.connections);
-  for (const [k, [a, b]] of Object.entries(limits))
-    if (!Number.isFinite(p[k]) || p[k] < a || p[k] > b) throw Error(`${k} must be between ${a} and ${b}.`);
-  if (p.seamBolt !== 3 && p.seamBolt !== 4) throw Error('seamBolt must be 3 (M3) or 4 (M4).');
-  if (![6, 8, 10].includes(p.clampBolt)) throw Error('clampBolt must be 6, 8 or 10 (M6, M8 or M10).');
-  if (![0, 3, 4, 5, 6].includes(p.legBolt)) throw Error('legBolt must be 0 (automatic) or 3 to 6.');
-  for (const k of [
-    'feedMode',
-    'feedLegs',
-    'phaseUnits',
-    'autoSecondary',
-    'sectors',
-    'rows',
-    'rearStyle',
-    'packPlates',
-    'staggerRings',
-    'seamJoint',
-    'clipMaterial',
-    'mountMode',
-    'mountDrive',
-    'azimuthKnob',
-    'polarizer',
-    'polarization',
-    'feedCollar',
-    'filament',
-    'mountBase',
-    'mountArcLock',
-    'mountSides',
-    'seamBolt',
-    'hubFlat',
-    'rootThrough',
-    'mountThrough',
-    'segmentGoal',
-    'rootBolt',
-    'mountBolt',
-    'jointBolt',
-    'clampBolt',
-    'standBolt',
-    'legBolt',
-    'rootSeat',
-    'mountSeat',
-    'headSeat',
-    'nutSeat',
-    'standSeat',
-    'rimBand',
-    'ribs',
-    'rimSupport',
-    'supportStyle',
-    'supportRibs',
-  ])
-    if (!Number.isInteger(p[k])) throw Error(k + ' must be a whole-number option.');
-  if (p.sectors && (p.sectors < 6 || p.sectors % 2))
-    throw Error('Choose automatic or an even petal count from 6 to 16.');
-  if (p.rodDiameter !== 0 && p.rodDiameter < 2)
-    throw Error('Rod diameter must be 2–12.7 mm, or 0 for automatic stock sizing.');
-  if (![0, 3, 4].includes(p.feedLegs)) throw Error('feedLegs must be 0 (automatic), 3 or 4.');
+  for (const k in PARAMS) if (!isAllowed(k, p[k])) throw new SettingError(allowedText(k), k, { [k]: nearest(k, p[k]) });
   if (p.feedMode && p.sectors && (p.feedLegs ? p.sectors % p.feedLegs : p.sectors % 4 && p.sectors % 3))
-    throw Error(
-      p.feedLegs
-        ? 'Petal count must be divisible by the rod count.'
-        : 'Rods need 6, 8, 12 or 16 petals, or automatic petals.',
-    );
+    throw p.feedLegs
+      ? new SettingError('Petal count must be divisible by the rod count.', 'feedLegs', { feedLegs: 0, sectors: 0 })
+      : new SettingError('Rods need 6, 8, 12 or 16 petals, or automatic petals.', 'sectors', { sectors: 0 });
+  const problem = feedProblem(p);
+  if (problem) throw problem;
   if (p.mountMode && p.mountDrive && (p.elevation < 0 || p.elevation > 90))
-    throw Error('elevation must be between 0 and 90: the geared drive runs between those stops.');
-  if (p.mountMode && seamHardware(p) && p.elevation < -7.5)
-    throw Error('Clip mount preview requires elevation at least -7.5°.');
-  if (
-    (usesClips(p) ||
-      [...Object.values(p.connections?.families || {}), ...Object.values(p.connections?.joints || {})].some((c) =>
-        usesClips(c),
-      )) &&
-    clipStrain(p) * 100 > p.clipAllowableStrain
-  )
-    throw Error(
-      `Clip strain ${(100 * clipStrain(p)).toFixed(2)}% exceeds your ${p.clipAllowableStrain}% budget. Reduce detent/squeeze or supply a qualified material budget.`,
+    throw new SettingError(
+      'With the geared drive, elevation must be between 0 and 90°: the drive runs between those stops.',
+      'elevation',
+      { elevation: p.elevation < 0 ? 0 : 90 },
     );
+  if (p.mountMode && seamHardware(p) && p.elevation < -7.5)
+    throw new SettingError(
+      'With clips, levers or wedge keys, elevation must be -7.5° or more: they need the room under the cradle.',
+      'elevation',
+      { elevation: -7.5 },
+    );
+  if (anySeam(p, [1, 2]) && clipStrain(p) * 100 > p.clipAllowableStrain) {
+    const softer = { clipDetent: PARAMS.clipDetent.min };
+    throw new SettingError(
+      `Clip strain ${(100 * clipStrain(p)).toFixed(2)}% is over your ${p.clipAllowableStrain}% budget. Lower the detent depth or the squeeze, or enter a higher budget if your material allows it.`,
+      'clipDetent',
+      clipStrain({ ...p, ...softer }) * 100 <= p.clipAllowableStrain ? softer : null,
+    );
+  }
   return p;
 }

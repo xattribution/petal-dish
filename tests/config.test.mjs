@@ -13,6 +13,7 @@ import {
   resolveConfig,
   isBaseline,
   configInfo,
+  AIM,
   handRows,
 } from '../src/core/config.js';
 import { VERSION } from '../src/core/version.js';
@@ -92,8 +93,8 @@ assert.equal(sweep.size, 72);
 // A hand arrangement round-trips through a real build: same rows, same code, same ID.
 {
   const m = build({ ...defaults, diameter: 600, bedX: 300, bedY: 300, bedZ: 330, mountMode: 1, rimSupport: 0 }),
-    next = movePlacement(m.plates, 'hub:1', 1, 0, 0, m.p);
-  assert(next, 'the hub moves to plate 1');
+    next = movePlacement(m.plates, 'hub:1', m.plates.length, 0, 0, m.p);
+  assert(next, 'the hub moves to a plate of its own');
   m.plates = next;
   m.manualPacking = true;
   const cfg = modelConfig(m),
@@ -185,7 +186,7 @@ assert.equal(sweep.size, 72);
   assert.equal(r.params.diameter, 500);
   const bad = configOf({ ...defaults, printSelection: ALL });
   bad.p.diameter = 5000;
-  assert.throws(() => resolveConfig(roundTrip(bad)), /diameter must be between/);
+  assert.throws(() => resolveConfig(roundTrip(bad)), /Dish diameter must be 260 to 1200 mm/);
   const legs = configOf({ ...defaults, printSelection: ALL });
   legs.p.feedMode = 1;
   legs.p.sectors = 10;
@@ -194,12 +195,26 @@ assert.equal(sweep.size, 72);
 for (const [text, message] of [
   ['hello', /Paste a PETAL code/],
   ['P1.AAAA', /damaged/],
+  ['P1.', /damaged/],
   ['P1.' + Buffer.from('not deflate').toString('base64url'), /damaged/],
   ['P2.abcdefghijkl', /newer version/],
   ['{"name":"x"}', /not a PETAL configuration/],
   ['{oops', /not a PETAL configuration/],
 ])
   assert.throws(() => readConfig(text), message, text);
+
+// Turning a dish or its feed does not make another design: the aim is in the code, not in the ID.
+{
+  const cfg = (change) => configOf({ ...defaults, feedMode: 1, mountMode: 1, printSelection: ALL, ...change }),
+    still = cfg({});
+  for (const k of AIM) {
+    const turned = cfg({ [k]: defaults[k] + 1 });
+    assert.equal(configId(turned), configId(still), k);
+    assert.equal(resolveConfig(roundTrip(turned)).params[k], defaults[k] + 1, k);
+    assert(!isBaseline(configOf({ ...defaults, printSelection: ALL, [k]: defaults[k] + 1 })), k);
+  }
+  assert.notEqual(configId(cfg({ diameter: 500 })), configId(still));
+}
 
 // Frozen format: this code was made with P1 on 2026-10-09. It must keep loading as exactly this design.
 {

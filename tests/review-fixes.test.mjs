@@ -5,14 +5,17 @@ import { manifest, guide } from '../src/export/exports.js';
 // Joint IDs: with 6 petals, odd diameters put seam endpoints exactly on a 0.05 mm rounding boundary; both petals
 // sharing a seam must still produce the same ID, so overrides and fit strips work.
 for (const diameter of [341, 383]) {
-  const m = build({ diameter }),
+  const m = build({ diameter, sectors: 6 }),
     seams = connectionCatalog(m).filter((j) => j.family === 'radial');
   assert.equal(seams.length, 6, diameter + ' mm: six radial seams');
   assert(
     seams.every((j) => j.parts.length === 2),
     diameter + ' mm: every seam two-sided',
   );
-  assert(connectionCoupon(build({ diameter, connections: { families: { radial: { seamJoint: 2 } } } })).length > 0);
+  assert(
+    connectionCoupon(build({ diameter, sectors: 6, connections: { families: { radial: { seamJoint: 2 } } } })).length >
+      0,
+  );
 }
 console.log('PASS joint IDs pair across odd diameters; fit strips export with overrides');
 // Faceted rear + staggered rings + clips/levers: both halves of a ring seam use the same station levels.

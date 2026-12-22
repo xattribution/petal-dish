@@ -2,7 +2,7 @@
 // build, which itself starts from the plan.
 import { defaults, limits, validate } from './core/params.js';
 import { packParts } from './core/mesh.js';
-import { petalFootprints, estimatePlates } from './dish/plan.js';
+import { fewerPlates, petalFootprints, estimatePlates } from './dish/plan.js';
 import { build } from './build.js';
 // Largest dish whose kit packs onto `plates` beds, with any petal count and rings and every other setting as given.
 // Binary search on the diameter in 5 mm steps, on packed estimates (the petals' coarse footprints on the packer's own grid,
@@ -21,9 +21,8 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
       for (const n of [6, 8, 10, 12, 14, 16]) {
         const fp = petalFootprints(coarse, n, rows);
         if (!fp) continue;
-        const count = estimatePlates(p, n, fp, undefined, printed);
-        if (!pick || count < pick.plates || (count === pick.plates && n * rows < pick.n * pick.rows))
-          pick = { n, rows, plates: count };
+        const found = { n, rows, plates: estimatePlates(p, n, fp, undefined, printed) };
+        if (!pick || fewerPlates(found, pick) < 0) pick = found;
       }
       if (pick && rows >= pick.rows + 1) break;
     }

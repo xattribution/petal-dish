@@ -46,6 +46,8 @@ function bandFoot(p, R, rimZ) {
 // How far in from the rim the band reaches (its foot or its fillet). Seam hardware stops short of it.
 export const rimReach = (p) =>
   p.rimBand ? Math.max(RIM.wall + RIM.gusset, -Math.min(...bandFoot(p, 0, 0).map(([r]) => r))) : 0;
+// How far the band reaches behind the shell's rear surface at the rim.
+export const rimBack = (p) => (p.rimBand ? -Math.min(...bandFoot(p, 0, 0).map(([, z]) => z)) : 0);
 // Ear-clipping triangulation of a simple polygon ([x, y] points), for the end caps of a non-convex section.
 function triangulate(poly) {
   const cross = (a, b, c) =>

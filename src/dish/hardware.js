@@ -2,7 +2,7 @@
 // and the mount.
 import { rootChoice, mountChoice } from '../core/connections.js';
 import { WEDGE, seamBolt, FASTENER, insertPilot, stockLength, stockDown } from '../core/params.js';
-import { rootHole, mountHole, rootBottom, hubSeatFloor, rootSeatFloor } from './datums.js';
+import { mountHole, rootBottom, hubSeatFloor, rootSeatFloor } from './datums.js';
 import { seamStations } from './seams.js';
 export const hubMountGrip = (p, n) => hubSeatFloor(p, n) - (rootBottom(p) - 6);
 // Hub-to-mount through bolt, before the adapter plate: from the hub rear to the nut, which sits in the front seat or, with
@@ -33,7 +33,6 @@ function rootMountHardware(m, screw) {
     M = p.mountBolt,
     FR = FASTENER[R],
     FM = FASTENER[M],
-    RH = rootHole(p),
     MH = mountHole(p),
     foot = m.feed?.mast ? m.feed.mast.flange : 0;
   const inserts = [];
@@ -81,7 +80,7 @@ function rootMountHardware(m, screw) {
           : `M${M} / select from actual adapter stack`,
       quantity: 4,
       note: mt
-        ? `60 mm BCD; Ø${(2 * MH.r).toFixed(1)} through the hub. Head behind the adapter; ${foot ? `washer and nut on top of the ${foot} mm collector mast foot, which these bolts also clamp` : p.mountSeat ? 'washer and nut on the hub front' : `washer and nut in the Ø${2 * MH.seatR} seats on the hub front`}. Use ${screw} mm plus your adapter thickness, rounded up.`
+        ? `60 mm BCD; Ø${(2 * MH.r).toFixed(1)} through the hub. Head behind the adapter; ${foot ? `washer and nut on top of the ${foot} mm mast foot, which these bolts also clamp` : p.mountSeat ? 'washer and nut on the hub front' : `washer and nut in the Ø${2 * MH.seatR} seats on the hub front`}. Use ${screw} mm plus your adapter thickness, rounded up.`
         : `60 mm BCD. Target ${FM.insert - 2}–${FM.insert - 1} mm entry; never bottom out in the ${FM.insert + 1} mm pocket.`,
     },
     ...(mt
@@ -145,20 +144,24 @@ function wedgeHardware(m, w) {
     },
     {
       item: 'optional cable tie',
-      spec: '3.6 mm wide, at least 150 mm, UV-stabilised PA66',
+      spec: '3.6 mm wide, at least 150 mm, UV-stabilized PA66',
       quantity: 'as needed',
       note: 'Same slot, instead of a wedge key: through both walls and around both flange bottoms; about 100–200 N. Replace yearly.',
     },
   ];
 }
+// How to reach the seam bolts with a tool. bolted: some radial seams take bolts alone, and those reach close to the rim.
+const reachNote = (m, bolted) =>
+  (bolted && m.p.rimBand
+    ? ' At the last bolt before the rim use an L-shaped or ball-end hex key: the rim band is in the way of a straight driver.'
+    : '') +
+  (m.layout.rows > 1
+    ? ' At the seams between two rings put the nut on the hub side and turn the screw from the rim side.'
+    : '');
 function legacyHardwareSchedule(m) {
   const seams = seamStations(m.parts),
     sj = m.p.seamJoint,
     clips = m.parts.find((p) => p.kind === 'clip'),
-    rt = !!m.p.rootThrough,
-    mt = !!m.p.mountThrough,
-    n = m.layout.n,
-    inserts = (rt ? 0 : n) + (mt ? 0 : 4),
     screw = mountScrew(m);
   const SB = seamBolt(m.p),
     levers = m.parts.find((p) => p.id === 'seam-lever-lever');
@@ -195,7 +198,9 @@ function legacyHardwareSchedule(m) {
                 ? `At the ${m.boltStations} ring-junction stations with no room for a lever. `
                 : sj
                   ? 'Optional at any station instead of a clip. '
-                  : '') + 'Through both flanges from either side; a few threads past the nut.',
+                  : '') +
+              'Through both flanges from either side; a few threads past the nut.' +
+              reachNote(m, sj === 0),
           },
           {
             item: 'seam nut',
@@ -231,7 +236,12 @@ function mixedHardwareSchedule(m) {
           item: 'seam screw',
           spec: SB.screw,
           quantity: c.bolts[size],
-          note: 'Match M' + size + ' holes.' + (small ? ' Bolts + clips stations also take a clip instead.' : ''),
+          note:
+            'Match M' +
+            size +
+            ' holes.' +
+            (small ? ' Bolts + clips stations also take a clip instead.' : '') +
+            reachNote(m, plain > 0),
         },
         { item: 'seam nut', spec: SB.nut, quantity: c.bolts[size] },
       );

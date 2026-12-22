@@ -58,10 +58,10 @@ const cases = [
 ];
 for (const c of cases) {
   const m = build({ ...defaults, ...c }),
-    plain = build({ ...defaults, ...c, rimSupport: 0 }),
-    rows = m.layout.rows,
+    // in the same layout: petals without the support can pack onto fewer plates in another one
+    { n, rows } = m.layout,
+    plain = build({ ...defaults, ...c, rimSupport: 0, sectors: n, rows }),
     label = JSON.stringify(c);
-  assert.deepEqual([m.layout.n, rows], [plain.layout.n, plain.layout.rows], label + ' same segmentation');
   for (const part of m.parts.filter((p) => p.kind === 'panel')) {
     const base = plain.parts.find((p) => p.id === part.id),
       name = label + ' ' + part.id,
@@ -114,12 +114,11 @@ for (const c of cases) {
       assert(Math.abs(both.raw.volume() - volume(part.output)) < 1, name + ' file is petal ∪ support');
       assert.equal(both.raw.decompose().filter((x) => x.volume() > 0).length, 1, name + ' one connected print');
       // the wall alone, in the petal's frame, moved toward the petal by almost the gap, does not reach it
-      const n = m.layout.n,
-        wall = rimSupport(m.p, n, part.mesh, { tines: false }).solid.transform((q) => [
-          q[0],
-          q[1],
-          q[2] - (m.p.supportGap - 0.03),
-        ]);
+      const wall = rimSupport(m.p, n, part.mesh, { tines: false }).solid.transform((q) => [
+        q[0],
+        q[1],
+        q[2] - (m.p.supportGap - 0.03),
+      ]);
       assert(wall.intersect(solid(part.mesh)).raw.volume() < 1e-6, name + ' wall clear of the rim');
     });
     // tines from just above the bed to near the top, never further apart than the setting

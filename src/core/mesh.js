@@ -1,3 +1,4 @@
+import { SettingError } from './setting-error.js';
 const PI = Math.PI,
   TAU = 2 * PI;
 export const zAt = (r, p) => (r * r) / (4 * p.diameter * p.fd);
@@ -218,29 +219,64 @@ export function mergeMeshes(meshes) {
   }
   return { v, f };
 }
-export function binarySTL(mesh) {
-  mesh = compactMesh({ v: mesh.v.map((p) => p.map(Math.fround)), f: mesh.f });
-  const ab = new ArrayBuffer(84 + mesh.f.length * 50),
+// A mesh as files carry it: single precision, as STL stores it, with vertices closer than 0.1 micrometer joined so that no
+// two of them can round to the same point once the part is moved to its place on a plate. Checked closed. Kept per mesh,
+// because the weld is most of the cost of writing a file and every copy of a part can share it.
+const weldedMeshes = new WeakMap();
+export function weldedMesh(mesh) {
+  let welded = weldedMeshes.get(mesh);
+  if (!welded) {
+    const single = { v: mesh.v.map((q) => q.map(Math.fround)), f: mesh.f };
+    try {
+      welded = weldRepair(single, 1e4);
+    } catch {
+      welded = compactMesh(single);
+    }
+    const at = new Map(),
+      v = [];
+    for (const face of welded.f) for (const i of face) if (!at.has(i)) at.set(i, v.push(welded.v[i]) - 1);
+    welded = { v, f: welded.f.map((face) => face.map((i) => at.get(i))) };
+    weldedMeshes.set(mesh, welded);
+  }
+  return welded;
+}
+function writeSTL(meshes) {
+  const count = meshes.reduce((n, m) => n + m.f.length, 0),
+    ab = new ArrayBuffer(84 + count * 50),
     d = new DataView(ab);
   new Uint8Array(ab, 0, 80).set(new TextEncoder().encode('PETAL / millimeters / procedural mesh'));
-  d.setUint32(80, mesh.f.length, true);
+  d.setUint32(80, count, true);
   let k = 84;
-  for (const face of mesh.f) {
-    const [a, b, c] = face.map((i) => mesh.v[i]),
-      u = b.map((x, i) => x - a[i]),
-      v = c.map((x, i) => x - a[i]);
-    let norm = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
-      len = Math.hypot(...norm);
-    norm = norm.map((x) => x / (len || 1));
-    for (const x of [...norm, ...a, ...b, ...c]) {
-      d.setFloat32(k, x, true);
-      k += 4;
+  for (const { v, f } of meshes)
+    for (const [i, j, l] of f) {
+      const a = v[i],
+        b = v[j],
+        c = v[l],
+        ux = b[0] - a[0],
+        uy = b[1] - a[1],
+        uz = b[2] - a[2],
+        wx = c[0] - a[0],
+        wy = c[1] - a[1],
+        wz = c[2] - a[2],
+        nx = uy * wz - uz * wy,
+        ny = uz * wx - ux * wz,
+        nz = ux * wy - uy * wx,
+        len = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+      d.setFloat32(k, nx / len, true);
+      d.setFloat32(k + 4, ny / len, true);
+      d.setFloat32(k + 8, nz / len, true);
+      k += 12;
+      for (const q of [a, b, c]) {
+        d.setFloat32(k, q[0], true);
+        d.setFloat32(k + 4, q[1], true);
+        d.setFloat32(k + 8, q[2], true);
+        k += 12;
+      }
+      k += 2; // attribute bytes, zero
     }
-    d.setUint16(k, 0, true);
-    k += 2;
-  }
   return ab;
 }
+export const binarySTL = (mesh) => writeSTL([weldedMesh(mesh)]);
 export function volume(mesh) {
   let sum = 0;
   for (const [i, j, k] of mesh.f) {
@@ -252,11 +288,20 @@ export function volume(mesh) {
   return sum / 6;
 }
 export { packParts, packAll, plateRows, manualPlates, movePlacement, footprint, PACK } from '../export/pack.js';
-export function packedPlateMesh(plate) {
-  return mergeMeshes(
-    plate.placements.map(({ part, yaw, x, y }) => {
-      const mesh = rotateBed(part.output, yaw);
-      return { v: mesh.v.map((v) => [v[0] + x, v[1] + y, v[2]]), f: mesh.f };
+const placed = (mesh, { yaw, x, y }) => {
+  const m = rotateBed(mesh, yaw);
+  return { v: m.v.map((v) => [v[0] + x, v[1] + y, v[2]]), f: m.f };
+};
+export const packedPlateMesh = (plate) => mergeMeshes(plate.placements.map((q) => placed(q.part.output, q)));
+// One plate as STL. Each part is welded once and its copies only moved. Moving can round two points together again (two
+// sheets a few micrometers apart); only such a copy is repaired anew.
+export function plateSTL(plate) {
+  return writeSTL(
+    plate.placements.map((q) => {
+      const m = placed(weldedMesh(q.part.output), q),
+        v = m.v.map((v) => v.map(Math.fround)),
+        distinct = new Set(v.map((q) => q.join())).size === v.length;
+      return distinct ? { v, f: m.f } : compactMesh({ v, f: m.f });
     }),
   );
 }
@@ -468,8 +513,9 @@ function weldRepair(mesh, precision) {
       edges.set(key, e);
     }
   if ([...edges.values()].some(([count, winding]) => count !== 2 || winding !== 0))
-    throw Error(
+    throw new SettingError(
       'Mesh has an unresolved seam. Change mesh spacing or segmentation and regenerate; no printable export was produced.',
+      'resolution',
     );
   return removeNumericalIslands(result);
 }
@@ -529,7 +575,8 @@ function repairFlatTriangles(mesh) {
     const i = queue[q],
       face = f[i];
     if (!face || area(face) > 1e-9) continue;
-    if (q > mesh.f.length * 4) throw Error('Mesh repair did not converge. Change the mesh spacing and regenerate.');
+    if (q > mesh.f.length * 4)
+      throw new SettingError('Mesh repair did not converge. Change the mesh spacing and regenerate.', 'resolution');
     let j = 0,
       dist = -1;
     for (let k = 0; k < 3; k++) {

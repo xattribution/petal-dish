@@ -3,7 +3,7 @@
 // the band, and the ribs are really there. Hardware fit with stiffeners on is covered by the
 // structure tests' stiffener cases.
 import assert from 'node:assert/strict';
-import { build, defaults, volume, zAt } from '../src/dish/geometry.js';
+import { build, defaults, rearDrop, volume, zAt } from '../src/dish/geometry.js';
 import { solid, solidScope } from '../src/core/solid.js';
 import { localPoint } from '../src/core/scene.js';
 import { rimReach, RIM } from '../src/dish/stiffeners.js';
@@ -78,12 +78,11 @@ const cases = [
 ];
 for (const c of cases) {
   const m = build({ ...defaults, ...c }),
-    plain = build({ ...defaults, ...c, rimBand: 0, ribs: 0 }),
-    n = m.layout.n,
+    // in the same layout: a petal without a band can pack onto fewer plates in another one
+    { n, rows } = m.layout,
+    plain = build({ ...defaults, ...c, rimBand: 0, ribs: 0, sectors: n, rows }),
     h = Math.PI / n,
-    R = m.p.diameter / 2,
-    rows = m.layout.rows;
-  assert.deepEqual([m.layout.n, m.layout.rows], [plain.layout.n, plain.layout.rows], 'same segmentation');
+    R = m.p.diameter / 2;
   for (const part of m.parts.filter((p) => p.kind === 'panel')) {
     const base = plain.parts.find((p) => p.id === part.id),
       label = JSON.stringify(c) + ' ' + part.id;
@@ -95,9 +94,11 @@ for (const c of cases) {
       mine = steep(part),
       plainSteep = steep(base),
       limit = Math.max(45, 360 / n) + 1.5;
+    // (the bolt seats in the upper flange of a petal with 10 or more to the ring do; without a band the last of them sits
+    // closer to the rim, so the plain petal counts whole)
     assert(
-      sum(mine.filter((x) => x.r < edge)) <= sum(plainSteep.filter((x) => x.r < edge)) + 1,
-      `${label}: ${sum(mine.filter((x) => x.r < edge)).toFixed(1)} mm² steep faces away from the band, plain ${sum(plainSteep.filter((x) => x.r < edge)).toFixed(1)}`,
+      sum(mine.filter((x) => x.r < edge)) <= sum(plainSteep) + 1,
+      `${label}: ${sum(mine.filter((x) => x.r < edge)).toFixed(1)} mm² steep faces away from the band, plain ${sum(plainSteep).toFixed(1)}`,
     );
     const worst = Math.max(0, ...mine.filter((x) => x.r >= edge && x.area > 0.05).map((x) => x.down));
     assert(worst <= limit, `${label}: band face ${worst.toFixed(1)}° from vertical, limit ${limit}`);
@@ -133,7 +134,7 @@ for (const c of cases) {
         const s = solid({ v: i.part.mesh.v.map((q) => localPoint(i, q)), f: i.part.mesh.f });
         ring = ring ? ring.union(s) : s;
       }
-      const rimZ = zAt(R, m.p) - m.p.thickness,
+      const rimZ = zAt(R, m.p) - rearDrop(R, m.p),
         z = rimZ - m.p.rimDepth / 2,
         r = R - RIM.wall / 2,
         section = ring.raw.slice(z),
