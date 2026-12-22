@@ -1,10 +1,26 @@
-import { scenePoint, dishPoint, explodeOffset, affine } from '../core/scene.js';
-// Orthographic preview. Geometry buffers are built once per model, view mode and mesh toggle; selection, explosion
-// and camera changes only redraw (explosion is a per-instance rigid offset passed as a uniform).
-const vs = `attribute vec3 position;attribute vec3 normal;uniform vec3 center,offset;uniform float yaw,pitch,scale,aspect,depthRange;uniform vec2 pan;varying vec3 n;void main(){vec3 p=position+offset-center;float c=cos(yaw),s=sin(yaw);p=vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);c=cos(pitch);s=sin(pitch);p=vec3(p.x,c*p.y+s*p.z,-s*p.y+c*p.z);gl_Position=vec4((p.x+pan.x)/(scale*aspect),(p.y+pan.y)/scale,-p.z/depthRange,1.);n=normal;}`;
-const fs = `precision mediump float;varying vec3 n;uniform vec3 color;uniform float unlit;void main(){float light=.38+.62*abs(dot(n/max(length(n),.00001),normalize(vec3(-.35,-.45,1.))));gl_FragColor=vec4(color*mix(light,1.,unlit),1.);}`;
+import { scenePoint, dishPoint, explodeOffset, affine, aimMotion } from '../core/scene.js';
+import { shade, wireframe, extent, union, bar, IDENTITY } from './viewer-geometry.js';
+import { signalPath } from './signal-path.js';
+// Orthographic preview. Each part's buffers are built once per model; every copy is a matrix, so changing the view,
+// selecting, exploding and aiming only redraw. The lights stand with the viewer: a part keeps its shape while it turns.
+const vs = `attribute vec3 position;attribute vec3 normal;uniform mat3 turn;uniform vec3 move,center;uniform float yaw,pitch,scale,aspect,depthRange,shortest;uniform vec2 pan;varying vec3 n;vec3 view(vec3 p){float c=cos(yaw),s=sin(yaw);p=vec3(c*p.x-s*p.y,s*p.x+c*p.y,p.z);c=cos(pitch);s=sin(pitch);return vec3(p.x,c*p.y+s*p.z,-s*p.y+c*p.z);}void main(){vec3 p=view(turn*position+move-center);gl_Position=vec4((p.x+pan.x)/(scale*aspect),(p.y+pan.y)/scale,-p.z/depthRange,1.);n=view(turn*normal);float l=length(n.xy);if(l<max(.5*shortest,min(shortest,abs(n.z))))gl_Position=vec4(2.,2.,2.,1.);}`;
+const fs = `precision mediump float;varying vec3 n;uniform vec3 color;uniform float unlit;void main(){vec3 m=n/max(length(n),.00001);if(m.z<0.)m=-m;float key=max(dot(m,normalize(vec3(-.45,.62,.65))),0.),fill=max(dot(m,normalize(vec3(.7,-.15,.55))),0.),shine=pow(max(dot(m,normalize(vec3(-.25,.34,.95))),0.),40.);vec3 lit=color*(.26+.62*key+.24*fill)+vec3(.09*shine);gl_FragColor=vec4(mix(lit,color,unlit),1.);}`;
 const ZERO = [0, 0, 0];
-// The page's accent color (CSS --accent) for selected parts and the drop target, so a re-theme reaches the preview too.
+const FLOOR_STEP = 100; // mm between the floor grid's lines
+// Part colors by what a part is for. Orange marks what hands turn, snap or push; everything else stays quiet. A theme can
+// override them with the CSS names on the left.
+const COLORS = {
+  '--part-petal': [0.78, 0.79, 0.82],
+  '--part-petal-alt': [0.62, 0.64, 0.69],
+  '--part-hub': [0.47, 0.51, 0.6],
+  '--part-mount': [0.33, 0.45, 0.6],
+  '--part-feed': [0.38, 0.62, 0.58],
+  '--part-hand': [0.95, 0.42, 0.18],
+  '--part-support': [0.5, 0.34, 0.32],
+  '--part-stock': [0.66, 0.7, 0.74],
+  '--part-other': [0.46, 0.48, 0.54],
+  '--accent': [0.61, 0.73, 1],
+};
 function cssColor(el, name, fallback) {
   try {
     const doc = el.ownerDocument,
@@ -14,93 +30,23 @@ function cssColor(el, name, fallback) {
   } catch {}
   return fallback;
 }
-// Bounds of a mesh under a 3 × 4 affine matrix.
-const extent = (mesh, M) => {
-  const min = [Infinity, Infinity, Infinity],
-    max = [-Infinity, -Infinity, -Infinity];
-  for (const v of mesh.v)
-    for (let k = 0; k < 3; k++) {
-      const x = M[k][0] * v[0] + M[k][1] * v[1] + M[k][2] * v[2] + M[k][3];
-      if (x < min[k]) min[k] = x;
-      if (x > max[k]) max[k] = x;
-    }
-  return { min, max };
-};
-const kindColor = (part, support) =>
+const HAND = /^mount-(worm|azimuth-knob)|^feed-.*(knob|dial|disc|index|cartridge)/;
+const colorName = (part, support) =>
   support
-    ? [0.9, 0.43, 0.3]
-    : part.kind === 'panel'
-      ? part.row % 2
-        ? [0.58, 0.6, 0.66]
-        : [0.72, 0.73, 0.76]
-      : part.kind === 'hub'
-        ? [0.88, 0.65, 0.34]
-        : part.kind === 'mount'
-          ? [0.35, 0.48, 0.64]
-          : part.kind === 'clip'
-            ? [0.95, 0.58, 0.25]
-            : part.kind === 'lever'
-              ? part.flex
-                ? [0.86, 0.8, 0.45]
-                : [0.8, 0.36, 0.3]
-              : part.kind === 'wedge'
-                ? [0.84, 0.62, 0.18]
-                : part.kind === 'feed'
-                  ? [0.42, 0.7, 0.62]
-                  : [0.46, 0.48, 0.54];
-// Flat-shaded triangle soup (and optional edge lines) for a mesh under an affine map [[a b c d] x3].
-function soup(mesh, M, wire) {
-  const v = mesh.v,
-    n = v.length,
-    W = new Float64Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    const q = v[i];
-    for (let k = 0; k < 3; k++) W[i * 3 + k] = M[k][0] * q[0] + M[k][1] * q[1] + M[k][2] * q[2] + M[k][3];
-  }
-  const f = mesh.f,
-    positions = new Float32Array(f.length * 9),
-    normals = new Float32Array(f.length * 9),
-    edges = wire ? new Float32Array(f.length * 18) : null;
-  const min = [Infinity, Infinity, Infinity],
-    max = [-Infinity, -Infinity, -Infinity];
-  for (let t = 0; t < f.length; t++) {
-    const a = f[t][0] * 3,
-      b = f[t][1] * 3,
-      c = f[t][2] * 3;
-    const ux = W[b] - W[a],
-      uy = W[b + 1] - W[a + 1],
-      uz = W[b + 2] - W[a + 2],
-      vx = W[c] - W[a],
-      vy = W[c + 1] - W[a + 1],
-      vz = W[c + 2] - W[a + 2];
-    let nx = uy * vz - uz * vy,
-      ny = uz * vx - ux * vz,
-      nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz) || 1;
-    nx /= l;
-    ny /= l;
-    nz /= l;
-    for (let j = 0; j < 3; j++) {
-      const s = f[t][j] * 3,
-        o = t * 9 + j * 3;
-      for (let k = 0; k < 3; k++) {
-        const x = W[s + k];
-        positions[o + k] = x;
-        if (x < min[k]) min[k] = x;
-        if (x > max[k]) max[k] = x;
-      }
-      normals[o] = nx;
-      normals[o + 1] = ny;
-      normals[o + 2] = nz;
-    }
-    if (edges) {
-      const o = t * 18,
-        pairs = [a, b, b, c, c, a];
-      for (let j = 0; j < 6; j++) for (let k = 0; k < 3; k++) edges[o + j * 3 + k] = W[pairs[j] + k];
-    }
-  }
-  return { positions, normals, edges, min, max };
-}
+    ? '--part-support'
+    : ['clip', 'lever', 'wedge'].includes(part.kind) || part.hand || HAND.test(part.id)
+      ? '--part-hand'
+      : part.kind === 'panel'
+        ? part.row % 2
+          ? '--part-petal-alt'
+          : '--part-petal'
+        : { hub: '--part-hub', mount: '--part-mount', feed: '--part-feed' }[part.kind] || '--part-other';
+// Home, rear and side angles. A dish on a mount faces the horizon, so its front is seen from the other side.
+const VIEWS = {
+  front: (mount) => (mount ? [2.62, 1.22] : [-0.35, 0.92]),
+  rear: (mount) => (mount ? [-0.5, 1.12] : [-0.35, 2.3]),
+  side: () => [-Math.PI / 2, Math.PI / 2],
+};
 export class Viewer {
   constructor(canvas) {
     this.canvas = canvas;
@@ -117,7 +63,11 @@ export class Viewer {
     this.jointSelection = null;
     this.frame = 0;
     this.dropPlate = -1;
-    this.accent = cssColor(canvas, '--accent', [0.61, 0.73, 1]);
+    this.colors = Object.fromEntries(Object.entries(COLORS).map(([k, v]) => [k, cssColor(canvas, k, v)]));
+    this.accent = this.colors['--accent'];
+    this.dimensions = false;
+    this.pose = null;
+    this.meshes = new Map();
     const gl = canvas.getContext('webgl', { antialias: true, alpha: true });
     if (!gl) throw Error('3D preview needs WebGL. Geometry and downloads still work.');
     this.gl = gl;
@@ -134,7 +84,20 @@ export class Viewer {
     gl.linkProgram(this.program);
     if (!gl.getProgramParameter(this.program, gl.LINK_STATUS)) throw Error('Preview shader could not link');
     this.loc = {};
-    for (const x of ['yaw', 'pitch', 'scale', 'aspect', 'center', 'offset', 'color', 'unlit', 'pan', 'depthRange'])
+    for (const x of [
+      'yaw',
+      'pitch',
+      'scale',
+      'aspect',
+      'center',
+      'turn',
+      'move',
+      'color',
+      'unlit',
+      'pan',
+      'depthRange',
+      'shortest',
+    ])
       this.loc[x] = gl.getUniformLocation(this.program, x);
     this.pos = gl.getAttribLocation(this.program, 'position');
     this.norm = gl.getAttribLocation(this.program, 'normal');
@@ -184,7 +147,7 @@ export class Viewer {
         primary = e.button === 0 && !e.shiftKey && this.navigation !== 'pan';
       if (primary && pointers.size === 0) {
         const hit = packing ? this.pick(e) : null,
-          main = hit?.copy && (hit.support ? this.objects.find((o) => o.copy === hit.copy && o.positions) : hit),
+          main = hit?.copy && (hit.support ? this.objects.find((o) => o.copy === hit.copy && !o.support) : hit),
           at = main && this.camera().ground(e);
         if (main && at) {
           clearGhost();
@@ -343,11 +306,15 @@ export class Viewer {
       this.yaw = 0;
       this.pitch = 0.85;
     } else {
-      this.yaw = -0.35;
-      this.pitch = 0.92;
+      [this.yaw, this.pitch] = VIEWS.front(this.model?.mount);
     }
     this.zoom = 1;
     this.pan = [0, 0];
+    this.requestDraw();
+  }
+  // Turn to the front, rear or side without changing the zoom.
+  look(name) {
+    [this.yaw, this.pitch] = VIEWS[name](this.model?.mount);
     this.requestDraw();
   }
   // Fit the scene again without turning it: for a model that grew, shrank or gained a mount or feed.
@@ -385,12 +352,16 @@ export class Viewer {
   // world point.
   slotCenter(i) {
     const g = this.grid;
-    return [((i % g.cols) - (g.cols - 1) / 2) * g.cell, ((g.rows - 1) / 2 - Math.floor(i / g.cols)) * g.cell, 0];
+    return [
+      ((i % g.cols) - (g.cols - 1) / 2) * g.cell,
+      ((g.rows - 1) / 2 - Math.floor(i / g.cols)) * (g.rowCell ?? g.cell),
+      0,
+    ];
   }
   slotAt([x, y]) {
     const g = this.grid,
       col = Math.round(x / g.cell + (g.cols - 1) / 2),
-      row = Math.round((g.rows - 1) / 2 - y / g.cell);
+      row = Math.round((g.rows - 1) / 2 - y / (g.rowCell ?? g.cell));
     if (col < 0 || col >= g.cols || row < 0 || row >= g.rows) return -1;
     return row * g.cols + col;
   }
@@ -435,8 +406,7 @@ export class Viewer {
     };
   }
   // The part under the pointer, in any view: nearest triangle along the view ray, at the part's exploded or dragged
-  // offset. Packed plate copies keep their world triangles; other parts are read from their mesh and placement matrix,
-  // so picking costs no extra memory. View transform inlined (no allocation per vertex): X = c·x − s·y,
+  // offset, read from the part's mesh and matrix. View transform inlined (no allocation per vertex): X = c·x − s·y,
   // Y' = s·x + c·y, then Y = cp·Y' + sp·z and depth = −sp·Y' + cp·z.
   pick(e) {
     const cam = this.camera(),
@@ -452,7 +422,7 @@ export class Viewer {
       vy = new Float64Array(3),
       vz = new Float64Array(3);
     for (const o of this.objects) {
-      if (o.lines || o.partId === undefined || (!o.positions && !o.mesh)) continue;
+      if (o.lines || o.partId === undefined || !o.mesh) continue;
       const off = o.drag || (o.dir || ZERO).map((x) => x * ex),
         C = (this.center || ZERO).map((v, k) => v - off[k]);
       if (o.min) {
@@ -473,27 +443,16 @@ export class Viewer {
         }
         if (X < x0 || X > x1 || Y < y0 || Y > y1) continue;
       }
-      const P = o.positions,
-        M = o.M,
-        V = o.mesh?.v,
-        F = o.mesh?.f,
-        n = P ? P.length / 9 : F.length;
+      const M = o.M,
+        V = o.mesh.v,
+        F = o.mesh.f,
+        n = F.length;
       for (let t = 0; t < n; t++) {
         for (let j = 0; j < 3; j++) {
-          let x, y, z;
-          if (P) {
-            x = P[t * 9 + j * 3];
-            y = P[t * 9 + j * 3 + 1];
-            z = P[t * 9 + j * 3 + 2];
-          } else {
-            const q = V[F[t][j]];
-            x = M[0][0] * q[0] + M[0][1] * q[1] + M[0][2] * q[2] + M[0][3];
-            y = M[1][0] * q[0] + M[1][1] * q[1] + M[1][2] * q[2] + M[1][3];
-            z = M[2][0] * q[0] + M[2][1] * q[1] + M[2][2] * q[2] + M[2][3];
-          }
-          x -= C[0];
-          y -= C[1];
-          z -= C[2];
+          const q = V[F[t][j]],
+            x = M[0][0] * q[0] + M[0][1] * q[1] + M[0][2] * q[2] + M[0][3] - C[0],
+            y = M[1][0] * q[0] + M[1][1] * q[1] + M[1][2] * q[2] + M[1][3] - C[1],
+            z = M[2][0] * q[0] + M[2][1] * q[1] + M[2][2] * q[2] + M[2][3] - C[2];
           const w = s * x + c * y;
           vx[j] = c * x - s * y;
           vy[j] = cp * w + sp * z;
@@ -528,8 +487,37 @@ export class Viewer {
     });
   }
   setModel(m) {
+    for (const g of this.meshes.values()) this.drop(g);
+    this.meshes.clear();
     this.model = m;
+    this.pose = null;
     this.rebuild();
+  }
+  // Tilt and turn the dish at once, without a new model: every printed part keeps its shape when the aim changes.
+  aim(elevation, azimuth) {
+    if (!this.model?.mount) return;
+    this.pose = { elevation, azimuth };
+    if (this.mode === 'layout') return;
+    for (const o of this.objects) this.place(o);
+    this.rebuildOverlays();
+  }
+  // The model as aimed now.
+  aimed(pose = this.pose) {
+    return pose ? { ...this.model, p: { ...this.model.p, ...pose } } : this.model;
+  }
+  // Set an assembled object's matrix and exploded direction for the current aim. Without `exact` the pick box is taken
+  // from the corners of the part's own box: loose, but it only has to skip parts far from the pointer.
+  place(o, exact = false) {
+    if (!o.inst) return;
+    const m = this.aimed(),
+      move = o.inst.part.kind === 'mount' && this.pose ? aimMotion(this.model, o.inst.part, this.pose) : null,
+      point = move ? (q) => move(scenePoint(this.model, o.inst, q)) : (q) => scenePoint(m, o.inst, q);
+    o.M = affine(point);
+    o.dir = o.stock ? explodeOffset(m, o.inst).map((x) => x * 0.6) : explodeOffset(m, o.inst);
+    if (exact) return Object.assign(o, extent(o.mesh, o.M));
+    const g = this.data(o.mesh),
+      corners = Array.from({ length: 8 }, (_, k) => g.min.map((x, j) => ((k >> j) & 1 ? g.max[j] : x)));
+    Object.assign(o, extent({ v: corners }, o.M));
   }
   buffer(data) {
     const gl = this.gl,
@@ -538,20 +526,45 @@ export class Viewer {
     gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
     return b;
   }
-  add(list, positions, normals, props) {
-    if (!positions.length) return;
-    list.push({
-      p: this.buffer(positions),
-      n: this.buffer(normals || new Float32Array(positions.length)),
-      count: positions.length / 3,
-      ...props,
-    });
+  // A mesh's buffers, built on first use and shared by every copy.
+  data(mesh) {
+    let g = this.meshes.get(mesh);
+    if (!g) {
+      const s = shade(mesh);
+      g = {
+        p: this.buffer(s.positions),
+        n: this.buffer(s.normals),
+        count: s.positions.length / 3,
+        edges: s.edges.length ? this.lines(s.edges, true) : null,
+        ...extent(mesh, IDENTITY),
+      };
+      this.meshes.set(mesh, g);
+    }
+    if (this.wire && !g.wire) g.wire = this.lines(wireframe(mesh));
+    return g;
+  }
+  // Line segments. In place of a normal an edge carries its own vector, so the shader can leave out those that cover less
+  // than a pixel or so: renderers draw them without a usable depth, as specks on the parts in front of them.
+  lines(points, edge = false) {
+    const along = new Float32Array(points.length);
+    if (edge)
+      for (let i = 0; i < points.length; i += 6)
+        for (let k = 0; k < 6; k++) along[i + k] = points[i + 3 + (k % 3)] - points[i + (k % 3)];
+    return { p: this.buffer(points), n: this.buffer(along), count: points.length / 3, edge };
+  }
+  drop(g) {
+    for (const x of [g, g.edges, g.wire])
+      if (x) {
+        this.gl.deleteBuffer(x.p);
+        this.gl.deleteBuffer(x.n);
+      }
+  }
+  // Loose lines in world coordinates (bed outlines, the floor, dimensions).
+  add(list, points, props) {
+    if (points.length) list.push({ g: this.lines(points), M: IDENTITY, lines: true, own: true, dir: ZERO, ...props });
   }
   free(list) {
-    for (const o of list) {
-      this.gl.deleteBuffer(o.p);
-      this.gl.deleteBuffer(o.n);
-    }
+    for (const o of list) if (o.own) this.drop(o.g);
     list.length = 0;
   }
   rebuild() {
@@ -562,152 +575,226 @@ export class Viewer {
     this.free(this.objects);
     this.slots = [];
     this.canvas.style.cursor = '';
-    const layout = this.mode === 'layout',
-      packing = layout && m.p.packPlates,
-      printParts = m.parts.filter((p) => p.printIncluded !== false);
-    const items = packing
-      ? m.plates.flatMap((plate, i) =>
-          plate.placements.flatMap((placement, j) => [
-            { part: placement.part, yaw: placement.yaw, i, placement, first: j === 0 },
-            ...placement.part.supportMeshes.map((mesh) => ({
+    if (this.mode === 'layout') this.rebuildPlates(m);
+    else this.rebuildAssembly(m);
+    this.rebuildOverlays();
+  }
+  rebuildAssembly(m) {
+    this.layoutGrid = this.grid = null;
+    const put = (inst, props = {}) => {
+      const o = {
+        inst,
+        mesh: inst.part.mesh,
+        g: this.data(inst.part.mesh),
+        partId: inst.part.id,
+        angle: inst.a ?? 0,
+        base: this.colors[colorName(inst.part)],
+        ...props,
+      };
+      this.place(o, true);
+      if (m.mount) o.sweep = this.sweep(o);
+      this.objects.push(o);
+    };
+    for (const inst of m.instances) put(inst);
+    // bought rods and tubes, drawn at their real size
+    const stock = (a, b, d, kind) =>
+      put(
+        { part: { kind, id: '', mesh: bar(a, b, d / 2) }, a: 0 },
+        { partId: undefined, base: this.colors['--part-stock'], stock: true },
+      );
+    for (const l of m.feed?.legs || [])
+      stock(l.lowerRodEnd || l.lower, l.upperRodEnd || l.upper, m.feed.rodDiameter || m.p.rodDiameter || 6, 'feed');
+    if (m.feed?.mast?.tube) stock(m.feed.mast.lower, m.feed.mast.upper, m.feed.mast.diameter, 'feed');
+  }
+  // The space a part takes over the mount's whole elevation range. Framing uses it, so aiming never changes the zoom.
+  sweep(o) {
+    const [lo, hi] = this.model.mount.elevationRange,
+      { azimuth } = this.model.p,
+      was = this.pose;
+    let box = { min: o.min, max: o.max };
+    for (const elevation of [lo, (lo + hi) / 2, hi]) {
+      this.pose = { elevation, azimuth };
+      const t = { inst: o.inst, mesh: o.mesh, stock: o.stock };
+      this.place(t, true);
+      box = union(box, t);
+    }
+    this.pose = was;
+    return box;
+  }
+  rebuildPlates(m) {
+    const packing = m.p.packPlates,
+      printParts = m.parts.filter((p) => p.printIncluded !== false),
+      items = packing
+        ? m.plates.flatMap((plate, i) =>
+            plate.placements.map((placement, j) => ({
               part: placement.part,
               yaw: placement.yaw,
               i,
               placement,
-              supportMesh: mesh,
+              first: !j,
             })),
-          ]),
-        )
-      : layout
-        ? printParts.flatMap((part, i) => [
-            { part, yaw: 0, i, first: true },
-            ...part.supportMeshes.map((mesh) => ({ part, yaw: 0, i, supportMesh: mesh })),
-          ])
-        : m.instances.map((inst) => ({ part: inst.part, inst }));
+          )
+        : printParts.map((part, i) => ({ part, yaw: 0, i, first: true }));
     // With packed plates the grid has one more slot than plates: the place to drop a part for a new plate.
     const bedCount = packing ? m.plates.length : printParts.length,
       slots = bedCount + (packing ? 1 : 0),
-      cell = Math.max(m.p.bedX, m.p.bedY) + 24;
+      cell = Math.max(m.p.bedX, m.p.bedY) + 24,
+      // rows stand far enough apart that tall parts do not cover the plates behind them, seen from the home angle
+      tallest = Math.max(0, ...items.map(({ part }) => part.dim?.[2] || 0)),
+      rowCell = Math.max(cell, Math.min(m.p.bedY * 1.8, m.p.bedY + 24 + tallest * 0.7));
     // a portrait screen (a phone) takes fewer, larger columns
     const r = this.canvas.getBoundingClientRect(),
       aspect = r.width && r.height ? r.width / r.height : 1,
       cols = Math.max(1, Math.ceil(Math.sqrt(slots * Math.min(1, Math.max(0.4, aspect))))),
-      rowsN = Math.ceil(slots / cols);
+      rows = Math.ceil(slots / cols);
+    this.layoutGrid = { cols, rows, cell, rowCell, tall: tallest };
+    this.grid = packing ? { cols, cell, rowCell, count: bedCount, rows } : null;
+    const at = (i) => [((i % cols) - (cols - 1) / 2) * cell, ((rows - 1) / 2 - Math.floor(i / cols)) * rowCell, 0];
     for (const item of items) {
-      const { part } = item;
-      let M,
-        mesh,
-        dir = ZERO,
-        bed = null;
-      if (layout) {
-        const c = Math.cos((item.yaw * Math.PI) / 180),
-          s = Math.sin((item.yaw * Math.PI) / 180),
-          tr = [((item.i % cols) - (cols - 1) / 2) * cell, ((rowsN - 1) / 2 - Math.floor(item.i / cols)) * cell, 0];
-        bed = [...tr];
-        if (packing) {
-          tr[0] += item.placement.x;
-          tr[1] += item.placement.y;
-        }
+      const { part } = item,
+        bed = at(item.i),
+        c = Math.cos((item.yaw * Math.PI) / 180),
+        s = Math.sin((item.yaw * Math.PI) / 180),
         M = [
-          [c, -s, 0, tr[0]],
-          [s, c, 0, tr[1]],
+          [c, -s, 0, bed[0] + (item.placement?.x ?? 0)],
+          [s, c, 0, bed[1] + (item.placement?.y ?? 0)],
           [0, 0, 1, 0],
-        ];
-        mesh = item.supportMesh || (packing && !part.supportMeshes.length ? part.output : part.print);
-      } else {
-        M = affine((q) => scenePoint(m, item.inst, q));
-        mesh = part.mesh;
-        dir = explodeOffset(m, item.inst);
-      }
-      const g = soup(mesh, M, this.wire),
-        whole = packing && !item.supportMesh && part.supportMeshes.length ? extent(part.output, M) : g,
-        props = {
+        ],
+        supported = part.supportMeshes.length > 0,
+        whole = extent(packing && supported ? part.output : part.print, M);
+      for (const mesh of [packing && !supported ? part.output : part.print, ...part.supportMeshes]) {
+        const support = part.supportMeshes.includes(mesh);
+        this.objects.push({
+          mesh,
+          g: this.data(mesh),
+          M,
+          dir: ZERO,
           partId: part.id,
-          angle: item.inst?.a ?? 0,
-          support: Boolean(item.supportMesh),
-          base: kindColor(part, item.supportMesh),
-          dir,
+          angle: 0,
+          support,
+          base: this.colors[colorName(part, support)],
           min: whole.min,
           max: whole.max,
           copy: item.placement?.copy,
           plate: packing ? item.i : undefined,
-        };
-      this.add(
-        this.objects,
-        g.positions,
-        g.normals,
-        packing && !item.supportMesh ? { ...props, positions: g.positions } : { ...props, mesh, M },
-      );
-      if (g.edges) this.add(this.objects, g.edges, null, { ...props, lines: true, base: [0.1, 0.1, 0.12], edge: true });
-      if (bed && item.first) {
-        this.add(this.objects, this.outline(bed), null, {
-          lines: true,
-          base: [0.3, 0.3, 0.34],
-          dir: ZERO,
-          fixed: true,
-          bed: packing ? item.i : undefined,
         });
-        const n = packing && m.plates[item.i].placements.length;
-        this.slots.push(
-          packing
-            ? { center: bed, text: `Plate ${item.i + 1}`, note: `${n} ${n === 1 ? 'part' : 'parts'}` }
-            : { center: bed, text: part.name, note: '×' + part.qty },
-        );
       }
-    }
-    this.layoutGrid = layout ? { cols, rows: rowsN, cell } : null;
-    this.grid = packing ? { cols, cell, count: bedCount, rows: rowsN } : null;
-    if (packing) {
-      this.add(this.objects, this.outline(this.slotCenter(bedCount), true), null, {
-        lines: true,
-        base: [0.3, 0.3, 0.34],
-        dir: ZERO,
+      if (!item.first) continue;
+      this.add(this.objects, this.outline(bed), {
+        base: [0.36, 0.36, 0.4],
         fixed: true,
-        bed: bedCount,
+        bed: packing ? item.i : undefined,
       });
-      this.slots.push({ center: this.slotCenter(bedCount), text: '+ new plate', empty: true });
+      const n = packing && m.plates[item.i].placements.length;
+      this.slots.push(
+        packing
+          ? {
+              center: bed,
+              text: `Plate ${item.i + 1}`,
+              note: this.plateNote?.(item.i) || `${n} ${n === 1 ? 'part' : 'parts'}`,
+            }
+          : { center: bed, text: part.name, note: `${part.qty} to print` },
+      );
     }
-    this.rebuildOverlays();
+    if (packing) {
+      const center = this.slotCenter(bedCount);
+      this.add(this.objects, this.outline(center, true), { base: [0.36, 0.36, 0.4], fixed: true, bed: bedCount });
+      this.slots.push({ center, text: 'New plate', empty: true });
+    }
   }
-  // Grid, focus marker and rod centerlines.
+  // Everything drawn that is not a printed part: the floor, tripod legs or post, signal path and dimensions.
   rebuildOverlays() {
     if (!this.model) return;
-    const m = this.model;
     this.free(this.overlays);
+    this.notes = [];
     this.reach = 0;
-    if (this.mode !== 'layout') {
-      if (m.feed && this.mode === 'assembled') {
-        const rods = [];
-        for (const l of m.feed.legs) rods.push(...dishPoint(m, l.lower), ...dishPoint(m, l.upper));
-        if (m.feed.mast?.tube) rods.push(...dishPoint(m, m.feed.mast.lower), ...dishPoint(m, m.feed.mast.upper));
-        this.add(this.overlays, new Float32Array(rods), null, { lines: true, base: [0.4, 0.85, 0.72] });
-      }
-      // Tripod legs: centerlines through the sockets, continued 100 mm past the mouth.
-      if (m.mount?.tripod && this.mode === 'assembled') {
-        const t = m.mount.tripod,
-          legs = [];
-        for (const l of t.legs)
-          legs.push(...l.boreEnd, ...l.boreEnd.map((v, k) => v + l.axis[k] * (t.engagement + 100)));
-        this.add(this.overlays, new Float32Array(legs), null, { lines: true, base: [0.4, 0.85, 0.72] });
-      }
-      const r = m.p.diameter * 0.65,
-        step = m.p.diameter / 10,
-        grid = [];
-      for (let v = -r; v <= r + 1e-9; v += step) grid.push(-r, v, -18, r, v, -18, v, -r, -18, v, r, -18);
-      this.add(this.overlays, new Float32Array(grid), null, { lines: true, base: [0.13, 0.13, 0.15], grid: true });
-      if (this.focus) {
-        const f = m.focal,
-          h = m.p.diameter * 0.015,
-          lines = [-h, 0, f, h, 0, f, 0, -h, f, 0, h, f, 0, 0, f - h, 0, 0, f + h];
-        for (let z = 0; z < f; z += f / 24) lines.push(0, 0, z, 0, 0, z + f / 48);
-        const pts = [];
-        for (let i = 0; i < lines.length; i += 3) pts.push(...dishPoint(m, lines.slice(i, i + 3)));
-        this.add(this.overlays, new Float32Array(pts), null, { lines: true, base: [1, 0.7, 0.3] });
-        this.reach = Math.max(this.reach, f * 1.65);
-      }
-      if (m.feed && this.mode === 'assembled') this.reach = Math.max(this.reach, m.feed.carrierFace * 1.7);
-    }
+    if (this.mode !== 'layout' && this.model.p?.diameter && this.model.focal) this.overlay(this.aimed());
     this.requestDraw();
+  }
+  overlay(m) {
+    const D = m.p.diameter,
+      whole = this.mode === 'assembled',
+      base = m.mount ? (m.mount.lowestFaceZ ?? 0) : 0,
+      tripod = m.mount?.tripod,
+      drop = Math.max(0, m.mount?.sweepStandClearance ?? 0),
+      floor = !m.mount ? -20 : tripod ? -tripod.height : base - (drop ? Math.ceil(drop / 10) * 10 + 10 : 0.5),
+      bars = [];
+    if (whole && tripod)
+      for (const l of tripod.legs)
+        bars.push(
+          bar(
+            l.boreEnd,
+            l.boreEnd.map((v, k) => v + l.axis[k] * tripod.minLegLength),
+            tripod.d / 2,
+          ),
+        );
+    // a stand-in for the post or table edge the mount needs, so the drop below the base can be seen
+    else if (whole && m.mount && drop) bars.push(bar([0, 0, floor], [0, 0, base - 0.2], 24, 40));
+    for (const mesh of bars) {
+      const s = shade(mesh);
+      this.overlays.push({
+        g: {
+          p: this.buffer(s.positions),
+          n: this.buffer(s.normals),
+          count: s.positions.length / 3,
+          edges: this.lines(s.edges, true),
+        },
+        own: true,
+        M: IDENTITY,
+        dir: ZERO,
+        base: tripod ? this.colors['--part-stock'] : [0.2, 0.2, 0.23],
+      });
+    }
+    this.floor = whole && m.mount ? floor : null;
+    if (whole) {
+      const r = Math.ceil((D * 0.7) / FLOOR_STEP) * FLOOR_STEP,
+        grid = [];
+      for (let v = -r; v <= r; v += FLOOR_STEP) grid.push(-r, v, floor, r, v, floor, v, -r, floor, v, r, floor);
+      this.add(this.overlays, new Float32Array(grid), { base: [0.15, 0.15, 0.17], grid: true });
+      this.notes.push({ floor: r, z: floor, text: `${FLOOR_STEP} mm squares` });
+    }
+    const inDish = (points) => new Float32Array(points.flatMap((q) => dishPoint(m, q)));
+    if (this.focus && whole) {
+      const f = m.focal,
+        h = D * 0.015,
+        cross = [
+          [-h, 0, f],
+          [h, 0, f],
+          [0, -h, f],
+          [0, h, f],
+          [0, 0, f - h],
+          [0, 0, f + h],
+        ],
+        rays = signalPath(m).flatMap((ray) => ray.slice(1).flatMap((q, i) => [ray[i], q]));
+      this.add(this.overlays, inDish(rays), { base: [0.5, 0.66, 0.95], over: false });
+      this.add(this.overlays, inDish(cross), { base: [0.95, 0.96, 1] });
+      if (!this.dimensions) this.notes.push({ at: dishPoint(m, [0, 0, f]), text: 'Focus' });
+      this.reach = Math.max(this.reach, f * 1.65);
+    }
+    if (this.dimensions && whole) this.measure(m, inDish);
+    if (m.feed && whole) this.reach = Math.max(this.reach, m.feed.carrierFace * 1.7);
+  }
+  // Diameter, depth and focus as a drawing would show them, in the plane the side view looks at.
+  measure(m, inDish) {
+    const R = m.p.diameter / 2,
+      f = m.focal,
+      depth = (R * R) / (4 * f),
+      out = R * 1.1,
+      t = R * 0.03,
+      top = Math.max(f, depth) + R * 0.18,
+      lines = [];
+    const put = (...points) => lines.push(...points.map(([y, z]) => [0, y, z]));
+    const line = (a, b, tick, text) => {
+      put(a, b);
+      for (const [y, z] of [a, b]) put([y - tick[0] * t, z - tick[1] * t], [y + tick[0] * t, z + tick[1] * t]);
+      this.notes.push({ at: dishPoint(m, [0, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2]), text });
+    };
+    line([-R, top], [R, top], [0, 1], `${m.p.diameter} mm across`);
+    for (const y of [-R, R]) put([y, depth + t], [y, top]);
+    line([out, 0], [out, depth], [1, 0], `${Math.round(depth)} mm deep`);
+    line([-out, 0], [-out, f], [1, 0], `Focus at ${Math.round(f)} mm`);
+    put([-out, f], [0, f]);
+    this.add(this.overlays, inDish(lines), { base: [0.8, 0.82, 0.86] });
   }
   // Layout framing: the plate grid fills the view's width or height, whichever binds first, with room for the parts
   // standing up from the plates (the view's short side spans 1.32 × extent; see draw()).
@@ -715,11 +802,12 @@ export class Viewer {
     const g = this.layoutGrid;
     if (!g) return 1;
     const r = this.canvas.getBoundingClientRect();
+    const rowCell = g.rowCell ?? g.cell;
     if (!r.width || !r.height) return g.cell * Math.max(g.cols, g.rows);
     const fw = Math.max(1, r.width / r.height),
       fh = Math.max(1, r.height / r.width),
-      tall = (this.model?.p?.bedZ || 250) * 0.75;
-    return (Math.max((g.cols * g.cell) / fw, (g.rows * g.cell * 0.66 + tall) / fh) * 1.25) / 1.32;
+      tall = (g.tall ?? this.model?.p?.bedZ ?? 250) * 0.75;
+    return (Math.max((g.cols * g.cell) / fw, (((g.rows - 1) * rowCell + g.cell) * 0.66 + tall) / fh) * 1.25) / 1.32;
   }
   // Framing from cached bounds at the current separation.
   frameScene() {
@@ -733,11 +821,13 @@ export class Viewer {
       max = [-Infinity, -Infinity, -Infinity];
     for (const o of this.objects) {
       if (!o.min) continue;
+      const box = o.sweep || o;
       for (let k = 0; k < 3; k++) {
-        min[k] = Math.min(min[k], o.min[k] + o.dir[k] * e);
-        max[k] = Math.max(max[k], o.max[k] + o.dir[k] * e);
+        min[k] = Math.min(min[k], box.min[k] + o.dir[k] * e);
+        max[k] = Math.max(max[k], box.max[k] + o.dir[k] * e);
       }
     }
+    if (this.floor !== null && this.floor !== undefined) min[2] = Math.min(min[2], Math.max(this.floor, min[2] - 60));
     if (!Number.isFinite(min[0])) {
       this.center = [0, 0, 0];
       this.extent = this.model?.p?.diameter || 400;
@@ -756,10 +846,11 @@ export class Viewer {
   homeFit(min, max) {
     const r = this.canvas.getBoundingClientRect();
     if (!r.width || !r.height) return 0;
-    const c = Math.cos(-0.35),
-      s = Math.sin(-0.35),
-      cp = Math.cos(0.92),
-      sp = Math.sin(0.92);
+    const [yaw, pitch] = VIEWS.front(this.model?.mount),
+      c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      cp = Math.cos(pitch),
+      sp = Math.sin(pitch);
     let x0 = Infinity,
       x1 = -Infinity,
       y0 = Infinity,
@@ -782,14 +873,19 @@ export class Viewer {
   color(o) {
     let c = o.base;
     if (o.bed !== undefined && o.bed === this.dropPlate) return this.accent;
-    if (o.edge || o.fixed || o.partId === undefined) return c;
+    if (o.fixed || o.partId === undefined) return c;
     if (this.selected && o.partId !== this.selected) c = c.map((x) => x * 0.55);
-    if (this.selected === o.partId && !o.support) c = this.accent;
+    // the first copy in full accent, the others of the same part in half
+    if (this.selected === o.partId && !o.support)
+      c = this.mode === 'layout' || this.first(o) ? this.accent : this.accent.map((x, k) => (x * 0.45 + c[k]) / 1.6);
     if (this.jointSelection) {
       const active = this.jointSelection.some((j) => j.part === o.partId && Math.abs(j.angle - o.angle) < 0.001);
       c = active ? this.accent : o.base.map((v) => v * 0.4);
     }
     return c;
+  }
+  first(o) {
+    return this.objects.find((q) => q.partId === o.partId) === o;
   }
   draw() {
     const gl = this.gl;
@@ -820,18 +916,79 @@ export class Viewer {
     gl.enableVertexAttribArray(this.norm);
     const e = this.mode === 'exploded' ? this.explode : 0,
       below = Math.cos(this.pitch) < 0.05;
-    for (const o of [...this.objects, ...this.overlays]) {
-      if (o.grid && below) continue;
-      gl.bindBuffer(gl.ARRAY_BUFFER, o.p);
+    const show = (g, o, color, unlit, mode) => {
+      const M = o.M,
+        off = o.drag || o.dir.map((x) => x * e);
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.p);
       gl.vertexAttribPointer(this.pos, 3, gl.FLOAT, false, 0, 0);
-      gl.bindBuffer(gl.ARRAY_BUFFER, o.n);
+      gl.bindBuffer(gl.ARRAY_BUFFER, g.n);
       gl.vertexAttribPointer(this.norm, 3, gl.FLOAT, false, 0, 0);
-      gl.uniform3fv(this.loc.offset, o.drag ? o.drag : o.dir ? o.dir.map((x) => x * e) : ZERO);
-      gl.uniform3fv(this.loc.color, this.color(o));
-      gl.uniform1f(this.loc.unlit, o.lines ? 1 : 0);
-      gl.drawArrays(o.lines ? gl.LINES : gl.TRIANGLES, 0, o.count);
+      gl.uniformMatrix3fv(
+        this.loc.turn,
+        false,
+        [0, 1, 2].flatMap((k) => M.map((row) => row[k])),
+      );
+      gl.uniform3fv(
+        this.loc.move,
+        M.map((row, k) => row[3] + off[k]),
+      );
+      gl.uniform3fv(this.loc.color, color);
+      gl.uniform1f(this.loc.unlit, unlit);
+      gl.uniform1f(this.loc.shortest, g.edge ? (3.2 * this.extent * 0.66) / (this.zoom * Math.min(w, h)) : 0); // 1.6 pixels
+      gl.drawArrays(mode, 0, g.count);
+    };
+    const all = [...this.objects, ...this.overlays].filter((o) => !(o.grid && below)),
+      stock = (o) => e && o.stock; // rods would float beside an exploded dish
+    // surfaces a hair behind their own edge lines
+    gl.enable(gl.POLYGON_OFFSET_FILL);
+    gl.polygonOffset(0.5, 1);
+    for (const o of all) if (!o.lines && !stock(o)) show(o.g, o, this.color(o), 0, gl.TRIANGLES);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    for (const o of all) {
+      if (stock(o)) continue;
+      if (o.lines) show(o.g, o, this.color(o), 1, gl.LINES);
+      const edges = (this.wire && o.g.wire) || o.g.edges;
+      if (edges)
+        show(
+          edges,
+          o,
+          this.color(o).map((x) => x * 0.3),
+          1,
+          gl.LINES,
+        );
     }
     this.labels();
+    this.captions();
+  }
+  // Short captions over the assembly (dimensions, focus, floor scale), kept inside the view.
+  captions() {
+    const layer = this.noteLayer;
+    if (!layer) return;
+    const notes = this.notes || [],
+      doc = layer.ownerDocument,
+      { width, height } = this.canvas.getBoundingClientRect(),
+      cam = this.camera(),
+      scale = ((this.extent * 0.66) / this.zoom) * Math.max(1, height / width);
+    while (layer.children.length > notes.length) layer.lastChild.remove();
+    while (layer.children.length < notes.length) layer.append(doc.createElement('span'));
+    notes.forEach((note, i) => {
+      const el = layer.children[i],
+        // the floor's caption stands at the visible corner nearest to the viewer
+        at = note.at ? [note.at] : [-1, 1].flatMap((a) => [-1, 1].map((b) => [a * note.floor, b * note.floor, note.z])),
+        spots = at
+          .map((q) => cam.toView(...q))
+          .map((v) => [
+            (((v[0] + this.pan[0]) / ((scale * width) / height) + 1) / 2) * width,
+            ((1 - (v[1] + this.pan[1]) / scale) / 2) * height,
+          ])
+          .filter(([x, y]) => x > 0 && y > 0 && x < width - 60 && y < height),
+        [x, y] = spots.reduce((a, b) => (b[1] > a[1] ? b : a), spots[0] || [0, 0]);
+      el.className = 'scene-note' + (note.floor ? ' floor' : '');
+      el.textContent = note.text;
+      el.hidden = !spots.length || (note.floor && Math.cos(this.pitch) < 0.05);
+      el.style.left = x.toFixed(1) + 'px';
+      el.style.top = y.toFixed(1) + 'px';
+    });
   }
   // Plate numbers (and part names on single beds) as HTML over the layout view, each under its bed's nearest corner on screen.
   labels() {

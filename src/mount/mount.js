@@ -244,6 +244,7 @@ export function appendMount(m) {
       ? {
           kind: 'worm',
           degreesPerTurn,
+          worm: [p.mountSides === 1 ? -DRIVE.x : DRIVE.x, -DRIVE.center], // its axis, before the azimuth turn
           turns: p.elevation / degreesPerTurn,
           stops: DRIVE.range.map((a, i) => a + (i ? DRIVE.stop : -DRIVE.stop)),
         }

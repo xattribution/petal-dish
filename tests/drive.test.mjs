@@ -9,7 +9,7 @@ import { mountMesh } from '../src/mount/mount-fasteners.js';
 import { DRIVE as D, degreesPerTurn, leadAngle, wormAngle, wormPlace } from '../src/mount/drive.js';
 import { configOf, encodeConfig, readConfig, resolveConfig } from '../src/core/config.js';
 import { cylinder, solid } from '../src/core/solid.js';
-import { apply, rx, rad } from '../src/core/scene.js';
+import { apply, rx, rad, aimMotion, scenePoint } from '../src/core/scene.js';
 import { defaults, FASTENER } from '../src/core/params.js';
 
 const near = (a, b, tolerance, what) => assert(Math.abs(a - b) <= tolerance, `${what}: ${a} against ${b}`);
@@ -156,6 +156,27 @@ assert(
   !mountParts({ ...defaults, mountMode: 1, mountBase: 0 }).some(([n]) => n === 'azimuth-knob'),
   'no base, no knob',
 );
+// aiming in the preview moves the built parts exactly where a new build puts them
+for (const mountSides of [0, 1]) {
+  const at = (elevation, azimuth) => build({ diameter: 300, mountMode: 1, mountSides, elevation, azimuth }),
+    a = at(30, 0),
+    b = at(61, 40);
+  a.instances.forEach((i, k) => {
+    if (i.part.kind !== 'mount') return;
+    const move = aimMotion(a, i.part, b.p);
+    for (const q of [
+      [0, 0, 0],
+      [30, 5, 9],
+      [-7, 40, 2],
+    ])
+      near(
+        Math.hypot(...move(scenePoint(a, i, q)).map((x, j) => x - scenePoint(b, b.instances[k], q)[j])),
+        0,
+        1e-6,
+        i.part.id,
+      );
+  });
+}
 // loads: 500 mm with a 300 g feed against the mechanical review's independent figures (2.6 N·m, 3.1 N·m of wind at 15 m/s)
 const heavy = build({ diameter: 500, bedX: 300, bedY: 300, bedZ: 330, mountMode: 1, feedMode: 1, feedPayload: 300 })
   .mount.loads;

@@ -35,6 +35,32 @@ export function dishPoint(m, q) {
   v[2] += 94;
   return rz(v, rad(-m.p.azimuth));
 }
+// How a mount part moves when the aim changes from the model's own to `to` ({elevation, azimuth}): the cradle and cheek
+// tilt with the dish, the worm turns in place, the rest only follows the azimuth, and the base stays.
+export function aimMotion(m, part, to) {
+  const { elevation, azimuth } = m.p,
+    name = part.id.replace(/^mount-|-left$/g, '');
+  if (name === 'base') return (q) => q;
+  const tilt = rad(to.elevation - elevation),
+    w = m.mount.drive?.worm,
+    still = (q) => rz(q, rad(azimuth)),
+    turned = (q) => rz(q, rad(-to.azimuth));
+  if (name === 'cheek' || name === 'cradle')
+    return (q) => {
+      const v = still(q),
+        r = rx([v[0], v[1], v[2] - 94], tilt);
+      return turned([r[0], r[1], r[2] + 94]);
+    };
+  if (name === 'worm' && w) {
+    const spin = (-(to.elevation - elevation) * 2 * Math.PI) / m.mount.drive.degreesPerTurn;
+    return (q) => {
+      const v = still(q),
+        r = rz([v[0] - w[0], v[1] - w[1], v[2]], spin);
+      return turned([r[0] + w[0], r[1] + w[1], r[2]]);
+    };
+  }
+  return (q) => turned(still(q));
+}
 // Exploded views move every instance rigidly: this is its world-space offset at full separation.
 // Petals and their clips/levers move out along their petal's azimuth (including the petal at azimuth 0).
 export function explodeOffset(m, i) {
