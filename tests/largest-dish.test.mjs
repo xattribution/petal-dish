@@ -45,6 +45,19 @@ import { build, largestDish } from '../src/dish/geometry.js';
       'mm',
     );
   }
+  // The estimates count a plate too many here: a real build of the next size decides.
+  {
+    const bed = { bedX: 256, bedY: 256, bedZ: 256 },
+      c = largestDish(bed, 2),
+      next = build({ ...bed, diameter: c.diameter + 5 });
+    assert(
+      c.diameter >= 400 && c.plates <= 2 && next.plates.length > 2,
+      `2 plates on 256 mm beds: ${JSON.stringify(c)}, ${next.plates.length} next`,
+    );
+    console.log('PASS largest dish on 2 plates of 256 mm:', c.diameter, 'mm');
+  }
+  // It is about plates also when every part is to be printed by itself.
+  assert.throws(() => largestDish({ mountMode: 1, packPlates: 0, resolution: 10 }, 1), /accessories alone take/);
   const mounted = build({ mountMode: 1 });
   assert.throws(
     () =>

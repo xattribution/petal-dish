@@ -16,6 +16,7 @@ export function createPlates({ form, apply, pack, select }) {
     chosen = '',
     open = false,
     sending = false,
+    at = '', // where the chosen copy stands
     fields = []; // the inputs shown now
   const list = form.slots['plate-list'],
     editor = form.slots['copy-editor'];
@@ -118,7 +119,10 @@ export function createPlates({ form, apply, pack, select }) {
         });
       return [key, name, input, String(shown)];
     });
-    if (was === chosen) for (const [key, , input] of typed) inputs.find((x) => x[0] === key)[2].value = input.value;
+    const place = JSON.stringify([row.plate, row.x, row.y, row.yaw]);
+    if (was === chosen && place === at)
+      for (const [key, , input] of typed) inputs.find((x) => x[0] === key)[2].value = input.value;
+    at = place;
     fields = inputs;
     // Two decimals of a position are not worth showing, but an untouched one keeps its exact value.
     const send = async () => {
@@ -183,6 +187,7 @@ export function createPlates({ form, apply, pack, select }) {
       const row = plateRows(model.plates).find((r) => r.part === part);
       if (!row) return;
       chosen = row.copy;
+      fields = [];
       drawEditor();
     },
   };

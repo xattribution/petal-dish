@@ -1,13 +1,13 @@
 {
   "version": "6.0",
-  "build": "e89df64bcc5e",
+  "build": "2a9853890c90",
   "interface": 13,
   "offline_file": "petal-6.0-offline.html",
   "files": {
-    "index.html": "2709c73a31343869d8614ca341465737e5f7821ba38c6ccbd69a28d12cd4cf03",
-    "app.bundle.js": "85d0969fe19c31a5ab0c3a2ca597cac4b3aca83966e2c4fbc2b330b9269453ff",
+    "index.html": "565b2ee7402520c21082846eb4fdabfdde48ae9d1352bcd8d71b0799fb413bd4",
+    "app.bundle.js": "fb3019bfdeb582081cc5f79913c3473bdfc238d6b5a0403aafc7b602276a842f",
     "style.css": "99c2395a9c60d64a0acc5ee25bc286aa930c990617ee15e55c5d7dc6611ab33b",
-    "petal-6.0-offline.html": "1bc44ddfd43cd8fb4b8bdded20cd756375419ff7d0958929a7380d893f13255e",
+    "petal-6.0-offline.html": "a80a19b6685fb3b64585bffbdff9fc63be506aba3fcd8f174b25027f74b18d6f",
     "petal-offline.html": "03d1f5a4c80c52d6238f31be183d74aca75814dd49b9ab617843a4eb83bc1466"
   }
 }

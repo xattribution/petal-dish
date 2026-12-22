@@ -11,7 +11,7 @@ import { build } from './build.js';
 // closes in between them: the answer fits, and 5 mm more does not. `progress(text)` reports each step.
 // Returns {diameter, sectors, rows, plates}.
 export function largestDish(input, plates, extras = [], progress = () => {}) {
-  const base = validate({ ...defaults, ...input, sectors: 0, rows: 0 }),
+  const base = validate({ ...defaults, ...input, sectors: 0, rows: 0, packPlates: 1 }),
     [minD, maxD] = limits.diameter,
     printable = (parts) => parts.filter((x) => x.printIncluded !== false),
     footprints = new Map(),
@@ -104,7 +104,8 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
   let hit = null,
     low = least,
     high = maxD + 5, // too large, once a build has failed there
-    failed = false;
+    failed = false,
+    step = 5;
   for (let D = largest(least, maxD); ;) {
     const found = attempt(D);
     if (found) {
@@ -117,8 +118,9 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
     if (hit ? high - low <= 5 : high <= least) break;
     if (hit && failed) D = middle(low, high);
     else if (hit) {
-      D = largest(low, maxD);
-      if (D === low) break;
+      // the estimates may count a plate too many: a real build of the next size decides
+      D = Math.max(largest(low, maxD), Math.min(low + step, maxD));
+      step *= 2;
     } else D = fits(least) && high - 5 > least ? largest(least, high - 5) : least;
   }
   if (hit) return hit;

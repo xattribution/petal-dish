@@ -33,6 +33,7 @@ let model = null,
   again = false,
   queued = false,
   halted = false, // a search was stopped before it began
+  leave = null, // ends its wait for the build
   held = false, // a number in the form is half typed
   timer = 0,
   sequence = 0,
@@ -162,11 +163,14 @@ const start = createStart({
     edited(null);
     generate();
   },
-  loadCode: (code) =>
-    open(code).catch((e) => {
+  loadCode: (code) => {
+    const was = history.current;
+    return open(code).catch((e) => {
       flash(e.message, 8000);
-      if (model) start.draw(shown, model.p);
-    }),
+      // it could not be read: the form is as it was
+      if (model && history.current === was) start.draw(shown, model.p);
+    });
+  },
   rebuild: () => {
     edited('bedX');
     generate();
@@ -176,14 +180,17 @@ const largest = createLargest({
   form,
   async search(params, count, step) {
     halted = false;
+    const quit = new Promise((r) => (leave = r));
     if (queued) generate();
-    while (building) await building;
+    while (building && !halted) await Promise.race([building, quit]);
+    leave = null;
     if (halted) throw Error('Stopped.');
     return engine.call('fit', { key: model?.key, params, plates: count }, step);
   },
   stop() {
     halted = true;
-    engine.restart('Stopped.');
+    if (leave) leave();
+    else engine.restart('Stopped.');
   },
   settings: () => read(),
   use(found) {
@@ -393,7 +400,10 @@ function overModel() {
           onclick: () => {
             document.body.removeAttribute('data-folded');
             // the fields for the aim stand over the assembled view
-            if (problem.field === 'elevation' || problem.field === 'azimuth') stage.view('assembled');
+            if (problem.field === 'elevation' || problem.field === 'azimuth') {
+              form.show('mount');
+              stage.view('assembled');
+            }
             form.reveal(problem.field);
             overModel();
           },

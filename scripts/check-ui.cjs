@@ -656,6 +656,7 @@ const SECTIONS = {
     assert.equal(p.d.querySelector('[data-view][aria-pressed=true]').dataset.view, 'layout');
     p.$('view-error').querySelector('button').click();
     assert.equal(p.d.querySelector('[data-view][aria-pressed=true]').dataset.view, 'assembled');
+    assert(!p.$('page-mount').hidden, 'a phone shows the aim with the mount only');
     assert.equal(p.focus(), 'elevation');
     await p.press('undo');
     p.valid();
@@ -932,8 +933,11 @@ const SECTIONS = {
     await p.choose('bedPreset', 'custom');
     assert(!boxes.hidden);
     await p.set('bedX', 235);
-    await undo();
+    p.$('bedX').focus();
+    p.key(p.$('bedX'), 'z', { ctrlKey: true });
+    await p.settle();
     assert(boxes.hidden);
+    assert.equal(p.focus(), 'bedPreset', 'the boxes close under the keyboard');
     await p.start('portable');
     assert.equal(p.$('bedX').value, '220');
     await wait(1050);
@@ -995,6 +999,23 @@ const SECTIONS = {
     p.click('fit-plates');
     await wait(0);
     assert.equal(await found(), early);
+    // stopped while it waits for the update: at once, and the update is made
+    p.type('mountMode', 1);
+    p.click('fit-plates');
+    await wait(0);
+    assert.equal(p.text('fit-plates'), 'Stop');
+    p.click('fit-plates');
+    await wait(0);
+    assert.equal(p.text('fit-plates'), 'Find');
+    assert.equal(p.text('fit-status'), 'Stopped.');
+    await p.settle();
+    p.valid();
+    assert(p.has('mount-base'));
+    // with every part printed by itself the answer is still about plates
+    await p.set('packPlates', 0);
+    p.$('plateBudget').value = '1';
+    p.click('fit-plates');
+    assert.match(await found(), /needs more than 1 plate .*; the accessories alone take \d/);
   },
   // The keyboard stays where it was when a control draws its own section again.
   async focus(p) {
@@ -1128,6 +1149,17 @@ const SECTIONS = {
     await p.choose('start', option('Broken'));
     assert.match(p.message(), /incomplete or damaged/);
     assert.equal(shown(), 'Dish only, 400 mm');
+    // one that can be read but not built: the form holds it, so the list keeps its name
+    const { configOf, encodeConfig } = await import('../src/core/config.js'),
+      { defaults } = await import('../src/core/params.js'),
+      refused = { ...defaults, feedMode: 4, diameter: 300, frequencyGHz: 4 };
+    list.push({ ...list[0], id: 'CCCC-CCCC', name: 'Refused', code: encodeConfig(configOf(refused)) });
+    p.w.localStorage.setItem(key, JSON.stringify(list));
+    await p.start('dish');
+    await p.choose('start', option('Refused'));
+    assert.notEqual(p.problem(), '');
+    assert.equal(p.$('feedMode').value, '4');
+    assert.equal(shown(), 'Refused');
   },
   // The printer stays the person's own, whatever is loaded.
   async printer(p) {
@@ -1224,6 +1256,12 @@ const SECTIONS = {
     assert(moved().length > 1);
     assert.equal(p.w.location.hash, '#' + p.code());
     const byHand = p.id(),
+      place = () => ['plate', 'x', 'y', 'yaw'].map((k) => field(k).value).join(),
+      moving = p.$('plate-copy').value,
+      choose = (copy) => {
+        p.$('plate-copy').value = copy;
+        p.fire(p.$('plate-copy'), 'change');
+      },
       table = (q) => q.all('.plates tbody tr').map((r) => r.textContent),
       again = open('#' + p.code());
     await again.ready();
@@ -1240,9 +1278,26 @@ const SECTIONS = {
     field('yaw').value = String(Number(field('yaw').value) + 180);
     await send();
     assert.match(p.text('plate-status'), /moved\.$/);
+    field('x').value = '999';
+    await send();
+    assert.match(p.text('plate-status'), /outside/);
     p.click('auto-plates');
     for (let i = 0; i < 100 && p.id() !== base; i++) await wait(50);
     assert.equal(p.id(), base);
+    const packed = place();
+    choose(p.$('plate-copy').options[0].value);
+    assert.notEqual(p.$('plate-copy').value, moving);
+    field('x').value = '33';
+    field('plate').value = '9';
+    p.all('#parts .part-row')
+      .find((b) => b.dataset.id === moving.split(':')[0])
+      .click();
+    assert.equal(p.$('plate-copy').value, moving);
+    const clicked = place();
+    choose(p.$('plate-copy').options[0].value);
+    choose(moving);
+    assert.equal(packed, place(), 'packed again, the numbers are those of its new place');
+    assert.equal(clicked, place(), 'numbers typed for one part stay out of the next one');
     assert.equal(p.text('plate-status'), '');
     assert.equal(p.w.location.hash, before);
     assert.equal(count(), n);

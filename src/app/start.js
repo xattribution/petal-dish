@@ -64,9 +64,12 @@ export function createStart({ form, load, loadCode, rebuild }) {
     printerDifference: (p) => memory.difference(p),
     // An undo or redo: the size boxes close, and the printer is the one that was remembered then.
     undone(printer) {
+      const boxes = $('bedX').closest('.triple'),
+        inside = boxes.contains(document.activeElement);
       typed = false;
       memory.set(printer);
       showBed();
+      if (inside && boxes.hidden) bed.focus();
     },
     printerChosen() {
       memory.set(settings());
