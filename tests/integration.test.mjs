@@ -418,7 +418,7 @@ console.log('PASS strain gate, unique coupons and clip orientation');
 {
   const { mountHardware } = await import('../src/mount/mount.js');
   for (const [mountSides, ids] of [
-    [1, ['mount-base', 'mount-yoke', 'mount-upright', 'mount-cradle', 'mount-cheek']],
+    [1, ['mount-base', 'mount-yoke', 'mount-upright', 'mount-cradle', 'mount-cheek', 'mount-azimuth-knob']],
     [
       2,
       [
@@ -429,6 +429,7 @@ console.log('PASS strain gate, unique coupons and clip orientation');
         'mount-cradle',
         'mount-cheek',
         'mount-cheek-left',
+        'mount-azimuth-knob',
       ],
     ],
   ]) {
