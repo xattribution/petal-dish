@@ -592,7 +592,7 @@ export const TABS = [
               [2, 'PCTG'],
               [3, 'PLA'],
             ],
-            tip: 'For the dish, the feed support and the mount. ASA stands sun and heat best. PLA goes soft in a hot car. Clips and levers print in their own plastic, on their own plates.',
+            tip: 'For the dish, the feed support and the mount. ASA stands sun and heat best. PLA goes soft in a hot car. Clips, levers and wedge keys may need another plastic. A plate never mixes plastics.',
           },
           { slot: 'print-facts' },
         ],

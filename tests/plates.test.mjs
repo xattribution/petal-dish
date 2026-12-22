@@ -151,6 +151,18 @@ console.log(
     `with the rim support: ${JSON.stringify(rs)}`,
   );
   assert(build({ diameter: rs.diameter, sectors: rs.sectors, rows: rs.rows }).plates.length <= 2);
+  // Clips take a plate of their own, and how many depends on the layout: the answer is no smaller than what the app builds.
+  {
+    const clips = { seamJoint: 1, resolution: 10 },
+      extras = build(clips).parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub'),
+      c = largestDish(clips, 6, extras),
+      next = build({ ...clips, diameter: c.diameter + 5 });
+    assert(
+      c.plates <= 6 && next.plates.length > 6,
+      `clips on 6 plates: ${JSON.stringify(c)}, ${next.plates.length} next`,
+    );
+    console.log('PASS largest dish with clips on 6 plates:', c.diameter, 'mm,', c.sectors, 'petals ×', c.rows);
+  }
   const mounted = build({ mountMode: 1 });
   assert.throws(
     () =>
@@ -226,7 +238,7 @@ console.log(
     else {
       const moved = m.plates[other].placements[0].copy,
         rows = plateRows(m.plates).map((r) => (r.copy === moved ? { ...r, plate: 1 } : r));
-      assert.equal(movePlacement(m.plates, moved, 0, 0, 0, p), null, label);
+      assert.throws(() => movePlacement(m.plates, moved, 0, 0, 0, p), /Keep each plastic on its own plates/, label);
       // trusted: without the check for overlaps, which would come first
       assert.throws(() => manualPlates(m.parts, p, rows, true), /Keep each plastic on its own plates/, label);
     }

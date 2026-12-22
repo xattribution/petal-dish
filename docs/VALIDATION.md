@@ -430,10 +430,10 @@ Revision 13 moved the seam faces and the bolts of a petal, measures the shell sq
 | Dish, bed | Petals | Largest petal with its breakaway wall | Plates | Seam bolts | Plastic, all parts |
 |---|---|---|---|---|---|
 | 400 mm, 220 mm | 8 | 166 × 92 × 141 mm | 4 | 24 | 804 cm³ |
-| 500 mm, 220 mm | 6 | 187 × 168 × 217 mm | 7 | 30 | 1126 cm³ |
-| 600 mm, CORE One L | 8 | 266 × 124 × 212 mm | 3 | 48 | 1448 cm³ |
-| 1000 mm, H2D | 10 in 2 rings | 287 × 144 × 294 mm | 5 | 140 | 3775 cm³ |
-| 1200 mm, H2D | 12 in 2 rings | 297 × 228 × 300 mm | 8 | 180 | 5164 cm³ |
+| 500 mm, 220 mm | 6 | 187 × 168 × 217 mm | 7 | 24 | 1126 cm³ |
+| 600 mm, CORE One L | 8 | 266 × 124 × 212 mm | 3 | 40 | 1448 cm³ |
+| 1000 mm, H2D | 10 in 2 rings | 287 × 144 × 294 mm | 5 | 130 | 3775 cm³ |
+| 1200 mm, H2D | 12 in 2 rings | 297 × 228 × 300 mm | 8 | 168 | 5164 cm³ |
 
 - **Overhangs, bolts.** `scripts/check-printability.py` finds no face steeper than 45° on the default petal or on 8-petal dishes of 500 and 600 mm. With 6 petals the inner face of the rim band leans up to 60.3° from vertical at 500 and 600 mm, inside the check's limit of 61°. A 1200 mm dish of two rings with 10 petals each has faces of 480 to 570 mm² between 45° and 61° on each petal.
 - **Overhangs, clips and wedge keys.** The default dish with clips has 40 mm² of steeper faces on each petal, around the clip windows. With wedge keys it has none, only first-layer ledges of 73 mm².

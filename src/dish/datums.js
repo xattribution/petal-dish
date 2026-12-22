@@ -33,7 +33,7 @@ export function backZ(x, y, p) {
   return (2 * X * x + 2 * Y * y - X * X - Y * Y) / (4 * p.diameter * p.fd) - rearDrop(r, p);
 }
 export const rootBottom = (p) => zAt(45, p) - 10;
-// Optional flat hub front: easier to print, and it is in the feed's shadow. It sits level with the highest petal edge,
+// Optional flat hub front: easier to print. It sits level with the highest petal edge,
 // at the hub's corners (r 45 / cos(π/n)), so the hub is never below a petal. Along each edge, where the petals are lower,
 // a chamfer runs down to meet them (see hubTop). Curved follows the parabola.
 // Mount seats are 5 mm below the lowest point of the front around them.

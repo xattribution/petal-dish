@@ -251,7 +251,7 @@ export function guideSections(m) {
     },
     {
       title: 'Fit and fasteners',
-      body: `Remove first-layer flare only from mating edges; ${wedges ? 'the mating faces are flat apart from the V-register (ridges on the upper flange, grooves in the bed-side one).' : 'the mating faces are flat, with no keys.'} ${f.summary} ${f.methods.map((k) => seamFit(m, f, k)).join(' ')} ${rootFit(m.p, f.roots)} ${mountFit(m, f.mounts)} ${insertText(m, f)} The hub front is ${m.p.hubFlat ? 'flat, level with the petals at the hub corners and chamfered down to them along each edge' : 'curved, following the dish'}.${m.p.hubFlat ? ` It stands up to ${hubDeparture(m).toFixed(2)} mm above the parabola near the center opening, which sits in the feed\'s shadow; choose Curved if the hub area must follow the parabola.` : ''}`,
+      body: `Remove first-layer flare only from mating edges; ${wedges ? 'the mating faces are flat apart from the V-register (ridges on the upper flange, grooves in the bed-side one).' : 'the mating faces are flat, with no keys.'} ${f.summary} ${f.methods.map((k) => seamFit(m, f, k)).join(' ')} ${rootFit(m.p, f.roots)} ${mountFit(m, f.mounts)} ${insertText(m, f)} The hub front is ${m.p.hubFlat ? 'flat, level with the petals at the hub corners and chamfered down to them along each edge' : 'curved, following the dish'}.${m.p.hubFlat ? ` It stands up to ${hubDeparture(m).toFixed(2)} mm above the parabola near the center opening; choose Curved if the hub area must follow the parabola.` : ''}`,
     },
     {
       title: 'Assembly without pulling in warp',

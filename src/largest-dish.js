@@ -60,13 +60,21 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
     const b = D === lo ? at : fits(D);
     if (!b) continue;
     progress(`Checking ${D} mm with ${b.n} petals × ${b.rows} ${b.rows === 1 ? 'ring' : 'rings'}`);
-    let m;
-    try {
-      m = build({ ...base, diameter: D, sectors: b.n, rows: b.rows });
-    } catch {
-      continue;
+    // The estimate's layout first, then the one the app picks by itself: the estimate counts the clips and levers of the
+    // model on screen, not those of the layout it ranks.
+    for (const [sectors, rows] of [
+      [b.n, b.rows],
+      [0, 0],
+    ]) {
+      let m;
+      try {
+        m = build({ ...base, diameter: D, sectors, rows });
+      } catch {
+        continue;
+      }
+      if (m.plates.length <= plates)
+        return { diameter: D, sectors: m.layout.n, rows: m.layout.rows, plates: m.plates.length };
     }
-    if (m.plates.length <= plates) return { diameter: D, sectors: b.n, rows: b.rows, plates: m.plates.length };
   }
   throw Error(`No dish of ${minD} mm or more fits ${plates} ${plates === 1 ? 'plate' : 'plates'} once built.`);
 }

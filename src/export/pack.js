@@ -578,7 +578,8 @@ export function manualPlates(parts, p, rows, trusted = false) {
 // Move one printed copy onto plate `target` (0-based; plates.length means a new plate), as near the point (hx, hy)
 // (bed-centered mm) as it fits, keeping every other placement. Tries the copy's own rotation, then turned 180° and 90°,
 // then the others in 15° steps, within a time budget (ms). If no spot is free, the target plate is repacked with the copy added, as long as it all still fits on one
-// plate. Returns the new plates, or null when the copy does not fit there.
+// plate. Returns the new plates, or null when the copy does not fit there; throws when
+// that plate holds another plastic.
 export function movePlacement(plates, copy, target, hx, hy, p, budget = 1500) {
   if (!Number.isInteger(target) || target < 0 || target > plates.length || !Number.isFinite(hx) || !Number.isFinite(hy))
     return null;
@@ -589,7 +590,12 @@ export function movePlacement(plates, copy, target, hx, hy, p, budget = 1500) {
   if (from < 0) return null;
   const moving = plates[from].placements.find((x) => x.copy === copy),
     others = target < plates.length ? plates[target].placements.filter((x) => x.copy !== copy) : [];
-  if (others.some((q) => filamentOf(q.part, p) !== filamentOf(moving.part, p))) return null;
+  const own = filamentOf(moving.part, p).name,
+    theirs = others.length ? filamentOf(others[0].part, p).name : own;
+  if (own !== theirs)
+    throw Error(
+      `This part prints in ${own} and plate ${target + 1} in ${theirs}. Keep each plastic on its own plates.`,
+    );
   const Wc = Math.floor(W / c + EPS),
     Hc = Math.floor(H / c + EPS),
     occupied = new Map();

@@ -25,8 +25,10 @@ import { kitReadme } from './readme.js';
 export { hardwareRows, shoppingList } from './hardware-list.js';
 export { estimateModel, partEstimate, plateEstimate } from './estimate.js';
 // FIT_TEST procedure for wedge keys (from the joint study).
-const wedgeFitTest =
-  "Wedge keys: FIT_TEST has keys at 0.15, 0.20 and 0.25 mm slot clearance per side, wedges at 1:10, 1:12 and 1:15 (and a 1:12 wedge with click bumps), and shims 0.5, 1.0 and 1.5 mm thick (1, 2 and 3 notches). Print keys on their side and wedges and shims flat, as exported. 1. Hand fit: use the loosest key that does not rattle; it must pass both slots by hand. 2. Draw: put the 1.0 mm shim between the mating faces at the far end of the strips and push the 1:12 wedge by thumb; the gap at the station should close to 0.1 mm or less (feeler gauge). 3. Clamp: pull the wedge back out with a luggage scale; the clamp is about the back-out force / 0.3. 4. Step: across the faces at the station, 0.1 mm or less. 5. Self-locking: tap the strips 20 times, then hold them clamped for 1 h at 55 °C; the wedge should creep 0.5 mm or less. 6. Cycles: 20 assemblies without whitening or cracks. The kit's keys and wedges are 0.20 mm and 1:12; if another clearance or taper passes better, print that FIT_TEST part in the station quantity instead.\n";
+const wedgeFitTest = (p) =>
+  'Wedge keys: FIT_TEST has keys at 0.15, 0.20 and 0.25 mm slot clearance per side, wedges at 1:10, 1:12 and 1:15 (and a 1:12 wedge with click bumps), and shims 0.5, 1.0 and 1.5 mm thick (1, 2 and 3 notches). Print keys on their side and wedges and shims flat, as exported, in ' +
+  filamentOf({ kind: 'wedge' }, p).name +
+  ". 1. Hand fit: use the loosest key that does not rattle; it must pass both slots by hand. 2. Draw: put the 1.0 mm shim between the mating faces at the far end of the strips and push the 1:12 wedge by thumb; the gap at the station should close to 0.1 mm or less (feeler gauge). 3. Clamp: pull the wedge back out with a luggage scale; the clamp is about the back-out force / 0.3. 4. Step: across the faces at the station, 0.1 mm or less. 5. Self-locking: tap the strips 20 times, then hold them clamped for 1 h at 55 °C; the wedge should creep 0.5 mm or less. 6. Cycles: 20 assemblies without whitening or cracks. The kit's keys and wedges are 0.20 mm and 1:12; if another clearance or taper passes better, print that FIT_TEST part in the station quantity instead.\n";
 
 export function scadSource(m, kernel) {
   const serial = (mesh) => JSON.stringify(mesh.v.map((v) => v.map((x) => +x.toFixed(6))));
@@ -329,7 +331,7 @@ const fitTestReadme = (m, f, drive) => {
         clipFilament(m.p) +
         ', try each, and set Clip squeeze to the one that clicks firmly without whitening.\n'
       : '') +
-    (f.methods.includes(4) ? '\n' + wedgeFitTest : '') +
+    (f.methods.includes(4) ? '\n' + wedgeFitTest(m.p) : '') +
     (drive ? '\n' + driveTestGuide() : '')
   );
 };
