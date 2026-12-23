@@ -233,7 +233,7 @@ With the drive or the azimuth knob the list differs; the generated list and shop
 | 7 | M4 heat-set insert, 6 mm long or shorter, for a Ø5.6 pilot | 4 in the bottom of the upright, 3 in the cheek's end face |
 | 4 | M4 × 10 socket head (ISO 4762) | Upright → yoke plate, up from below |
 | 3 | M4 × 12 socket head (ISO 4762) | Cheek → cradle plate, from the hub face |
-| 4 | M4 × 30 socket head, 2 washers, 2 nuts | Dish → cradle, from the front of a clamped hub. One nut lies in the pocket behind the hub's plate, the other goes behind the cradle. A screwed hub takes one nut, in the seat in its front, with the head behind the cradle |
+| 4 | M4 × 25 socket head, washer, nut | Dish → cradle, from the front of a clamped hub. The nut lies in a pocket in the back of the cradle. A screwed hub takes M4 × 30 with two washers from behind, and the nut lies in the seat in its front |
 | 4 | M5 socket head (ISO 4762), length from your stand | Base → your stand, or yoke plate → your stand without the base |
 | 1 | M6 × 45 hex bolt (ISO 4017), M6 washer 12 mm OD, M6 nyloc nut | Arc lock only. Head captive in the cheek; washer and nyloc on the upright's outside |
 
@@ -262,7 +262,7 @@ Default sizes; the generated PDF uses yours.
    - Drive the 4 × M5 socket heads down through its counterbores, heads below the top face. They are reached from above beside the upright, so do this before the cradle goes on.
 5. **Cheek on the cradle.** Drop the cheek's tenon into the pocket in the back of the cradle plate, then fit it with the 3 × M4 × 12 from the hub face, heads below the face. Do this before the dish hub covers that face.
 6. **Cradle on the dish.**
-   - Clamped hub: the four bolts already stand out behind its plate, held by their first nuts. Put the cradle over them, a washer and a second nut on each, and tighten to about 0.5 N·m.
+   - Clamped hub: with the dish face down, take the four nuts off its plate, set the cradle over the bolts and turn the nuts into the pockets in its back. A strip of tape over each keeps it there. Then turn the dish over and tighten the bolts from the front, about 0.5 N·m.
    - Screwed hub: push the 4 × M4 × 30 with washers through the cradle plate from behind, then through the hub. Put a washer and nut on each in the Ø10 seats on the hub front and tighten.
 7. **Elevation bolt.** Seat the M8 × 40 head in its pocket on the inside of the cheek. With the arc lock, also seat the M6 × 45 head in the second pocket.
 8. **Both sides.** Do steps 1, 2, 5 and 7 for each arm. The cradle fits between the uprights with no designed gap; each upright's tenon has 0.2 mm of play. Screw the left upright down, offer the cradle with both cheeks fitted, then screw the right upright down while pressing it against its cheek. Build the whole U on the bench before setting the yoke on the base: the upright screws are reached from under the yoke plate. Tighten both wing nuts evenly.

@@ -18,7 +18,7 @@ The packer stacks petals by their real outline but saw every other part as a rec
 
 **Status:** decided December 2026. **How sure:** *checked* on generated solids, *calculated* loads. **Was:** one screw and one heat-set insert for each petal.
 
-The four mount bolts pass through the hub anyway. Now they also hold the petals: each one ends in a hooked nose between a plate and a cap. That saves 8 screws, 8 washers and 8 inserts, and the roots stay free to slide until the seams are shut, which closes them better. The holes for root screws and the pilots for inserts stay in the parts as a reserve. Two of the five joint designs found this independently; it works with any joint.
+The four mount bolts pass through the hub anyway. Now they also hold the petals: each one ends in a hooked nose between a plate and a cap. That saves 8 screws, 8 washers and 8 inserts, and the roots stay free to slide until the seams are shut, which closes them better. The mount adds nothing: its four nuts move from the plate into pockets in the back of the cradle. They have to lie in pockets there, because two of them stand 5 mm from the cheek, where no wrench fits; a reviewer found that. A dish of 500 mm now needs 12 bought pieces instead of 168. The holes for root screws and the pilots for inserts stay in the parts as a reserve. Two of the five joint designs found this independently; it works with any joint.
 
 Watch: the cap creeps if the bolts get full torque. Therefore it meets the plate after a quarter of a millimeter, and the guide says 0.5 N·m.
 

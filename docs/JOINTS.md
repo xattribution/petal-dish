@@ -61,7 +61,8 @@ The weaker side of each is what counts: 12.2 against 11.6 MPa. So a screwed flan
 
 Every petal ends in a hooked nose. A plate behind and a cap in front hold all noses at once. The cap's sloping rim presses them down on the plate and pulls them inward. The four mount bolts draw the two together; their heads lie in the front of the cap.
 
-- **Off the mount** the dish stays together: a nut lies in a pocket behind the plate on each bolt. The mount goes on over the bolt ends with a second nut.
+- **Four bolts, four nuts, four washers,** and they hold the mount too. While you put the dish together, and whenever it is off its mount, the nuts lie in pockets behind the plate. On the mount they lie in pockets in the back of the cradle. The bolts are always turned from the front, so no wrench is needed.
+- **A small groove** in the front edge of the cap shows which way is level on the mount. The first leg of a feed and the zero of every angle scale are set by it.
 - **One petal** comes out when the bolts are opened by 4 mm. The others stay.
 - **About 0.5 N·m is enough.** The cap meets the plate at the bolts after a quarter of a millimeter, so a bolt pulled too hard does not bend it.
 - **As a reserve** the plate has holes for M4 root screws and every petal the pilot for an insert.

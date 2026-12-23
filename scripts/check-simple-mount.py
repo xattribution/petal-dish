@@ -100,7 +100,7 @@ ch_scr = union([place(capscrew(ch_len), T([ch_x, L, z]) @ to_minus_y) for z in I
 ch_ins = union([place(insert_at(ins_len), T([ch_x, L - plate_t + inset - 0.5, z]) @ to_minus_y) for z in INFO['CH_SCREWS']])
 ch_ring = union([place(cone(4.8, 4.8, ins_len) - cone(ins_d / 2, ins_d / 2, ins_len), T([ch_x, L - plate_t + inset, z]) @ to_minus_y) for z in INFO['CH_SCREWS']])
 # hub bolts behind the cradle plate, shank through the plate (cradle frame). Screwed hub: M4 socket head Ø7 x 4 on a Ø9 x 1
-# washer. Clamped hub, whose bolts come from the front: a nut on that washer, and up to 10.5 mm of bolt. Both at once.
+# washer. A stand that takes a clamped hub's nuts on washers needs the same room and up to 10.5 mm for the bolt. All at once.
 hub_bolts = union([place(cone(2, 2, plate_t + 8) + place(cone(4.5, 4.5, 1), T([0, 0, -1])) + place(cone(3.5, 3.5, 4), T([0, 0, -5])) +
                          place(hexp(7, 3.2), T([0, 0, -2.6])) + place(cone(2, 2, 10.5), T([0, 0, -10.5])),
                          T([30 * math.cos(math.radians(a)), L - plate_t, 30 * math.sin(math.radians(a))]) @ Rx(-90)) for a in (45, 135, 225, 315)])
@@ -153,6 +153,10 @@ v = [vol(up_scr, h) for _, h in hw_world] + [vol(ch_scr, hub_bolts), vol(ch_scr,
 check(max(v) < 0.5, f"joint screws clear the azimuth bolt, wing nut, stand screws, hub bolts, elevation bolt and arc bolt (max {max(v):.2f} mm³)")
 v = [vol(hub_bolts, cheek0), vol(hub_bolts, cradle0)]
 check(max(v) < 0.5, f"hub M4 bolts (head or nut, washer and bolt end behind the plate) clear the cheek ({max(v):.2f} mm³)")
+# clamped hub: the four nuts lie in the back of the cradle, flush, cannot turn, and drop in from behind past the cheek
+def hub_nut(back, turn): return union([place(hexp(7, 3.2), T([30 * math.cos(math.radians(a)), L - plate_t + back, 30 * math.sin(math.radians(a))]) @ Rx(-90) @ Rz(30 + turn)) for a in (45, 135, 225, 315)])
+v = [vol(hub_nut(1.7, 0), cradle0)] + [vol(hub_nut(-d, 0), cheek0 + cradle0) for d in (0, 3, 6, 12)]
+check(max(v) < 0.5 and vol(hub_nut(1.7, 30), cradle0) > 4, f"hub nuts lie flush in the cradle's back, drop in past the cheek ({max(v):.2f} mm³) and cannot turn")
 
 # ---- clamp faces ----
 print("-- clamps (default)")
