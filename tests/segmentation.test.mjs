@@ -61,6 +61,8 @@ for (const [c, field, text] of [
   // no room between a petal's two flanges to put in a printed screw; then none between two screws
   [{ diameter: 260, sectors: 16 }, 'sectors', /printed screw can only be put in from 138 mm off the middle/],
   [{ diameter: 340, sectors: 16 }, 'sectors', /printed screw can only be put in from 137 mm off the middle/],
+  // nor beside the socket of a rod
+  [{ diameter: 300, sectors: 12, feedMode: 1 }, 'sectors', /petals they stand on must be wide enough/],
   [{ diameter: 800, bedX: 150, bedY: 150, bedZ: 150 }, 'diameter', /Use a larger print volume, or a \d+ mm dish\./],
   [{ feedMode: 1, feedLegs: 3, bedZ: 100 }, 'feedLegs', /3 rods.*Set the rod count to Automatic/],
 ]) {
@@ -74,6 +76,7 @@ for (const [c, field, text] of [
 }
 // bolts need no such room
 assert.equal(plan({ ...defaults, diameter: 260, sectors: 16, seamJoint: 0 }).n, 16);
+assert.equal(plan({ ...defaults, diameter: 300, sectors: 12, seamJoint: 0, feedMode: 1 }).n, 12);
 // Warnings
 const warned = (c) => build({ ...defaults, packPlates: 0, ...c }).warnings;
 assert.deepEqual(warned({}), []);

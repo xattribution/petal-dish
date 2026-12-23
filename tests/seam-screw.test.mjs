@@ -34,8 +34,8 @@ const DESIGNS = [
   { ...big, diameter: 500, sectors: 14, rows: 1, rimBand: 0 },
   { ...big, diameter: 400, sectors: 16, rows: 1, fd: 0.8 },
   { ...huge, diameter: 1200, sectors: 16, rows: 2, staggerRings: 0 },
-  // tall ribs, and the sockets for the feed's rods
-  { ...big, diameter: 500, sectors: 8, rows: 1, ribs: 3, ribHeight: 6, ringHeight: 6, feedMode: 1 },
+  // tall ribs, and the sockets for the feed's rods, in petals just wide enough for them
+  { ...big, diameter: 380, sectors: 12, rows: 1, ribs: 3, ribHeight: 6, ringHeight: 6, feedMode: 1 },
 ];
 const make = (c) => build({ ...defaults, resolution: 10, packPlates: 0, rimSupport: 0, ...c });
 const closed = (mesh, name) => {

@@ -155,7 +155,10 @@ export function feedFits(p, n, rows) {
   const legs = rodCount(p, n);
   if (!legs || n % legs) return false;
   const at = rodDatum(p, n, rows);
-  return !!at && at.d.r * Math.sin(Math.PI / n) > 27;
+  // Beside the rod's socket a bolt's driver needs 27 mm from the seam to the middle of the petal, a printed screw on its way
+  // in 43 mm, and more beside a thick rod.
+  const beside = p.seamJoint === 5 ? 43.3 + 0.6 * Math.max(0, p.rodDiameter - 6.35) : 27;
+  return !!at && at.d.r * Math.sin(Math.PI / n) > beside;
 }
 function hyperbola(p, ratio) {
   const f = p.diameter * p.fd,

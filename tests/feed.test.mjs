@@ -308,14 +308,21 @@ for (const cfg of [
     q = (i) => hw.find((h) => h.item === i);
   assert.equal(q('bowl rod bolt').quantity, 3);
   assert.equal(q('mast set screw').quantity, 2);
-  assert(q('insert mast tube').spec.includes('cut 71.8'));
+  // The mast stands on the front of the hub: the cap of a clamped one lies level with the middle of the petals' inner edges, the
+  // flat front of a screwed one with their corners, which is 1 mm further forward with 6 petals.
+  assert(q('insert mast tube').spec.includes('cut 72.8'));
+  const screwed = build({ ...defaults, feedMode: 3, sectors: 6, hubClamp: 0 });
+  assert(feedHardware(screwed).some((h) => h.item === 'insert mast tube' && h.spec.includes('cut 71.8')));
+  assert(feedGuide(m).includes('before you clamp the petals') && !feedGuide(m).includes('nuts sit on top'));
+  assert(feedGuide(screwed).includes('The nuts sit on top of its 6 mm flange'));
   assert.equal(rodCSV(m).trim().split('\n').length, 5);
   assert(feedGuide(m).includes('Gregorian'));
   assert.equal(feedManifest(m).collector.insert_half_angle_degrees, 25);
   const deep = build({ ...defaults, feedMode: 3, fd: 0.3 });
   assert(deep.parts.some((p) => p.id === 'feed-insert-pedestal') && !deep.feed.mast.tube);
-  assert.throws(() => build({ ...defaults, feedMode: 3, hubFlat: 0 }), /Flat/);
-  assert.throws(() => build({ ...defaults, feedMode: 3, mountThrough: 0 }), /through bolts/);
+  assert.throws(() => build({ ...defaults, hubClamp: 0, feedMode: 3, hubFlat: 0 }), /Flat/);
+  assert.throws(() => build({ ...defaults, hubClamp: 0, feedMode: 3, mountThrough: 0 }), /through bolts/);
+  assert(build({ ...defaults, feedMode: 3, hubFlat: 0, mountThrough: 0 }).feed.mast, 'a clamped hub is flat');
   assert.throws(() => build({ ...defaults, feedMode: 3, collectorDiameter: 60, collectorAngle: 35 }), /30%/);
   assert.throws(() => build({ ...defaults, feedMode: 3, autoSecondary: 0, bowlDiameter: 60 }), /cannot hide/);
   assert.throws(() => build({ ...defaults, feedMode: 3, fd: 0.8, collectorAngle: 40 }), /narrower cone/);
