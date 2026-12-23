@@ -209,6 +209,8 @@ const OLD = {
   // snap clips and sixteen petals too narrow for a printed screw; levers in petals too large for the printer
   narrow:
     'P1.gwib6RnAhKFpxjsvPwnNK2CzQZ52BmbQRJBnoN52Kcosg_i7KDPXCVjAgGMbyPYBhiRUOLi0oCC_CBjzIC44CQEZSAkCzIOmMUMzEAepnARJQvSDc4yBHjD0oQJBmUlQsyD88MQckAY9cx3k9GukBwzqksy8VI_UzPQMoHUGMIGAzJJkYAYBGgjihWemgLKLYW0tAA',
+  // a feed on metal rods over a rim that also suits the printed legs
+  rods: 'P1.gwib6RnAhBE6TEFmITxpAuSgpBxDIz1gKBRl5joByxRwBAPZPsDAszKsrQUA',
   tooLarge:
     'P1.gwib6RnAhKFpxjsvPwnNK5Ygs0GedgZm0ESQZ6DedinKLIP4uygz1wlYwIBjG8j2AYYkVDi4tKAgvwgY8yAuOAkBGUgJApw8oGnMDMRGKiZBKiHawRnGQA8Y-FCBoMwkqFEQfnhiDkiDnrkOcvI10gOGdElmXqpHamZ6BtA2A5hAQGZJMjB_AA0E8cIzU0C5xbC2FgA',
   oneSeam:
@@ -635,8 +637,7 @@ const SECTIONS = {
     assert(!/Left out/.test(p.message()), p.message());
     assert.equal(p.$('rimBand').value, '3');
     // with the rim it needs and a mast; a design of today says nothing of the kind
-    p.w.location.hash =
-      '#' + encodeConfig({ p: { feedMode: 4, frequencyGHz: 12.2, diameter: 500, rimBand: 3, rimLip: 1 } });
+    p.w.location.hash = '#' + OLD.rods;
     await p.settle();
     p.valid();
     assert.match(p.message(), /Its feed now has printed legs and a printed mast instead of metal ones\./);
