@@ -135,6 +135,25 @@ console.log(
   }
   console.log('PASS drag to a new plate and back, same-plate move, invalid drops, grid cells and exact-size packing');
 }
+// Parts that leave corners free share plates by their outline: four legs that only fit across the bed, and a disc beside
+// them. The petals stay where the packer stacked them, no copy is lost, and asking again gives the same plates.
+{
+  const { packParts, packAll } = await import('../src/export/pack.js'),
+    { parts, p } = build({ diameter: 600, bedX: 300, bedY: 300, bedZ: 300, resolution: 10, feedMode: 1 }),
+    before = packParts(parts, p),
+    plates = packAll(parts, p),
+    petals = (list) => plateRows(list).filter((r) => r.part === 'petal-1'),
+    spots = (list) => petals(list).map((r) => [r.x, r.y, r.yaw].join());
+  assert(parts.find((x) => x.id === 'feed-leg').dim[0] > 0 && before.length > plates.length, `${before.length} plates`);
+  assert.deepEqual(spots(plates), spots(before), 'petals stay');
+  assert.equal(
+    new Set(plateRows(plates).map((r) => r.copy)).size,
+    parts.reduce((n, x) => n + x.qty, 0),
+  );
+  assert.doesNotThrow(() => manualPlates(parts, p, plateRows(plates)));
+  assert.deepEqual(plateRows(packAll(parts, p)), plateRows(plates));
+  console.log(`PASS laid out by outline: ${before.length} plates become ${plates.length}`);
+}
 // The automatic plates pass the manual check at every gap. The packer keeps parts apart by whole grid cells on each side, so
 // both must work with the gap those cells give, not with the number the user typed. One bed per cell size.
 {
