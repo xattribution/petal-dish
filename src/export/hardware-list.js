@@ -12,7 +12,7 @@ import { filamentOf } from './filament.js';
 const PI = Math.PI;
 export const KINDS = ['screws', 'nuts', 'washers', 'inserts', 'rods and tubes', 'other'];
 const kindOf = ({ item, spec }) =>
-  /tube|rod,|\brod\b.*dowel|^tripod leg/.test(spec + '|' + item) && !/screw|insert$|bolt|nut|washer/.test(item)
+  /^tripod leg/.test(item)
     ? 'rods and tubes'
     : /washer/.test(item)
       ? 'washers'
@@ -29,21 +29,6 @@ export const reflectorArea = (m) => {
     R = m.p.diameter / 2;
   return (((8 * PI * F * F) / 3) * ((1 + (R / (2 * F)) ** 2) ** 1.5 - 1)) / 1e6;
 };
-function rods(m) {
-  const g = m.feed;
-  if (!g?.legs?.length) return [];
-  const cuts = new Map();
-  for (const l of g.legs) {
-    const cut = l.cutLength.toFixed(1);
-    cuts.set(cut, (cuts.get(cut) || 0) + 1);
-  }
-  return [...cuts].map(([cut, quantity]) => ({
-    item: 'feed rod',
-    spec: `Ø${g.rodDiameter} mm smooth solid aluminum rod, cut ${cut} mm`,
-    quantity,
-    note: `${((quantity * +cut) / 1000).toFixed(2)} m in all, plus the saw cuts. Mark both ends as RODS.csv says.`,
-  }));
-}
 // [{group: 'Dish' | 'Feed' | 'Mount', kind (one of KINDS), item, spec, quantity (a number, or text such as 'as needed'),
 // note, optional}]. Printed parts are not in it.
 export function hardwareRows(m) {
@@ -70,7 +55,6 @@ export function hardwareRows(m) {
       },
     ]),
     ...from('Feed', [
-      ...rods(m),
       ...feedHardware(m),
       ...(m.feed
         ? [
@@ -118,7 +102,7 @@ function shopSpec(m, { kind, item, spec, note }) {
     return `M${s} ${/nyloc/.test(spec) ? 'nyloc' : /wing/.test(spec) ? 'wing' : 'hex'} nut${/10511/.test(spec) ? ', thin (ISO 10511)' : ''}`;
   if (kind === 'washers') {
     const od = (spec.match(/([\d–]+) mm OD/) || [])[1] ?? F.washer;
-    return `M${s} ${/fender/.test(spec) ? 'fender' : 'flat'} washer, ${od} mm OD${/^1 mm thick/.test(spec) ? ', 1 mm thick' : ''}`;
+    return `M${s} ${/fender/.test(spec) ? 'fender' : 'flat'} washer, ${od} mm OD`;
   }
   if (kind === 'inserts') {
     const pilot = ((spec + ' ' + note).match(/([\d.]+) mm pilot|Ø([\d.]+) × [\d.]+ mm blind pilot/) || []).slice(1),

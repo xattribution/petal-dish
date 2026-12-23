@@ -111,7 +111,7 @@ ${plateTable(m, e)}
 
 ## Buy
 
-SHOPPING-LIST.csv has every screw, nut, washer, insert and rod once, with the total and where it goes. ${fastening(m).summary}
+SHOPPING-LIST.csv has every screw, nut, washer and insert once, with the total and where it goes. ${fastening(m).summary}
 
 ## Files
 
@@ -129,7 +129,7 @@ ${table(
     ['ASSEMBLY.pdf, ASSEMBLY.md', 'assembly, with drawings in the PDF'],
     ['REFLECTOR.md', 'foil, paint and setting up the feed'],
     ...(m.mount ? [['MOUNT.md', `building the mount${drive ? ' and reading its elevation scale' : ''}`]] : []),
-    ...(m.feed ? [['FEED-SUPPORT.md, RODS.csv', 'the feed support and its rod cuts']] : []),
+    ...(m.feed ? [['FEED-SUPPORT.md', 'fitting the legs, the crown and the feed']] : []),
     ['SHOPPING-LIST.csv', 'what to buy'],
     [
       m.feed ? 'HARDWARE.csv, FEED-HARDWARE.csv' : 'HARDWARE.csv',

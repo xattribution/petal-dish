@@ -1,5 +1,5 @@
 // Shaded vector views for the manual, drawn from the exported triangles. No WebGL, screenshots or network.
-import { affine, dishPoint, scenePoint } from '../core/scene.js';
+import { affine, scenePoint } from '../core/scene.js';
 import { simplified, solid, solidScope } from '../core/solid.js';
 
 const dot = (a, b) => a.reduce((s, x, i) => s + x * b[i], 0);
@@ -197,12 +197,6 @@ export function drawModel(
     doc.triangle(t[0], t[1], t[2], t[3], t[4], t[5], 'FD');
   }
   doc.setLineJoin('miter');
-  if (!part && !exploded && !only && m.feed) {
-    doc.setDrawColor(49, 85, 69);
-    doc.setLineWidth(1.3);
-    for (const l of [...m.feed.legs, ...(m.feed.mast?.tube ? [m.feed.mast] : [])])
-      doc.line(...pt(project(dishPoint(m, l.lower))), ...pt(project(dishPoint(m, l.upper))));
-  }
   if (labels) {
     const entries = [...centers.entries()].slice(0, labels === true ? 12 : labels);
     entries.forEach(([id, v], i) => {

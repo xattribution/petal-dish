@@ -2,7 +2,7 @@
 // every statement about a fastener comes from fastening(m), so a design whose joints differ reads right too.
 import { mountHardware, mountGuide } from '../mount/mount.js';
 import { VERSION } from '../core/version.js';
-import { feedGuide } from '../feed/feed.js';
+import { feedGuide, feedHardware } from '../feed/feed.js';
 import { FASTENER, insertPilot, stockDown, JOINT, seamBolt } from '../core/params.js';
 import { zAt } from '../core/mesh.js';
 import { rootHole, mountHole, hubFace } from '../dish/datums.js';
@@ -65,7 +65,7 @@ function insertText(m, { roots, mounts }) {
   if (sizes.length)
     return `Insert pockets are ${sizes.map((s) => `Ø${insertPilot(p, s).toFixed(2)} × ${FASTENER[s].insert + 1} mm for short M${s} inserts, maximum ${FASTENER[s].insert} mm long`).join('; ')}, seated 0.5 mm below the entry. Insert pilot requirements depend on the exact insert and filament: verify the supplier specification and use an insert scrap before installation. Heat-set while supporting the boss, never by loading the RF face. Let it cool fully.`;
   const aiming = mountHardware(m).find((x) => x.item === 'mount heat-set insert');
-  return `The petal roots and hub mount need no heat-set inserts${m.feed ? ' (the feed support has its own M3 inserts)' : ''}${aiming ? `; the aiming mount needs ${aiming.quantity} M${p.jointBolt} inserts` : ''}.`;
+  return `The petal roots and hub mount need no heat-set inserts${feedHardware(m).some((x) => /insert$/.test(x.item)) ? ' (the feed support has its own)' : ''}${aiming ? `; the aiming mount needs ${aiming.quantity} M${p.jointBolt} inserts` : ''}.`;
 }
 function rootAccess(p, h) {
   const blind = rootScrew({ ...p, rootThrough: 0 });
@@ -188,7 +188,7 @@ export function guideSections(m) {
       title: 'Hardware and access',
       body:
         f.methods.map((k) => seamAccess(m, f, k)).join('') +
-        'Work from behind the dish, and verify tool access before fitting rods. ' +
+        'Work from behind the dish, and verify tool access before fitting the feed. ' +
         rootAccess(m.p, f.roots) +
         mountAccess(m, f.mounts) +
         'No qualified torque is specified: snug by hand and stop if plastic compresses, whitening appears, or a seam moves. Recheck after a warm hold; printed plastic creeps.',
@@ -199,10 +199,10 @@ export function guideSections(m) {
     },
     {
       title: 'Inspection before a full article',
-      body: 'Record seam steps and dish profile before tightening, after tightening, at several elevations, and after thermal settling. A joint that fits a coupon does not prove a full petal will stay true. Check screw bearing on the flat seats, flange-root cracking, seat flatness and tool access on the test parts. Test repeated assembly and mark screws/rods to reveal movement. Wind, water, UV, creep and transport loads are not qualified. Keep a foil-covered dish away from direct sunlight during handling because it can concentrate heat.',
+      body: 'Record seam steps and dish profile before tightening, after tightening, at several elevations, and after thermal settling. A joint that fits a coupon does not prove a full petal will stay true. Check screw bearing on the flat seats, flange-root cracking, seat flatness and tool access on the test parts. Test repeated assembly and mark screws to reveal movement. Wind, water, UV, creep and transport loads are not qualified. Keep a foil-covered dish away from direct sunlight during handling because it can concentrate heat.',
     },
     ...(m.mount ? [{ title: 'Aiming mount', body: mountText(m) }] : []),
-    ...(m.feed ? [{ title: 'Rod support', body: feedGuide(m) }] : []),
+    ...(m.feed ? [{ title: 'Feed support', body: feedGuide(m) }] : []),
     ...(m.connectionCounts ? [{ title: 'Connection choices', body: CHOICES }] : []),
   ];
 }

@@ -56,8 +56,10 @@ const SETTINGS = {
   },
   hub: { walls: 6, infill: 40, why: 'every root and mount bolt bears on it' },
   mount: { walls: 6, infill: 40, why: 'clamp faces, gear teeth and insert walls must be solid' },
-  feed: { walls: 4, infill: 30, why: 'rod sockets and clamp ears' },
+  feed: { walls: 4, infill: 30, why: 'threads, slots and clamp ears' },
 };
+// The pieces of a feed's leg.
+const leg = { ...SETTINGS.feed, infill: 100, why: 'its two chords carry everything, and are walls all through' };
 // Parts that need other settings than the rest of their kind, by id.
 const dielectric = { ...SETTINGS.feed, infill: 100, why: 'the signal passes through it; air inside changes the phase' };
 const OWN = {
@@ -72,7 +74,7 @@ export const layerOf = (part, m) => (part.id === 'feed-disc' ? +m.feed.disc.laye
 // all. It is as wide as the gap to the next part allows: neighboring brims then meet and hold each other, but none runs
 // under another part or, with a narrow margin, off the bed.
 export function printSettings(part, p) {
-  const s = OWN[part.id] ?? SETTINGS[part.kind] ?? SETTINGS.feed,
+  const s = OWN[part.id] ?? (/^feed-leg/.test(part.id) ? leg : SETTINGS[part.kind]) ?? SETTINGS.feed,
     { height, contact } = measure(part.output),
     tall = height > 60 && height > 2.5 * Math.sqrt(contact);
   return {

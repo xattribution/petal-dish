@@ -328,11 +328,11 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
   );
   row(
     'Frequency / support',
-    `${m.p.frequencyGHz ? m.p.frequencyGHz + ' GHz' : 'Unspecified'} / ${m.feed ? m.feed.mode : 'No rod support'}`,
+    `${m.p.frequencyGHz ? m.p.frequencyGHz + ' GHz' : 'Unspecified'} / ${m.feed ? m.feed.mode : 'No feed'}`,
   );
   y += 8;
   text(
-    'Units: mm. Focus is measured from the extrapolated parabola vertex. The image shows the printed parts and, when enabled, rod centerlines; screws and the user-supplied RF feed are not modeled.',
+    'Units: mm. Focus is measured from the extrapolated parabola vertex. The image shows the printed parts; screws and the feed itself are not modeled.',
     9,
   );
   if (m.warnings?.length) {
@@ -360,7 +360,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     (m.p.staggerRings && m.layout.rows > 1
       ? 'Assemble the inner ring loosely, then add staggered outer segments individually. Align the butt flanges in a profile jig.'
       : 'Join radial segments first. Slide complete petals radially inward with screws loose, then fit the hub from behind.') +
-      ' The exploded offsets only separate parts for identification. Rods are omitted from the exploded view; use the cut schedule.',
+      ' The exploded offsets only separate parts for identification.',
     9,
   );
   for (let i = 0; i < m.parts.length; i++) {
@@ -445,40 +445,38 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     }
   }
   if (m.feed) {
-    page('Rod cuts / feed placement');
-    heading(`${m.feed.rodCount} solid aluminum rods`);
+    const g = m.feed;
+    page('Legs / feed placement');
+    heading(`${g.legCount} printed legs, a crown and a cap`);
     text(
-      m.feed.bowl
-        ? `Stock diameter ${m.feed.rodDiameter} mm. Cut ${m.feed.cutLength.toFixed(2)} mm each. Mark 18 mm from the petal end and ${+m.feed.upperEngagement.toFixed(1)} mm from the bowl end. The cross bolt sets the bowl end, so trial-fit long stock before final trimming.`
-        : `Stock diameter ${m.feed.rodDiameter} mm. Cut ${m.feed.cutLength.toFixed(2)} mm each. Mark 18 mm nominal insertion at both ends; keep 16-19 mm engagement. Trial-fit long stock before final trimming.`,
+      `Each leg hooks over the rim in the middle of a petal, at ${g.legs.map((l) => ((l.angle * 180) / Math.PI).toFixed(1)).join(', ')} deg. ${g.leg.pieces > 1 ? `It is printed in ${g.leg.pieces} pieces that a sleeve joins.` : 'It is one print.'}`,
     );
-    row('Rod elevation', `${m.feed.rodAngle.toFixed(2)} deg above the dish plane`);
-    if (m.feed.bowl) {
-      const b = m.feed.bowl,
-        t = m.feed.mast;
+    row(
+      'Leg',
+      `${g.leg.thickness} mm thick, ${g.leg.length.toFixed(0)} mm long, ${g.leg.angle.toFixed(1)} deg above the dish plane`,
+    );
+    row('Crown lower face z', `${g.crownFace.toFixed(2)} mm`);
+    row('Crown', `${2 * g.crownRadius} mm across${g.stemHeight ? `, ${g.stemHeight} mm stem` : ''}`);
+    if (g.bowl) {
+      const b = g.bowl;
       row('Bowl vertex / rim z', `${b.vertex.toFixed(2)} / ${b.edgeZ.toFixed(2)} mm`);
       row('Bowl diameter', `${(2 * b.radius).toFixed(2)} mm`);
       row('Insert focus F2 z', `${b.insertFocus.toFixed(2)} mm (±${b.insertAngle} deg)`);
-      row(
-        t.tube ? 'Mast tube' : 'Insert support',
-        t.tube ? `Ø${t.diameter} mm, cut ${t.cutLength.toFixed(2)} mm` : 'printed pedestal',
-      );
-    } else if (m.feed.disc) {
-      const d = m.feed.disc,
-        t = m.feed.mast;
+    } else if (g.disc) {
+      const d = g.disc;
       row('Disc face z', `${d.faceZ.toFixed(2)} mm`);
       row('Disc diameter', `${d.outerDiameter.toFixed(1)} mm`);
       row('Plastic under the strips', `${d.plastic.toFixed(2)} mm`);
       row('Feed phase center z', `${d.feedZ.toFixed(2)} mm`);
-      row('Mast', t.tube ? `Ø${t.diameter} mm, cut ${t.cutLength.toFixed(2)} mm` : 'printed pedestal');
-    } else row('Carrier lower face z', `${m.feed.carrierFace.toFixed(2)} mm`);
-    if (m.feed.provisional) row('Rod length', 'provisional: enter the feed length before cutting');
-    row('Phase-center offset', `${m.feed.offset.toFixed(2)} mm`);
-    for (const leg of m.feed.legs)
-      text(
-        `Rod ${leg.number}: ${leg.cutLength.toFixed(2)} mm; azimuth ${((leg.angle * 180) / Math.PI).toFixed(2)} deg; lower hole datum [${leg.lower.map((x) => x.toFixed(2)).join(', ')}]; upper hole datum [${leg.upper.map((x) => x.toFixed(2)).join(', ')}].`,
-        10,
+    }
+    if (g.mast)
+      row(
+        'Feed mast',
+        `${g.mast.height.toFixed(0)} mm tall${g.mast.joints.length ? `, ${g.mast.joints.length + 1} pieces` : ', one print'}`,
       );
+    if (g.provisional) row('Feed length', 'not entered yet: do not print the legs');
+    row('Phase-center offset', `${g.offset.toFixed(2)} mm`);
+    row('Movement by its weight', `${g.movement.toFixed(2)} mm, calculated`);
     for (const [title, list] of [
       ['Check before printing', m.feed.warnings],
       ['Notes', m.feed.notes],
@@ -501,7 +499,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     });
   page('Print / fit / assembly');
   for (const s of sections) {
-    if (s.title === 'Rod support') {
+    if (s.title === 'Feed support') {
       page('Feed-support instructions');
       for (const p of clean(s.body).split(/\n\s*\n/)) {
         if (/^#+ /.test(p)) {

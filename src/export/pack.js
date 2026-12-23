@@ -375,7 +375,7 @@ function pitchBetween(A, B, axis) {
     }
   return t;
 }
-// Nested stacks: copies of one part, or of parts with the same shape (a petal and its rod-mount variant), shifted along
+// Nested stacks: copies of one part, or of parts with the same shape (two variants of a petal), shifted along
 // x or y by the largest pitch between any two members, at yaw 0 or 90.
 function stackOptions(members, p, c) {
   const { W, H } = usable(p),
