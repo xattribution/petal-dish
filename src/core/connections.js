@@ -47,7 +47,7 @@ export function validateConnections(config) {
         Object.keys(choice).some((k) => !['seamJoint', 'seamBolt'].includes(k))
       )
         throw new SettingError('Invalid seam choice.');
-      if (choice.seamJoint !== undefined && ![0].includes(choice.seamJoint))
+      if (choice.seamJoint !== undefined && ![0, 5].includes(choice.seamJoint))
         throw new SettingError('Choose an available seam method.');
       if (choice.seamBolt !== undefined && ![3, 4].includes(choice.seamBolt))
         throw new SettingError('Choose M3 or M4 seam hardware.');

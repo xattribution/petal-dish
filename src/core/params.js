@@ -357,7 +357,18 @@ export const PARAMS = {
     unit: 'mm',
     tab: 'printing',
   },
-  seamJoint: { def: 0, values: [0], affects: ['dish', 'seams'], label: 'Seam method', tab: 'joints' },
+  seamJoint: { def: 5, values: [0, 5], affects: ['dish', 'seams'], label: 'Seam method', tab: 'joints' },
+  // Only the loose screw changes with it, never a petal.
+  screwPlay: {
+    def: 0.3,
+    min: 0.1,
+    max: 0.6,
+    affects: ['seams'],
+    when: (p) => anySeam(p, [5]),
+    label: 'Screw clearance',
+    unit: 'mm',
+    tab: 'joints',
+  },
   mountMode: { def: 0, values: [0, 1], affects: ['mount'], label: 'Mount', tab: 'mount' },
   mountDrive: { def: 1, values: [0, 1], affects: ['mount'], when: mount, label: 'Elevation drive', tab: 'mount' },
   azimuthKnob: {
@@ -704,6 +715,8 @@ export const reaches = (k, mesh, p) =>
 // Mount bases: 0 none (yoke screws to a stand), 1 printed azimuth base, 2 base with three tapered leg sockets.
 // Elevation drive (mountDrive): 0 friction clamp, set by hand and held by a wing nut; 1 worm and gear sector, 0 to 90°.
 // Elevation arm (mountSides), seen from behind the dish: 0 right, 1 left (mirror image), 2 both sides (a U).
+// Seam methods: 0 bolts, 5 printed screws (dish/seam-screw.js). 1 to 4 stood for joints that are gone (config.js, OLD_SEAMS).
+export const usesScrews = (p) => p.seamJoint === 5;
 // Seam bolt size: M3 (Ø3.4 bore, Ø10 seats) or M4 (Ø4.5 bore, Ø11 seats, larger pads).
 export const SEAM_BOLT = {
   3: {
