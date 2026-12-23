@@ -438,6 +438,27 @@ Revision 13 moved the seam faces and the bolts of a petal, measures the shell sq
 - **Wedge keys.** The default dish takes 24 sets, a 600 mm dish of two rings with 8 petals each takes 48 sets and 8 thumb screws, and an 800 mm dish of two rings with 16 petals each takes 112 sets and 16 thumb screws. No two installed keys, wedges, keepers or thumb nuts overlap in these three.
 - **Mount.** By calculation the gear holds 8.6 N·m in a gust and 5.7 N·m for good.
 
+## Revision 14: printed screws, clamped hub (2026-12-23)
+
+Nothing below was printed, loaded or measured. Read from builds with default settings:
+
+| Dish, bed | Petals | Largest petal with its breakaway wall | Plates | Printed screws, spares included | Plastic, all parts | Bought pieces |
+|---|---|---|---|---|---|---|
+| 400 mm, 220 mm | 8 | 170 × 92 × 141 mm | 4 | 18 | 859 cm³ | 16 |
+| 500 mm, 220 mm | 8 | 184 × 162 × 177 mm | 8 | 18 | 1152 cm³ | 16 |
+| 500 mm, 325 mm | 8 | 220 × 108 × 177 mm | 2 | 18 | 1152 cm³ | 16 |
+| 600 mm, CORE One L | 8 | 270 × 124 × 212 mm | 3 | 27 | 1532 cm³ | 16 |
+| 1000 mm, H2D | 10 in 2 rings | 287 × 150 × 294 mm | 5 | 77 | 4158 cm³ | 16 |
+| 1200 mm, H2D | 12 in 2 rings | 297 × 228 × 300 mm | 8 | 93 | 5629 cm³ | 16 |
+
+The bought pieces are the four mount bolts with nuts and washers for a stand of your own; on the printed mount they are 12. Revision 13 needed 136 to 724.
+
+- **Screws.** `tests/seam-screw.test.mjs` puts every screw of 15 dishes in its place: 6 to 16 petals, one to three rings, f/D 0.25 to 0.8, 380 to 1200 mm. Each sits without cutting into a petal, bites when it is driven further, comes out by turning back, and has a free way in past ribs, bosses and the other flange. Layouts where it has none are refused, with a change that works. An M4 bolt with the two bushes fits every seam.
+- **Hub.** The cap touches every petal alike and a tenth of a millimeter further presses on all of them, for 6 to 16 petals and M3, M4 and M5 bolts. One petal comes out when the cap is 4 mm up. The nuts lie flush in the plate (M5 stands out 1.2 mm) and in the back of the cradle, and cannot turn.
+- **Overhangs.** Petal, plate, cap, cradle and screw pass `scripts/check-printability.py`. The ceilings over the bolt seats of the cap are bridges of at most 2.8 mm. With 14 and 16 petals two slivers of 0.1 mm² on each petal are not supported.
+- **Slicer.** PrusaSlicer 2.7.2 slices the four plates of the 500 mm kit with turning disc and geared mount without a warning.
+- **Not checked:** how a printed thread turns, wears and creeps; the hold of the noses after a summer; Bambu Studio and OrcaSlicer.
+
 ## Feed on printed legs (2026-12-23, accessory revision 9)
 
 Nothing below was printed, loaded or measured.

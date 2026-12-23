@@ -85,7 +85,7 @@ Turning a round dish about its axis changes nothing: it is the same from every s
 
 ### D-8 Eight petals before six
 
-A petal with 8 to the ring leans 45° in print, needs no gusset and stands by itself. With 6 its center of mass is outside its foot. From 10 on, the upper flange needs a gusset and its bolt seats overhang. The planner weighs print plates against pieces: twice the pieces have to halve the plates. *Checked* with a slicer. Numbers: [DESIGN-REVIEW.md](DESIGN-REVIEW.md).
+A petal with 8 to the ring leans 45° in print, needs no gusset and stands by itself. With 6 its center of mass is outside its foot. From 10 on, the upper flange needs a gusset and its bolt seats overhang. The planner weighs print plates against pieces: twice the pieces have to halve the plates, and where 6 and 8 petals come out about even, 8 win. *Checked* with a slicer. Numbers: [DESIGN-REVIEW.md](DESIGN-REVIEW.md).
 
 ### D-7 Bolts at most 60 mm apart, the last one close to the rim (replaced by D-16)
 
