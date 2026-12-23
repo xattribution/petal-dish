@@ -490,6 +490,6 @@ for (const mountBolt of [3, 4, 5])
     assert(at([42, 0]) < 0.05 && at([0, 42]) > 0.2, 'one notch, along the x axis');
     const text = guide(m);
     assert.match(text, /first leg goes on the petal that the small notch in the front of the hub points at/);
-    assert.match(text, /turn the mast clockwise until the bolts stop it/);
+    assert.match(text, /Turn the mast clockwise until the bolts stop it: the 0 then faces the same way as the notch/);
     console.log(`PASS the mast goes over M${mountBolt} bolts and turns to its stop`);
   });

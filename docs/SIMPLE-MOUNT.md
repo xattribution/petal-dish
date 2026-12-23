@@ -233,7 +233,7 @@ With the drive or the azimuth knob the list differs; the generated list and shop
 | 7 | M4 heat-set insert, 6 mm long or shorter, for a Ø5.6 pilot | 4 in the bottom of the upright, 3 in the cheek's end face |
 | 4 | M4 × 10 socket head (ISO 4762) | Upright → yoke plate, up from below |
 | 3 | M4 × 12 socket head (ISO 4762) | Cheek → cradle plate, from the hub face |
-| 4 | M4 × 25 socket head, washer, nut | Dish → cradle, from the front of a clamped hub. The nut lies in a pocket in the back of the cradle. A screwed hub takes M4 × 30 with two washers from behind, and the nut lies in the seat in its front |
+| 4 | M4 × 30 socket head, washer, nut | Dish → cradle, from the front of a clamped hub. The nut lies in a pocket in the back of the cradle. A screwed hub takes the same bolt with two washers, from behind, and the nut lies in the seat in its front |
 | 4 | M5 socket head (ISO 4762), length from your stand | Base → your stand, or yoke plate → your stand without the base |
 | 1 | M6 × 45 hex bolt (ISO 4017), M6 washer 12 mm OD, M6 nyloc nut | Arc lock only. Head captive in the cheek; washer and nyloc on the upright's outside |
 

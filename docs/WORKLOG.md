@@ -19,7 +19,7 @@ What was done, why, how it was checked, and what is open. Newest first. Add an e
 
 | 500 mm dish, 325 mm bed | Before | Now |
 |---|---|---|
-| Bought pieces, dish alone | 168 | 16, and 12 on the printed mount |
+| Bought pieces, dish alone | 168 | 12 |
 | Bought pieces, with turning disc and geared mount | 239 | 58 |
 | Kinds of petal with a feed | 2 | 1 |
 | Plates, dish alone and whole kit | 2 and 4 | 2 and 4 |
