@@ -3,8 +3,9 @@
 // test instructions, manual) takes it from here, never from the default settings.
 import { connectionCatalog } from '../core/connections.js';
 
-export const SEAM_MODES = ['bolts'];
-const SEAM_HARDWARE = [(s) => `M${s} bolts`];
+// by the value of seamJoint
+export const SEAM_MODES = { 0: 'bolts', 5: 'printed screws' };
+const SEAM_HARDWARE = { 0: (s) => `M${s} bolts`, 5: () => 'printed screws' };
 const sized = (method) => method === 0;
 export const and = (list) =>
   list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
@@ -38,6 +39,7 @@ export function fastening(m) {
       };
     },
     f = {
+      clamp: Boolean(m.p.hubClamp),
       seams,
       methods: [...new Set(seams.map((s) => s.method))],
       roots: holes('root', m.p.rootBolt),
@@ -56,6 +58,8 @@ const inserts = (h) => [
 ];
 // 'petals 2 and 4', 'hole 1'
 export const places = (one, list) => `${one}${list.length > 1 ? 's' : ''} ${and(list)}`;
-const summary = ({ seams, roots, mounts }) =>
+const summary = ({ clamp, seams, roots, mounts }) =>
   `Seams: ${and(seams.map((s) => `${seams.length > 1 ? `${s.joints} with ` : ''}${SEAM_HARDWARE[s.method](s.size)}`))}. ` +
-  `Petals to hub: ${and(inserts(roots))}. Hub to mount: ${and(inserts(mounts))}.`;
+  (clamp
+    ? `Petals to hub: held between a plate and a cap by the four M${mounts.size} mount bolts.`
+    : `Petals to hub: ${and(inserts(roots))}. Hub to mount: ${and(inserts(mounts))}.`);

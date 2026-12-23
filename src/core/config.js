@@ -118,7 +118,7 @@ export const OLD_SEAMS = Object.freeze({
   3: 'seam levers',
   4: 'wedge keys',
 });
-const NEW_SEAM = 0;
+const NEW_SEAM = 5;
 // Preset deflate dictionary: the text codes are made of, most common last. It roughly halves a typical code.
 const DICT = new TextEncoder().encode(
   '"segmentGoal":"rootBolt":"mountBolt":"jointBolt":"clampBolt":"standBolt":"legBolt":"rootSeat":"mountSeat":"headSeat":"nutSeat":"standSeat":"hubFloat":"rodClearance":"feedPayload":"phaseUnits":"autoSecondary":"secondaryWaves":"phaseOffset":"secondaryPosition":"backFocus":"collectorDiameter":"collectorAngle":"bowlDiameter":"mastDiameter":"legDiameter":"legSplay":"insertDiameter":"clipFit":"clipDetent":"clipMaterial":"clipAllowableStrain":"margin":"gap":"resolution":"rearStyle":"facetSize":"packPlates":"staggerRings":"plateGap":"seamBolt":"hubFlat":"rootThrough":"mountThrough":"mountArcLock":"mountSides":"mountBase":"azimuth":"elevation":"frequencyGHz":"rodDiameter":"feedLegs":"thickness":"sectors":"rows":"seamJoint":"c":{"families":{"radial":{"seamBolt":3,"seamJoint":"joints":{"roots":{"mounts":{"ring":{"pl":[["petal-1-mount:1",1,["petal-2:1",1,["hub:1",1,["mount-yoke:1",["feed-carrier:1",["clip:1",["seam-lever-","s":["clip","feed","lever","mount"],"fd":0.42,"feedMode":1,"mountMode":1,"diameter":600,"diameter":1000,"bedX":325,"bedY":320,"bedZ":325},"bedX":300,"bedY":300,"bedZ":330},"p":{"bedX":300,"bedY":300,"bedZ":330,"diameter":{"a":"5.3","p":{"bedX":',
@@ -149,7 +149,7 @@ const canon = (x) =>
       : JSON.stringify(x);
 const norm = (v) => (typeof v === 'number' ? +v.toPrecision(12) : v);
 const mm = (v) => Math.round(v * 1000) / 1000 + 0;
-export const PRINT_KEYS = ['feed', 'mount'];
+export const PRINT_KEYS = ['feed', 'mount', 'screw'];
 // Where the finished dish points and how its feed is turned. The printed parts are the same at every aim, so a code carries
 // these but its ID leaves them out: turning a dish does not make it another design.
 export const AIM = Object.freeze(['azimuth', 'elevation', 'polarization', 'feedSkew']);

@@ -1,10 +1,11 @@
 // Test prints: the sector gauge for the printer's Z scale, and the fit strips to try before a whole dish.
 import { jointKey } from '../core/connections.js';
-import { bounds } from '../core/mesh.js';
+import { bounds, printMesh } from '../core/mesh.js';
 import { solidScope, solid, cylinder } from '../core/solid.js';
 import { rz } from '../core/scene.js';
 import { printZ, sidePrint } from './orient.js';
 import { stationFrame } from './seams.js';
+import { boltBushes, screwPrint, screwSolid } from './seam-screw.js';
 const PI = Math.PI;
 // Sector gauge: the outer 14 mm of an outer petal, printed exactly like the petal. Its length along the bed (X) shows
 // the printer's XY scale and its height (Z) the Z scale, so the two calipered numbers give the Z scale that keeps every
@@ -37,31 +38,27 @@ export function sectorGauge(m) {
     };
   });
 }
+// How far a fit strip reaches past its station, along the seam and across it.
+const REACH = { 0: [12, 16], 5: [17, 23] };
+const METHOD = { 0: (bolt) => `bolt-M${bolt}`, 5: () => 'screw' };
+// A pair of strips, one from each side of a seam, for every kind of joint in the dish: real pieces of the petals around one
+// station, in the position the petals print in. A screwed seam adds the screw with less, the set and more play, and the two
+// bushes for a plain M4 bolt in the same holes.
 export function connectionCoupon(m) {
-  if (m.connectionCounts) return mixedCoupons(m);
-  return solidScope(() => {
-    const part = m.parts.find((p) => p.kind === 'panel'),
-      f = part.spec.flanges[0],
-      c = Math.cos(PI / m.layout.n),
-      lo = f.stations[0] * c - 9,
-      // two whole stations, so the strips also show the pitch
-      hi = (f.stations[1] ?? f.stations[0]) * c + 9;
-    const cropped = solid(part.mesh).trim([1, 0, 0], lo).trim([-1, 0, 0], -hi).mesh();
-    return [{ id: 'seam-strip-print-two', qty: 2, mesh: cropped, output: sidePrint(cropped, m.layout.n, printZ(m.p)) }];
-  });
-}
-function mixedCoupons(m) {
   return solidScope(() => {
     const seen = new Set(),
       result = [],
+      n = m.layout.n,
+      up = [Math.sin(PI / n), Math.cos(PI / n)],
+      dot = (a, b) => a[0] * b[0] + a[1] * b[1],
       panels = m.instances.filter((i) => i.part.kind === 'panel');
     for (const ins of panels)
       for (const f of ins.part.spec.flanges) {
-        const signature = f.joint + '-M' + f.bolt;
-        if (seen.has(signature)) continue;
-        seen.add(signature);
+        const name = METHOD[f.joint](f.bolt);
+        if (seen.has(name)) continue;
+        seen.add(name);
         const id = jointKey(f.frame, f.start, f.end, ins.a),
-          world = rz(stationFrame(f, Math.floor(f.stations.length / 2))(0, 0, 0), ins.a);
+          world = rz(stationFrame(f, 0)(0, 0, 0), ins.a);
         let member = 0;
         for (const other of panels)
           for (const g of other.part.spec.flanges) {
@@ -74,17 +71,15 @@ function mixedCoupons(m) {
             const t = g.stations[k],
               { o, e, v } = g.frame,
               center = [o[0] + t * e[0], o[1] + t * e[1]],
-              dot = (a, b) => a[0] * b[0] + a[1] * b[1];
-            // 12 mm to either side of the bolt along the seam (a radial seam: along the petal's middle, x) and 16 mm across
-            // it, but nothing is cut off toward the bed: the strip stands on the same flange as the whole petal.
-            const up = [Math.sin(PI / m.layout.n), Math.cos(PI / m.layout.n)],
-              radial = Math.abs(e[0]) > 0.5,
+              // Nothing is cut off toward the bed: the strip stands on the same flange as the whole petal.
+              radial = g.family === 'radial',
               along = radial ? [1, 0] : e,
-              down = radial ? v : e;
+              down = radial ? v : e,
+              [length, width] = REACH[g.joint];
             let cut = solid(other.part.mesh);
             for (const [axis, reach] of [
-              [along, 12],
-              [v, 16],
+              [along, length],
+              [v, width],
             ])
               for (const side of [1, -1]) {
                 const d = axis.map((x) => side * x);
@@ -92,14 +87,25 @@ function mixedCoupons(m) {
               }
             const crop = cut.largest().mesh();
             result.push({
-              id: 'seam-' + signature + '-strip-' + (member++ ? 'B' : 'A'),
+              id: `seam-${name}-strip-${member++ ? 'B' : 'A'}`,
               qty: 1,
               mesh: crop,
-              output: sidePrint(crop, m.layout.n, printZ(m.p)),
+              output: sidePrint(crop, n, printZ(m.p)),
             });
           }
         if (member !== 2) throw Error('Fit strips must contain both sides of a seam.');
       }
+    if (m.seams.screws) {
+      const small = (id, body, turn = (q) => q) => {
+          const mesh = body.mesh();
+          result.push({ id, qty: 1, mesh, output: printMesh({ v: mesh.v.map(turn), f: mesh.f }) });
+        },
+        plays = [-0.1, 0, 0.1].map((d) => +Math.min(0.6, Math.max(0.1, m.p.screwPlay + d)).toFixed(2)),
+        bush = boltBushes();
+      for (const play of new Set(plays)) small(`seam-screw-play-${play.toFixed(2)}`, screwSolid(play), screwPrint);
+      small('M4-bush-seat', bush.seat);
+      small('M4-bush-boss', bush.disc);
+    }
     return result;
   });
 }

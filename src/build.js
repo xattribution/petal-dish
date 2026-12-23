@@ -12,7 +12,7 @@ import { hubSolid } from './dish/hub.js';
 import { clampCap, clampPlate, facedown } from './dish/hub-clamp.js';
 import { bedChoices, dishPart } from './dish/memo.js';
 import { plan } from './dish/plan.js';
-import { seamStations, installConnections } from './dish/seams.js';
+import { fitSeams } from './dish/seams.js';
 import { rootScrew } from './dish/hardware.js';
 import { dishWarnings } from './dish/warnings.js';
 const PI = Math.PI,
@@ -138,8 +138,7 @@ export function build(input) {
       focal: p.diameter * p.fd,
       bolts: 0,
     };
-    if (p.connections) installConnections(m);
-    else m.bolts = seamStations(parts) + n;
+    fitSeams(m, add);
     appendFeedParts(m, { patch, printMesh, bounds });
     appendMount(m);
     m.rootScrew = `M${p.rootBolt} × ${rootScrew(p)}`;

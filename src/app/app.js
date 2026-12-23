@@ -227,7 +227,7 @@ const read = () =>
     .p;
 const printSelection = () => {
   const p = form.prints();
-  return { mount: true, feed: true, ...p };
+  return { mount: true, feed: true, screw: true, ...p };
 };
 // Copies and parts are named as in the parts list, not by their id.
 const readable = (text) =>
@@ -578,7 +578,8 @@ async function load({ cfg, params, rows, unknown, replaced }) {
   if (!m) throw Error(problem?.text || 'This design does not build.');
   const text = [`Loaded ${shown.id}.`];
   if (unknown.length) text.push(`Left out ${unknown.join(', ')}, which this version does not have.`);
-  if (replaced.length) text.push(`Its ${replaced.join(' and ')} became bolts: this version no longer has them.`);
+  if (replaced.length)
+    text.push(`Its ${replaced.join(' and ')} became printed screws: this version no longer has them.`);
   if (cfg.noArrangement || (rows && !m.manualPacking)) text.push('The plates were packed again.');
   if (configId(cfg) !== shown.id) text.push(`Its ID was ${configId(cfg)} where the code was made.`);
   text.push(start.printerDifference(params));

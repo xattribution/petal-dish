@@ -1,5 +1,9 @@
-// Seam stations on the assembled dish: their frames and count, and the hardware of a dish with per-joint connections.
-import { rz } from '../core/scene.js';
+// The seams of the assembled dish: where their stations are, that both petals agree on each, what holds it, and the printed
+// screws in their places.
+import { affine, rz } from '../core/scene.js';
+import { SCREW, screwPlace, screwPrint, screwSolid } from './seam-screw.js';
+import { solidScope } from '../core/solid.js';
+import { dishPart } from './memo.js';
 // Station frame from the exported flange spec: (X across the seam, Y toward the shell, U along the seam) -> dish coordinates.
 export function stationFrame(f, i) {
   const { o, e, v } = f.frame,
@@ -13,12 +17,12 @@ export function stationFrame(f, i) {
     return [o[0] + ss * e[0] + X * v[0], o[1] + ss * e[1] + X * v[1], z + U * sn + Y * c];
   };
 }
-export const seamStations = (parts) =>
-  parts
-    .filter((p) => p.kind === 'panel')
-    .reduce((sum, p) => sum + p.qty * p.spec.flanges.reduce((a, f) => a + f.stations.length, 0), 0) / 2;
-export function installConnections(m) {
-  const { instances } = m,
+// On radial seams a screw goes in from the upper petal, on ring seams from the outer one (flange.js).
+const takesHead = (f) => (f.family === 'radial' ? f.male : !f.male);
+export const spareScrews = (n) => Math.max(2, Math.ceil(n / 10));
+// Fits every seam of the dish and counts what it takes: m.seams = {screws, bolts: {3: n, 4: n}}. add: build.js's, for a new part.
+export function fitSeams(m, add) {
+  const { p, instances } = m,
     panels = instances.filter((i) => i.part.kind === 'panel'),
     stations = new Map();
   // Pair the two halves of each station by distance (0.2 mm), not by a rounded key: the same station computed from two
@@ -52,8 +56,29 @@ export function installConnections(m) {
   for (const pair of stations.values())
     if (pair.length !== 2 || pair[0].f.joint !== pair[1].f.joint || pair[0].f.bolt !== pair[1].f.bolt)
       throw Error('Connection choices do not match across a seam.');
-  const counts = { bolts: { 3: 0, 4: 0 } };
-  for (const pair of stations.values()) counts.bolts[pair[0].f.bolt]++;
-  m.connectionCounts = counts;
-  m.bolts = m.layout.n + counts.bolts[3] + counts.bolts[4];
+  const fitted = { screws: 0, bolts: { 3: 0, 4: 0 } },
+    screwed = [];
+  for (const pair of stations.values())
+    if (pair[0].f.joint === 5) screwed.push(pair.find((x) => takesHead(x.f)));
+    else fitted.bolts[pair[0].f.bolt]++;
+  if (screwed.length) {
+    fitted.screws = screwed.length;
+    const spares = spareScrews(screwed.length),
+      part = add(
+        'seam-screw',
+        'Seam screw',
+        dishPart(p, `screw:${p.screwPlay}`, () => solidScope(() => screwSolid(p.screwPlay).mesh())),
+        screwed.length + spares,
+        [],
+        'screw',
+        -1,
+        { thread: `${2 * SCREW.outer} × ${SCREW.pitch} mm` },
+        screwPrint,
+      );
+    Object.assign(part, { installed: screwed.length, spares });
+    for (const { ins, f, k } of screwed) instances.push({ part, a: ins.a, matrix: affine(screwPlace(f, k)) });
+  }
+  m.seams = fitted;
+  // metal screws in the dish itself: the seams', and one for each petal at the hub
+  m.bolts = fitted.bolts[3] + fitted.bolts[4] + (p.hubClamp ? 0 : m.layout.n);
 }

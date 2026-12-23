@@ -8,11 +8,12 @@ export const FILAMENTS = [
   { name: 'PCTG', density: 1.23 },
   { name: 'PLA', density: 1.24 },
 ];
-const [ASA] = FILAMENTS;
+const [ASA, PETG, , PLA] = FILAMENTS;
 
 // The petals, the hub, the feed support and the mount.
 export const dishFilament = (p) => FILAMENTS[p.filament ?? 0] ?? ASA;
-export const filamentOf = (part, p) => dishFilament(p);
+// PLA screws would creep loose in the sun.
+export const filamentOf = (part, p) => (part.kind === 'screw' && dishFilament(p) === PLA ? PETG : dishFilament(p));
 // The parts in one list per plastic, the dish's own first: a plate holds only one plastic.
 export function byFilament(parts, p) {
   const groups = new Map([[dishFilament(p), []]]);

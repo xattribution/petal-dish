@@ -97,6 +97,8 @@ export function connectionCatalog(m) {
           ? `Petal seam ${++numbering.radial}, ring ${j.row + 1}`
           : `Ring ${j.row + 1} to ring ${j.row + 2}, seam ${++numbering.ring}`),
   );
+  // a clamped hub holds all petals at once: there is nothing to choose at one of them
+  if (m.p.hubClamp) return joints;
   roots.sort((a, b) => a.index - b.index);
   roots.forEach((j) => (j.label = `Petal ${j.index + 1} to hub`));
   return [
