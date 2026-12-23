@@ -77,12 +77,14 @@ export const petalSignature = (p, n, rows, j, angle) =>
 // Where ribs may not run: around every seam station on this petal's side of the seam (a bolt's seat and its driver, or a
 // printed screw's knob on its way in), and behind the middle of the rim (`hook`, from this radius out), where the foot of
 // a feed's leg swings in.
-function ribKeepOut(flanges, hook) {
+function ribKeepOut(p, flanges, hook) {
+  // a rib's side is as wide as it is tall
+  const side = Math.max(p.ribs & 1 ? p.ribHeight : 0, p.ribs & 2 ? p.ringHeight : 0);
   const zones = flanges.flatMap((f) => {
     const { o, e, v } = f.frame,
       screw = f.joint === 5,
       K = screw ? SCREW.head + 1.5 : (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4,
-      deep = screw ? SCREW.land + SCREW.length + SCREW.headHeight + 2 : 24;
+      deep = screw ? SCREW.land + SCREW.length + SCREW.headHeight + 2 + side : 24;
     return f.stations.map((s) => (x, y) => {
       const dx = x - o[0],
         dy = y - o[1],
@@ -144,7 +146,7 @@ export function panelSolid(p, n, rows, j, angle = 0) {
         rMin: j === 0 ? inner + 4 : a - 6,
         rMax: j < rows - 1 ? b + 6 : p.rimBand ? R + 6 : R - 3,
         ringR: (inner + outer) / 2,
-        keepOut: ribKeepOut(flanges, hook),
+        keepOut: ribKeepOut(p, flanges, hook),
       });
     if (ribs) body = body.union(ribs);
   }
