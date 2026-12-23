@@ -4,18 +4,25 @@ import { build, largestDish } from '../src/dish/geometry.js';
 // Largest dish on a number of plates: the answer is built for real and fits; too few plates for the accessories fails.
 {
   const steps = [];
-  // without the rim support the default 400 mm dish nests onto two plates; with it each nested petal sits 4 mm further on
-  const r = largestDish({ rimSupport: 0 }, 2, [], (t) => steps.push(t));
-  assert(r.diameter >= 400 && r.plates <= 2, `2 plates on 220 mm beds: ${JSON.stringify(r)}`);
+  // Without the rim support the default 400 mm dish nests onto three plates, one of them for the two halves of the hub; with
+  // it each nested petal sits 4 mm further on.
+  const r = largestDish({ rimSupport: 0, resolution: 10 }, 3, [], (t) => steps.push(t));
+  assert(r.diameter >= 400 && r.plates <= 3, `3 plates on 220 mm beds: ${JSON.stringify(r)}`);
   assert(steps.length > 3);
-  const m = build({ diameter: r.diameter, sectors: r.sectors, rows: r.rows, rimSupport: 0 });
-  assert(m.plates.length <= 2);
-  const rs = largestDish({}, 2);
+  const m = build({ diameter: r.diameter, sectors: r.sectors, rows: r.rows, rimSupport: 0, resolution: 10 });
+  assert(m.plates.length <= 3);
+  const rs = largestDish({ resolution: 10 }, 3);
   assert(
-    rs.diameter >= 300 && rs.diameter <= r.diameter && rs.plates <= 2,
+    rs.diameter >= 300 && rs.diameter <= r.diameter && rs.plates <= 3,
     `with the rim support: ${JSON.stringify(rs)}`,
   );
-  assert(build({ diameter: rs.diameter, sectors: rs.sectors, rows: rs.rows }).plates.length <= 2);
+  assert(build({ diameter: rs.diameter, sectors: rs.sectors, rows: rs.rows, resolution: 10 }).plates.length <= 3);
+  // Two plates hold a 400 mm dish with bolts and the screwed hub, and no dish at all with the clamped one: there is no
+  // room left for its cap. The search says so rather than offer a dish that takes three.
+  const old = largestDish({ rimSupport: 0, seamJoint: 0, seamBolt: 3, hubClamp: 0 }, 2);
+  assert(old.diameter >= 400 && old.plates <= 2, JSON.stringify(old));
+  assert.throws(() => largestDish({ rimSupport: 0 }, 2), /No dish of 260 mm or more fits 2 plates/);
+  assert.equal(build({ rimSupport: 0, diameter: 260 }).plates.length, 3);
   // The screws of a dish in PLA take a plate of their own, and how many there are depends on the layout: the answer is no
   // smaller than what the app builds.
   {
@@ -78,7 +85,7 @@ import { build, largestDish } from '../src/dish/geometry.js';
     /accessories alone take/,
   );
   console.log(
-    'PASS largest dish on 2 plates of 220 mm:',
+    'PASS largest dish on 3 plates of 220 mm:',
     r.diameter,
     'mm,',
     r.sectors,

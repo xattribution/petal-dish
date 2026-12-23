@@ -167,7 +167,7 @@ console.log(
     { seamJoint: 5, filament: 2 },
     // the screws of a dish in PLA are printed in PETG
     { seamJoint: 5, filament: 3 },
-    { seamJoint: 5, filament: 3, hubClamp: 0, mountMode: 1 },
+    { seamJoint: 5, filament: 3, hubClamp: 0 },
     { seamJoint: 0, filament: 3 },
   ]) {
     const m = build({ diameter: 300, resolution: 10, ...o }),
