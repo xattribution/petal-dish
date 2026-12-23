@@ -390,8 +390,8 @@ console.log('PASS strain gate, unique coupons and clip orientation');
       guide(collector).includes(`as ${mountScrew(collector)} mm plus`),
   );
   assert(
-    guide(build({ rootThrough: 1, mountThrough: 1, feedMode: 1 })).includes(
-      'The petal roots and hub mount need no heat-set inserts (the feed support has its own M3 inserts).',
+    guide(build({ rootThrough: 1, mountThrough: 1, feedMode: 3 })).includes(
+      'The petal roots and hub mount need no heat-set inserts (the feed support has its own).',
     ),
   );
   // the arc lock with the largest clamp bolt: every mount part closed

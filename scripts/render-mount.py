@@ -66,7 +66,7 @@ for(const k in g){const b=Buffer.alloc(84+50*g[k].length);b.writeUInt32LE(g[k].l
 def holding_chart():
     # Weight about the elevation axis for a 100 g prime feed on a 300 mm bed, and the friction estimate the app uses.
     js = '''Promise.all([import('./src/build.js'),import('./src/mount/loads.js')]).then(([{build},{HOLD}])=>{
-const at=(diameter)=>build({diameter,bedX:300,bedY:300,bedZ:330,feedMode:1,feedPayload:100,rodDiameter:6.35,mountMode:1,mountDrive:0,packPlates:0}).mount.loads.gravity;
+const at=(diameter)=>build({diameter,bedX:300,bedY:300,bedZ:330,feedMode:1,feedPayload:100,mountMode:1,mountDrive:0,packPlates:0}).mount.loads.gravity;
 console.log(JSON.stringify({hold:HOLD.friction*HOLD.preload[8]*HOLD.radius/1000,friction:HOLD.friction,weight:[400,500,600,700,800,900,1000,1100,1200].map(d=>[d,at(d)])}))})'''
     data = json.loads(subprocess.run(['node', '-e', js], cwd=ROOT, check=True, capture_output=True, text=True).stdout)
     clamp = data['hold']
@@ -98,7 +98,7 @@ console.log(JSON.stringify({hold:HOLD.friction*HOLD.preload[8]*HOLD.radius/1000,
     for side in ax.spines.values(): side.set_visible(False)
     ax.set_ylabel('N·m about the elevation axis', color=soft)
     ax.set_title('Dish weight torque (bars) against usable clamp hold (lines)', loc='left', fontsize=12, color=ink, pad=10)
-    fig.text(0.01, 0.02, 'Bars: the printed dish, its 6.35 mm aluminum rods and a 100 g feed, at the elevation where they pull hardest. '
+    fig.text(0.01, 0.02, 'Bars: the printed dish, the printed legs and a 100 g feed, at the elevation where they pull hardest. '
              '300 mm bed. Calculated.\nLines: half the estimated friction hold. Hand-tight M8 wing nut, PETG or ASA on itself; '
              'arc lock M6 snug with a wrench.', fontsize=8, color=soft, va='bottom', linespacing=1.3)
     fig.savefig(OUT / 'mount-holding.png')

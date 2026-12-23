@@ -14,6 +14,7 @@ import {
   isBaseline,
   configInfo,
   AIM,
+  OLD_RIM,
   handRows,
 } from '../src/core/config.js';
 import { VERSION } from '../src/core/version.js';
@@ -220,7 +221,7 @@ for (const [text, message] of [
 {
   const fixture = 'P1.wyGM022YnsEMBnjKxAgX5JQKDEFEJjC00EFOb0Z6FrW1AA',
     cfg = readConfig(fixture),
-    { params } = resolveConfig(cfg);
+    { params, replaced } = resolveConfig(cfg);
   assert.equal(configId(cfg), 'QABF-VBBF');
   for (const [k, v] of Object.entries({
     diameter: 1000,
@@ -240,12 +241,15 @@ for (const [text, message] of [
     rows: 0,
     seamJoint: 0,
     packPlates: 1,
-    rimBand: 0,
+    // a feed now hangs on legs that hook over a frame band with a lip; the design had neither
+    rimBand: 3,
     ribs: 0,
-    rimLip: 0,
+    rimLip: 1,
     rimSupport: 0,
   }))
     assert.equal(params[k], v, k);
+  assert(!('rimBand' in cfg.p) && !('rimLip' in cfg.p) && replaced.includes(OLD_RIM));
+  assert.equal(resolveConfig({ ...cfg, p: { ...cfg.p, feedMode: 0 } }).params.rimBand, 0, 'without a feed as it was');
 }
 // The app's defaults need no code in the address bar, and they include the rim band, so their code carries it.
 assert(isBaseline(configOf({ ...defaults, printSelection: ALL })));

@@ -331,10 +331,12 @@ const crownFaceFor = (p, ctx, radius) =>
 // and scaled to other sizes. E = 2000 MPa, PETG or ASA. Calculated, not measured.
 function legStiffness(p, profile, count) {
   const { thick, chord, root, tip } = profile.size,
-    D = p.diameter,
-    rim = [88, 19.6, 60]
-      .map((k, i) => k * Math.max(0.4, 1 - (D - 500) * [6.8e-4, 7.8e-4, 8.3e-4][i]))
-      .map((k) => Math.min(k, 120)),
+    // the rim's own stiffness where a leg stands, along the radius and along the axis: 500, 800 and 1200 mm
+    at = Math.min(2, Math.max(0, p.diameter <= 800 ? (p.diameter - 500) / 300 : 1 + (p.diameter - 800) / 400)),
+    rim = [
+      [88, 70, 60],
+      [19.6, 15, 12],
+    ].map((k) => k[Math.floor(at)] + (at % 1) * ((k[Math.floor(at) + 1] ?? 0) - k[Math.floor(at)])),
     a = rad(profile.angle),
     [c, s] = [Math.cos(a), Math.sin(a)],
     L = profile.length,
@@ -580,8 +582,15 @@ export function appendFeedParts(m, api) {
   const place = (g, id, name, mesh, printing, turn = 'fixed', places = null) => {
     const pm = printing || printMesh(mesh),
       dim = bounds(pm).size;
+    // The legs and the mast are cut to fit; what is left is as wide as the optics ask for.
+    const wide = Math.max(dim[0], dim[1]);
     if (dim[0] > p.bedX - 2 * p.margin + 1e-6 || dim[1] > p.bedY - 2 * p.margin + 1e-6 || dim[2] > p.bedZ - 2)
-      throw new SettingError(name + ' does not fit the print volume.', 'bedX');
+      throw new SettingError(
+        dim[2] > p.bedZ - 2
+          ? `${name}: ${Math.ceil(dim[2])} mm tall. This needs a printer at least ${Math.ceil(dim[2] + 2)} mm high.`
+          : `${name}: ${Math.ceil(wide)} mm across. With ${p.margin} mm of margin this needs a print bed at least ${Math.ceil(wide + 2 * p.margin)} mm wide and deep, a ${p.feedMode === 2 ? 'smaller second reflector' : 'slimmer feed'} or a smaller dish.`,
+        dim[2] > p.bedZ - 2 ? 'bedZ' : p.bedX <= p.bedY ? 'bedX' : 'bedY',
+      );
     const part = {
       id,
       name,

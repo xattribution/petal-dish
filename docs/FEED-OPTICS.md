@@ -1,32 +1,42 @@
-# Compact feed support and frequency sizing, accessory revision 8
+# Feed layouts, their support and frequency sizing, accessory revision 9
 
-![Rod sockets in the petal and the carrier, drawn for a 400 mm dish with 6 petals and 3 rods](feed-review/400-0.42-1.png)
+![A dish with a feed at the focus, with the polarizer disc, with the collector bowl and with a Cassegrain secondary](feed-layouts.png)
 
 ## Layouts at a glance
 
-Estimates for a 500 mm dish, f/D 0.42, at 12.2 GHz. They come from an aperture model, not from measurements.
+Estimates for a 500 mm dish, f/D 0.42, at 12.2 GHz, with the shade of the legs and the crown included. They come from an aperture model, not from measurements.
 
 | Layout | Estimated gain | Efficiency | Good for |
 | --- | --- | --- | --- |
-| Prime focus, matched round feed (22 to 25 mm open throat) | 34.4 dBi | 67% | Most dishes. Start here |
-| Prime focus with the polarizer cartridge | 34.1 dBi | 63% | Circular signals, feed with a round throat |
-| Prime focus, LNB made for an offset dish | 32.8 dBi | 46% | Using what you have |
-| Collector, insert and bowl matched (57 mm at 25°) | 33.3 dBi | 52% | Feed close to the hub, cable inside the mast |
-| Collector, 30 mm insert at 25° (the default) | 30.9 dBi | 30% | Higher frequencies, where 30 mm fits the beam |
-| Polarizer disc, feed 40 mm across | 32.5 dBi | 43% | Circular signals with any small linear feed |
+| Prime focus, matched round feed (22 to 25 mm open throat) | 33.9 dBi | 60% | Most dishes. Start here |
+| Prime focus with the polarizer cartridge | 33.6 dBi | 56% | Circular signals, feed with a round throat |
+| Prime focus, LNB made for an offset dish | 32.3 dBi | 41% | Using what you have |
+| Collector, insert and bowl matched (57 mm at 25°) | 33.1 dBi | 50% | Feed close to the hub, cable inside the mast |
+| Collector, 30 mm insert at 25° (the default) | 30.6 dBi | 28% | Higher frequencies, where 30 mm fits the beam |
+| Polarizer disc, feed 40 mm across | 32.2 dBi | 41% | Circular signals with any small linear feed |
 | Cassegrain | See below | | Not recommended at these sizes |
 
 Circular and linear polarization, the feed collar and both polarizers are described in [POLARIZATION.md](POLARIZATION.md).
 
-## Direct petal attachment
+## Legs, crown and cap
 
-The rod passes directly through an angled hole in a selected outer petal. A compact underside saddle is continuous with the shell. An M3 × 12 headless side screw and short M3 heat-set insert retain the rod. There is no separate rim shoe, rear backer, pair of mounting bolts or rim-bolt washer stack.
+![A leg's foot hooked over the rim, from outside and from behind](feed-hook.png)
 
-Small circular tapers blend into the underside. The rod bore has 45° roof shoulders and a 0.8 mm bridge in the actual side-print direction; the side insert pilot is circular. These new petal sockets are designed for support-free printing in the exported orientation. The carrier's rod sockets still need a look in the slicer. The secondary prints on its flat back without support.
+Three or four flat printed legs carry the feed or the second reflector in every layout. A leg hooks over the rim band from outside, in the middle of a petal. Nothing goes through the petals, nothing at the rim is bought, and nothing is cut to length. The reasons, and what was tried before, are in [DECISIONS.md](DECISIONS.md), D-15.
 
-The rod count follows the petal count by default: four rods with 8, 12 or 16 petals and three with 6. Each rod lands on its own petal, so 10 and 14 petals cannot space rods evenly, and automatic segmentation skips them while a feed is on. You can still fix the count at 3 or 4; the petal count then has to divide by it. Regenerate mounting petals, carrier and rod cuts together. Use the generated PDF and hardware CSV: the petal uses **short M3 heat-set inserts**, maximum 4 mm long, compatible with a 4.2 mm pilot, while the carrier uses **M3 hex nuts**.
+- **Petal.** Every outer petal has a gap in the middle of its front lip, 6.3 mm wide at the reflecting face with sides at 45° (8.3 and 10.3 mm above 650 and 1000 mm dish diameter). The leg's jaw stands in it. The gap is there with or without a feed, so all petals of a ring are the same part.
+- **Foot.** The jaw stands on the outer 2.4 mm of the reflecting face. The back of the hook runs down outside the rim, and the tail reaches behind the foot of the band. To put it on, lean the leg about 15° outward, pass the tail behind the band and swing it in. The foot reaches 14 mm outside the rim and 12 mm behind the band; the mount's clearance checks include it.
+- **Blade.** A ladder of two chords and a few posts. **It must not be solid.** A solid blade delays the wave by nearly half a wavelength at 12 GHz and shades about four times as much. Its lower edge stays at least 1.4 mm above the ray from the rim to the focus.
+- **Preload.** The free leg is drawn bent: its tip stands above its seat by 3% of the blade's length, 8 mm at 500 mm. Pressing the tip into the crown pulls the tail against the band.
+- **Crown and cap.** Each tip drops into a slot of the crown, over a rib. The cap screws down on all tips at once. Crown and cap share a round printed thread. What hangs below is printed with the crown: the collar of a feed at the focus, or the stem of the disc or the secondary. The bowl and the secondary hang on one M4 screw.
+- **Rim.** Legs need the frame rim band, a front lip of at least 0.8 mm and a rim wall at least 8 mm deep. PETAL refuses other rims with a feed and offers these. Older designs get them when they are loaded, and the page says so.
+- **Number.** Four legs with 8, 12 or 16 petals, three with 6. Each stands in the middle of a petal, so 10 and 14 petals cannot space them evenly, and automatic segmentation skips those counts while a feed is on. You can fix the number at 3 or 4.
 
-The lower rod datum is now under the reflector. Its crossing of the front face is solved for the chosen dish curve; cuts and angles are recalculated. The 18 mm front-face insertion mark includes any rear protrusion through the open bore, rather than promising 18 mm continuous plastic contact. The carrier keeps its 16–19 mm engagement range. No strength rating follows from geometry checks alone.
+![Crown, cap and polarizer disc, joined and taken apart](feed-crown.png)
+
+**Long legs and small printers.** The crown grows from 56 to at most 80 mm across, in steps of 8 mm, if that lets a leg fit the bed in one piece. Otherwise the leg is cut into pieces of equal length. A tongue on one piece presses into a pocket of the next, and a printed sleeve slides over the joint. The joint gets deeper toward the rim, so the sleeve tightens when it is pushed that way. A 500 mm dish at f/D 0.42 takes whole legs on a 256 mm bed and legs in two pieces on a 220 mm bed.
+
+**The mast.** With the disc or the bowl the feed stands on a printed mast, one part from the hub to the cup: a foot on the four mount bolts, a round column 30 mm across (40 mm from 800 mm dish diameter) with a bore of 14 or 20 mm for the cable, and the cup. A mast taller than the printer is cut into pieces that screw together with the same round thread. It stands in the shadow of what hangs above it.
 
 ## Frequency is an input, not a complete antenna design
 
@@ -34,27 +44,25 @@ For frequency ν in GHz, wavelength in mm is `λ = 299.792458 / ν`. The primary
 
 | Generator control | What changes |
 | --- | --- |
-| Frequency + automatic secondary sizing | Target secondary diameter, solved hyperbola position, rod angles/cuts and center standoff |
-| Frequency + automatic bowl sizing (collector) | Bowl diameter in wavelengths when that exceeds the smallest bowl that shades the insert; ellipse, F2, rods and mast follow |
-| Actual feed phase offset in mm | Prime-focus puck position and rod angles/cuts |
-| Known feed phase offset in wavelengths | Converts the supplied feed-specific offset using frequency, then recalculates puck and rods |
-| Automatic solid-rod diameter | Chooses 4, 5, 6, 6.35, 8, 10, 12 or 12.7 mm from span, entered payload and deflection budget |
-| Manual solid-rod diameter | Uses a user-entered 2–12.7 mm diameter, in mm or inches; warns if over the screening deflection budget |
+| Frequency + automatic secondary sizing | Target secondary diameter, solved hyperbola position, height of the crown and shape of the legs |
+| Frequency + automatic bowl sizing (collector) | Bowl diameter in wavelengths when that exceeds the smallest bowl that shades the insert; ellipse, F2, legs and mast follow |
+| Actual feed phase offset in mm | Height of the crown at prime focus and shape of the legs |
+| Known feed phase offset in wavelengths | Converts the supplied feed-specific offset using frequency, then recalculates crown and legs |
 | Frequency in either optical mode | Reports wavelength and surface-error screening budget |
 
-Changing frequency, phase offset or rod diameter can change the fixed socket angles and bore sizes. Regenerate the mount petals, carrier and rod cut list together; changing the metal rods alone is not always sufficient.
+Any of these can change the legs, the crown and what hangs below it, never the petals. Print legs, crown and cap from one kit.
 
 The phase offset in wavelengths is for a **known, scalable feed design**. It is not a universal horn/patch/helix phase-center model. Entering frequency does not synthesize an RF feed. Default zero offset means the actual feed datum has not been supplied.
 
 ## Prime focus and secondary optics
 
-A prime-focus antenna places the actual feed's phase center at the parabola focus, facing the main dish. The puck lower-face datum is `f − phase offset`, with positive offset along +z away from the main reflector. All coordinates refer to the extrapolated parabola vertex, not the rim or rear hub.
+A prime-focus antenna places the actual feed's phase center at the parabola focus, facing the main dish. The crown's lower face is at `f − phase offset`, with positive offset along +z away from the main reflector. All coordinates refer to the extrapolated parabola vertex, not the rim or rear hub.
 
-**Feed length below the carrier.** Measure from the underside of the carrier down to the open mouth of the feed, in mm. The phase offset is that length with a minus sign: a mouth 85 mm below the carrier is an offset of -85 mm. Keep it within 5 mm: 5 mm off costs about 0.15 dB at 12 GHz, 8 mm about 0.4 dB and 12 mm about 0.9 dB (calculated). While the offset is 0 the kit marks the rod cuts as provisional. Do not cut rods before you have entered it.
+**Feed length below the crown.** Measure from the underside of the crown down to the open mouth of the feed, in mm. The phase offset is that length with a minus sign: a mouth 85 mm below the crown is an offset of -85 mm. Keep it within 5 mm: 5 mm off costs about 0.15 dB at 12 GHz, 8 mm about 0.4 dB and 12 mm about 0.9 dB (calculated). While the offset is 0 the crown stands at the focus and the kit marks the legs as provisional. Do not print them before you have entered it.
 
 **Which feed fits.** A dish of f/D 0.42 has its rim at 61.5° from the axis, seen from the focus. A feed is matched when it is about 10 dB weaker there than straight ahead. For a round open waveguide that takes an opening about 0.9 to 1 wavelength across, 22 to 25 mm at 12.2 GHz. Deeper dishes need smaller openings, flatter ones larger.
 
-**Feed collar.** The collar bolts to the four M3 holes under the carrier and clamps a round feed. A scale from -90° to 90° in steps of 5° and a pointer ring set the angle of the probe. The pointer ring also keeps the feed at its height while you turn it.
+**Feed collar.** The collar is part of the crown and clamps a round feed with one M3 screw. The cable leaves through the crown and the cap. Without the collar the crown has plain M3 holes midway between the legs, for an adapter of your own. A scale from -90° to 90° in steps of 5° and a pointer ring set the angle of the probe. The pointer ring also keeps the feed at its height while you turn it.
 
 A Cassegrain uses a **convex hyperbolic secondary**, with one hyperbola focus at the primary focus and the other at the rear feed's phase center. An arbitrary flat disc or small parabola at the main focus is not interchangeable with this system.
 
@@ -68,13 +76,13 @@ Automatic sizing targets the entered diameter in wavelengths (default **4λ**), 
 
 For a 400 mm dish, a 4λ secondary is approximately 500 mm across at 2.4 GHz: automatic mode rejects that combination. Prime focus is the practical starting point at that scale. At 15 GHz the target is about 80 mm; at 20 GHz it is about 60 mm. These examples still need appropriate feed design and electromagnetic analysis. Below five wavelengths the UI specifically flags diffraction; this is not an absolute RF pass/fail threshold.
 
-The returned ray bundle must clear the 30 mm hub with 1.5 mm radial margin. That is a condition for rays. A real focused spot is wider: at 12.2 GHz only about 17% of the signal of a 500 mm dish fits through the 30 mm hole (a loss of 7.7 dB), and the horn behind it would have to be about 108 mm across. PETAL reports this share and warns below 70%. Use prime focus instead. The check does not certify physical clearance for a rear horn, connector or cable. A small central standoff is generated in 5 mm increments so rods clear the secondary edge. It is part of the single puck, not a separate arm structure.
+The returned ray bundle must clear the 30 mm hub with 1.5 mm radial margin. That is a condition for rays. A real focused spot is wider: at 12.2 GHz only about 17% of the signal of a 500 mm dish fits through the 30 mm hole (a loss of 7.7 dB), and the horn behind it would have to be about 108 mm across. PETAL reports this share and warns below 70%. Use prime focus instead. The check does not certify physical clearance for a rear horn, connector or cable. A stem between the crown and the secondary, in steps of 5 mm, keeps the legs clear of its edge. It is part of the crown.
 
-The secondary has a flat back, at least 10 mm behind the vertex and 1.5 mm behind the edge, with one blind short-M4-insert pocket. It prints on that back, reflecting face up, without support. No screw breaks the reflecting face. Use the generated hardware schedule: puck/standoff height changes the screw length. A metal washer/spacer stack leaves nominally 5 mm screw entry. It is 4 mm thick, or 9 mm where the screw has to be the next stock length. Verify actual insert length and tip clearance before tightening.
+The secondary has a flat back, at least 10 mm behind the vertex and 1.5 mm behind the edge, with one blind short-M4-insert pocket. It prints on that back, reflecting face up, without support. No screw breaks the reflecting face. The M4 screw goes in from inside the crown. Its seat is as deep as its stock length asks for, so it enters the insert 5 to 5.7 mm with one washer.
 
 ## Gregorian collector
 
-The collector layout uses the dish to gather rather than to radiate. A concave bowl hangs just beyond the prime focus, facing the dish. Rays from the dish converge on F1, cross it, reflect off the bowl and come back down to a second focus F2 below it. The receiving insert sits at F2, looking up into the bowl, on a short tube mast from the hub. The rods socket directly into fins on the bowl, so there is no separate carrier or adapter.
+The collector layout uses the dish to gather rather than to radiate. A concave bowl hangs just beyond the prime focus, facing the dish. Rays from the dish converge on F1, cross it, reflect off the bowl and come back down to a second focus F2 below it. The receiving insert sits at F2, looking up into the bowl, on a printed mast from the hub. The bowl hangs under the crown.
 
 ![Gregorian collector cross-sections for f/D 0.3, 0.42 and 0.6](gregorian-collector.png)
 
@@ -105,31 +113,26 @@ At 10 GHz a 400 mm, f/D 0.42 dish gets a 4 λ (120 mm) bowl by default, which th
 
 **Match the insert to the angle.** Width and half-angle are not independent. An open round insert 30 mm across is 10 dB down at about 49° at 12.2 GHz, not at 25°. With both set to 30 mm and 25° most of the signal misses the insert's beam and the estimate falls to 30% efficiency. 25° takes an opening of about 57 mm at 12.2 GHz.
 
-**Mechanics.** The reflecting face is the exact ellipsoid; a ray cast against the printed mesh finds it within 0.01 mm everywhere inside the rim. The bowl prints on its flat top with the reflecting face up and no supports: the back follows the face at 3 mm or a 45° cone, whichever is steeper. Where each rod goes in, the wall thickens between the flat top and the rim, so nothing hangs below the rim or into the signal path. The rod runs just above the back cone, enters at the rim and stops inside the thickened wall, with 1.5 mm of wall over the reflecting face and 1 mm under the top. Each seat is the rod's collar swept at 45° up to the flat top, so it stands on the bed in print. One cross bolt (M3 for rods 6 mm and up, M2 below) passes through flat side faces in open air and is match-drilled through the rod. The bowl end takes 1.6 rod diameters of engagement (at least 8–10 mm), because the bolt pins it. The mast foot bolts to the flat hub front on the four hub-to-mount through bolts; the cup and foot each take an M3 set screw into a short heat-set insert. The cable runs inside the mast and out through the hub center. The flare under a wide cup reaches below the socket; the set screw then sits lower, at the end of an opening in the flare. Very deep dishes leave no room for a tube, and the cup then stands on a printed pedestal. If a wide cup would stand so low that it covers the four mount nuts, PETAL refuses the design.
-
-## Rod cuts, tolerances and retention
-
-**Where the rods start.** The lower datum is 20 mm inside the rim when that rod is at most 580 mm long. On a larger dish the datum moves in toward the hub, in 5 mm steps, to the outermost radius whose rod is 580 mm or shorter and no steeper than 62° (the steepest bore the petal sockets have been checked for), and the sockets go on whichever ring holds that radius (with room for the socket and 8 mm to each ring seam). When no datum meets both (a long focus, a Cassegrain carrier or a collector bowl on a large dish, where the rise alone is most of the rod), the datum stays at the rim: moving in would barely shorten the rod and would narrow the support. No rod may exceed 1 m. On a 1200 mm dish at f/D 0.42 on a 300 mm bed, that puts the prime-focus datum at r 370 mm on ring 2 of 3 (580 mm rods); the Cassegrain and collector rods start at the rim (679 and 659 mm). A 1200 mm dish at f/D 0.8 needs rods over 1 m and is refused.
-
-The underside petal datum and carrier datum determine span S. The lower front-face crossing is solved from the parabola; the upper entrance remains 22 mm from its datum:
-
-`rod cut = S − lower entrance − upper entrance + 36 mm`.
-
-The entrance distances, cut and leg positions are included in `RODS.csv`. The petal hole is through, with no floor. Only the carrier has a bore floor, 2 mm from its datum.
-
-At the carrier, keep 16–19 mm engagement and at least 1 mm clearance above its bore floor. Align the lower 18 mm mark with the front-face center crossing; the rod may protrude under the petal. Deburr, mark insertion depths and trial-fit before final trimming. The rods are not printed; use smooth **solid** aluminum stock. Tubing requires a different clamp and section calculation, because a radial screw can crush it. The purchased rod diameter and generated socket clearance must match.
-
-The radial M3×10 screw threads through a real M3 nut in a **side-loading captured pocket**. The nut has a retaining roof in the screw-load direction; it is not simply pressed into an outward-open recess. No printed threads. Test screw-tip contact, slip and repeatability with the actual rod and filament. Mark the rod for visual slip detection. Do not interpret screw engagement as a validated clamp-force rating.
-
-Align the puck with an independent center/height jig. Tighten incrementally without using any rod to pull a warped petal into shape. Recheck alignment at different dish elevations and after warm soaking. The puck has three/four M3 adapter holes on a 24 mm bolt circle, midway between rods, with a 12 mm prime-focus cable opening. This is PETAL's interface, not a standard feed flange; a feed-specific adapter remains necessary.
+**Mechanics.** The reflecting face is the exact ellipsoid; a ray cast against the printed mesh finds it within 0.01 mm everywhere inside the rim. The bowl prints on its flat top with the reflecting face up and no supports: the back follows the face at 3 mm or a 45° cone, whichever is steeper. Its flat top stands 10 mm above the vertex, at least 36 mm across, with a blind pocket for the M4 insert. The crown stands on it, or on a stem of 10 mm or more where the legs would touch the back of the bowl; a shorter stem would leave no seat for the head of the screw. The mast bolts to the flat hub front on the four hub-to-mount through bolts. The cup takes an M3 set screw into a short heat-set insert. The cable runs inside the mast and out through the hub center. If a wide cup would stand so low that it covers the four mount nuts, PETAL refuses the design.
 
 ## Mechanical and RF screening
 
-Automatic stock selection uses `δ = FL³/(3EI)`, `I = πd⁴/64`, E=69 GPa, and the entire entered supported payload acting transversely on one exposed rod span. This is a deliberately conservative **single-cantilever screen**, not an analysis of the assembled truss. The limit is `min(1 mm, λ/50)`; unknown frequency uses 1 mm. Include the feed/secondary, puck, adapter, fasteners and cable reaction in the entered load. Wind, joints, resonance, buckling, temperature and polymer creep are not modeled. No supported mass or wind rating is assigned.
+**How firmly the legs hold.** Even with every foot as a loose hinge, the legs and the rigid crown make a frame. For 500 mm and four legs a frame model gives about 40 N/mm sideways and 50 N/mm along the axis; PETAL uses a formula fitted to it. The softness of the rim comes from a finite element model of half a dish with its petals bonded together, E = 2000 MPa. For the disc on a 500 mm dish that is 0.04 mm between lying flat and standing upright. PETAL warns when the feed would move more than 1 mm or λ/50. The weight is that of the printed parts at the crown, plus the entered weight of the feed at prime focus. One leg buckles at 20 to 35 N at 500 mm. At f/D 0.25 the legs lie flat and hold the feed poorly along the axis; a longer feed or a larger focal ratio helps.
 
-The displayed surface-RMS budget is λ/40. In the Ruze random-error approximation, that corresponds to roughly 0.43 dB surface-error loss alone; systematic petal distortion, gaps, blockage and feed losses are additional effects. The share of the area that a bowl, secondary or disc covers understates its cost, because the feed lights the middle most: 0.65 dB at 0.19 of the dish diameter, 1.06 dB at 0.25 and 1.58 dB at 0.30, plus about 0.4 dB when it is under six wavelengths across (estimates). This budget is not a measurement of the printed surface or a complete focus-position tolerance. Rod-screening deflection is likewise not a prediction of RF loss.
+**What the legs shade.** The wave from the sky crosses them. Calculated with a volume integral over the ladder's section, both polarizations, dry plastic of permittivity 2.75, with 15% added for the posts. Checked against the exact series for a round plastic rod.
 
-Print mounting petals in their exported side-print orientation; the new socket roofs and underside ramps are aligned for support-free printing. Print the carrier top-face down. Its rod sockets and nut pockets have a few small overhangs; they should print without support but come out rough, so add local support there if you like. Print the secondary on its flat back. Start with four perimeters and locally solid fitting walls; inspect the actual sliced wall paths. PETG is useful for indoor fit tests; ASA can be appropriate for outdoor UV exposure with an enclosed printer. Qualify creep and alignment at the actual service temperature.
+| 500 mm dish, prime focus | 5.8 GHz | 10 GHz | 12.2 GHz | 20 GHz |
+| --- | --- | --- | --- | --- |
+| Three legs | 0.02 dB | 0.10 dB | 0.21 dB | 0.38 dB |
+| Four legs | 0.03 dB | 0.13 dB | 0.29 dB | 0.52 dB |
+
+Behind a bowl, secondary or disc it is a little less. The crown in front of a feed at the focus costs about 0.23 dB more; behind a second reflector it is in the shadow already. **Rain:** a closed film of water 0.05 mm thick all over the legs would make their loss about 2.7 times as large at 12 GHz. Real plastic sheds drops, so that is an upper end. The gain on the page includes legs and crown, dry.
+
+Not calculated: wind, creep, heat, the effect of the legs on the polarization, scatter into sidelobes. Nothing was printed or measured. Before you trust it, print one leg and one outer petal, press the tip down and leave them loaded in the sun for a week.
+
+The displayed surface-RMS budget is λ/40. In the Ruze random-error approximation, that corresponds to roughly 0.43 dB surface-error loss alone; systematic petal distortion, gaps, blockage and feed losses are additional effects. The share of the area that a bowl, secondary or disc covers understates its cost, because the feed lights the middle most: 0.65 dB at 0.19 of the dish diameter, 1.06 dB at 0.25 and 1.58 dB at 0.30, plus about 0.4 dB when it is under six wavelengths across (estimates). This budget is not a measurement of the printed surface or a complete focus-position tolerance.
+
+Print the legs flat, the cap head down, a crown with a stem or collar upside down, and the secondary and the bowl on their flat backs, all as exported. None of them needs support. The legs print with 100% infill: their chords are then walls all through. PETG is useful for indoor fit tests; ASA can be appropriate for outdoor UV exposure with an enclosed printer. PLA softens in the sun. Check alignment at the actual service temperature.
 
 Cover the dish-facing reflector surfaces with continuous, well-bonded aluminum/copper foil or a verified conductive coating. Ordinary metallic-looking paint is not an RF conductivity specification. Foil wrinkles, seams, adhesive thickness and assembly steps all consume the surface-error budget. Mask mounting datums and bores; fit first and coat afterward. Verify electrical continuity, then measure RF performance with stable feed alignment.
 
@@ -143,4 +146,4 @@ Cover the dish-facing reflector surfaces with continuous, well-bonded aluminum/c
 - [Prusa material guide](https://help.prusa3d.com/filament-material-guide): PETG and ASA printing/material considerations.
 - [Manifold](https://github.com/elalish/manifold): Boolean geometry kernel used by the online and offline app; see `THIRD-PARTY-NOTICES.md`.
 
-Automated checks cover closed meshes, winding, quantities, print bounds, generated cuts and datums, wavelength sizing, fixed primary focus, rod screening, exports, independent hyperbola reflection/path checks and ellipse ray traces to F2 for several dish shapes. Sampled mesh interference checks and OpenSCAD comparisons complement them. These are geometry/software checks, not a slicer, physical load test, electromagnetic simulation or measured antenna qualification.
+Automated checks cover closed meshes, winding, quantities, print bounds, one body per part, the seat of the legs on petals of 6 to 16 per ring from 260 to 1200 mm, the way the hook goes on, clearance to the mount, wavelength sizing, fixed primary focus, exports, independent hyperbola reflection/path checks and ellipse ray traces to F2 for several dish shapes. Sampled mesh interference checks and OpenSCAD comparisons complement them. These are geometry/software checks, not a slicer, physical load test, electromagnetic simulation or measured antenna qualification.

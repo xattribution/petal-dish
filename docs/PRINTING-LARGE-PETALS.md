@@ -92,7 +92,7 @@ The extra material is for a dish of 8 petals and includes the 1 mm front lip.
 
 - **Diamond grid:** low ribs, 2.5 mm tall and 50 mm apart by default, across the underside of every petal, mirrored on each petal so the ribs meet the next petal's at the seams. On a 600 mm, 8-petal dish they add about 7% material.
 - **Center ring:** one ring rib, 3 mm tall by default (2–6 mm), half way along each petal (each ring of petals on a larger dish). It stiffens a long petal where it is least supported, and braces each print layer at mid-length. By calculation a 60 mm wide strip of a 2.5 mm shell is about 2.3 times as stiff with the 3 mm ring on it.
-- **Grid and ring:** both together. All ribs have 45° sides, so they print without supports in any direction, and they stop short of seam hardware and the rod socket.
+- **Grid and ring:** both together. All ribs have 45° sides, so they print without supports in any direction, and they stop short of seam hardware and of the place behind the rim where a feed's leg swings in.
 
 ![Rear of a 600 mm dish with the frame band, diamond ribs and center ring](stiffeners-rear.png)
 

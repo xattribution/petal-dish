@@ -56,7 +56,6 @@ const DESIGNS = {
     headSeat: 1,
     standSeat: 1,
     feedMode: 1,
-    rodDiameter: 0,
     frequencyGHz: 10,
   },
 };

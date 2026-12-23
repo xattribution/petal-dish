@@ -59,7 +59,7 @@ for (const [c, field, text] of [
   [{ diameter: 1200, rows: 1, sectors: 8 }, 'rows', /a seam is 555 mm long.*288 mm/],
   [{ diameter: 500, sectors: 6, bedZ: 200 }, 'sectors', /217 mm high/],
   [{ diameter: 800, bedX: 150, bedY: 150, bedZ: 150 }, 'diameter', /Use a larger print volume, or a \d+ mm dish\./],
-  [{ feedMode: 1, feedLegs: 3, bedZ: 100 }, 'feedLegs', /3 rods.*Set the rod count to Automatic/],
+  [{ feedMode: 1, feedLegs: 3, bedZ: 100 }, 'feedLegs', /3 legs.*Set the number of legs to Automatic/],
 ]) {
   const e = refused(c);
   assert.equal(e.field, field, e.message);

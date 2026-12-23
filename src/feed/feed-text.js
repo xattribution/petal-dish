@@ -384,6 +384,7 @@ The collar is part of the crown and holds a round feed ${m.p.feedOuter} mm acros
 ${level} For a horizontal signal set 0, for a vertical one 90, then correct for the skew at your location. ${error}${turn}`;
 }
 const extraSections = (m) => [cartridgeSection(m), scaleSection(m), rfSection(m)].filter(Boolean).join('\n\n');
+const COUNT = { 3: 'Three', 4: 'Four' };
 // Fitting the legs, the same in every layout. `hang`: the step that joins what hangs under the crown to it.
 function legSection(m, hang) {
   const g = m.feed,
@@ -399,7 +400,7 @@ function legSection(m, hang) {
           ]
         : []),
       `Every petal has a gap in the middle of its front lip. The ${g.legCount} legs go on ${which}, one in each gap.`,
-      'Take a leg by its blade and hold it outside the rim, leaning about 15° outward. Pass the tail under the rim band from behind and swing the leg in until its jaw drops into the gap. It now stands by itself. Fit all legs but one this way.',
+      'Take a leg by its blade and hold it outside the rim, leaning about 15° outward. Pass the tail under the edge of the dish and swing the leg in until its jaw drops into the gap. It now stands by itself. Fit all legs but one this way.',
       `Bring in the crown from the open side. Press the tips of the legs into its slots, over the ribs. Each tip has to go down about ${Math.round(g.leg.preset)} mm: that pulls the hook tight. Then fit the last leg.`,
       `${m.p.feedMode === 1 ? 'Lead the cable through the cap. ' : ''}Screw the cap on by hand until it is tight. It locks all legs at once.`,
       'Mark each leg and its slot with a pen, so that each goes back to the same place.',
@@ -440,7 +441,7 @@ function primeGuide(m) {
   const g = m.feed;
   return `# Feed at the focus
 
-${m.feed.legCount} printed legs carry the feed at the focus, looking down into the dish. ${INTRO}
+${COUNT[g.legCount]} printed legs carry the feed at the focus, looking down into the dish. ${INTRO}
 
 ## Parts
 
@@ -471,7 +472,7 @@ function secondaryGuide(m) {
     s = g.secondary;
   return `# Cassegrain secondary
 
-${g.legCount} printed legs carry a convex reflector in front of the focus. It sends the signal back through the hub to a feed behind the dish. ${INTRO}
+${COUNT[g.legCount]} printed legs carry a convex reflector in front of the focus. It sends the signal back through the hub to a feed behind the dish. ${INTRO}
 
 ## Parts
 
@@ -501,6 +502,9 @@ function feedLengthText(m) {
     length = -g.offset;
   return `Put the PHASE CENTER of the feed at the focus, ${fix(m.focal)} mm from the vertex of the dish. For most open round feeds that is the mouth, or a few millimeters inside it. The feed points toward the main dish. ${g.provisional ? 'PROVISIONAL: the feed length below the crown is still 0, so the crown stands at the focus and the legs are too short. Enter the length before you print them.' : `The mouth stands ${length.toFixed(1)} mm below the underside of the crown.`} ${FEED_LENGTH_HELP} Get it right within 5 mm.`;
 }
+// How the mast's foot is held.
+const footText = (m, t) =>
+  `Bolt the foot of the mast to the hub front with the four mount bolts. Their nuts sit on its ${t.flange} mm flange.`;
 // The mast, for the disc and the bowl.
 function mastSteps(m, seat) {
   const t = m.feed.mast,
@@ -508,7 +512,7 @@ function mastSteps(m, seat) {
   return [
     ...(t.joints.length ? ['Screw the pieces of the mast together until their shoulders meet.'] : []),
     ...(g.collar ? ['Heat-set a short M3 insert in the rib below the rim of the cup.'] : []),
-    `Bolt the foot of the mast to the hub front with the four mount bolts. Their nuts sit on the ${t.flange} mm foot.`,
+    footText(m, t),
     'Lead the feed cable up through the hub and the mast.',
     `${seat}${g.collar ? ' Tighten the set screw in the rib of the cup.' : ''}`,
   ]
@@ -522,7 +526,7 @@ function collectorGuide(m) {
     f = (x) => x.toFixed(1);
   return `# PETAL Gregorian collector
 
-The dish gathers, the bowl folds the focus back down, and the insert sits under the bowl looking up. Rays from the dish converge on the prime focus F1 (z = ${f(b.primaryFocus)} mm), cross it, strike the concave bowl just beyond it and reflect down to the second focus F2 (z = ${f(b.insertFocus)} mm). Put the insert's phase center at F2. The insert, its cup and the mast all stand inside the bowl's shadow, so the only aperture blockage in the middle is the bowl itself: ${(100 * b.blockage).toFixed(1)}%. ${g.legCount} printed legs carry it. ${INTRO}
+The dish gathers, the bowl folds the focus back down, and the insert sits under the bowl looking up. Rays from the dish converge on the prime focus F1 (z = ${f(b.primaryFocus)} mm), cross it, strike the concave bowl just beyond it and reflect down to the second focus F2 (z = ${f(b.insertFocus)} mm). Put the insert's phase center at F2. The insert, its cup and the mast all stand inside the bowl's shadow, so the only aperture blockage in the middle is the bowl itself: ${(100 * b.blockage).toFixed(1)}%. ${COUNT[g.legCount]} printed legs carry it. ${INTRO}
 
 ## How the bowl is shaped
 
@@ -544,15 +548,15 @@ ${legParts(m)}
 - Collector bowl, Ø${f(2 * b.radius)} mm, 3 mm shell. Print it on its flat top, reflecting face up, without support.
 - ${MAST_PRINT(t)}
 
+## The feed on its mast
+
+${mastSteps(m, `Seat the insert in the cup with its phase center ${f(b.offset)} mm above the cup rim (z = ${f(b.insertFocus)} mm).`)}
+
 ${legSection(m, [
   `Line the bowl's concave face with bonded aluminum or copper foil, seams pressed flat. Seat the M4 insert 0.5 mm deep in its flat top. Stand the crown${g.stemHeight ? ' with its stem' : ''} on the bowl and join them with the M4 × ${g.screw.length} screw and a washer, from inside the crown.`,
 ])}
 
 ${strength(m)}
-
-## The feed on its mast
-
-${mastSteps(m, `Seat the insert in the cup with its phase center ${f(b.offset)} mm above the cup rim (z = ${f(b.insertFocus)} mm).`)}
 
 ## Checks
 
@@ -578,7 +582,7 @@ function discGuide(m) {
 
 A flat disc hangs in front of the focus and sends the dish's rays back down to a feed on the hub mast. Copper strips on its underside, over a sheet of plastic and foil, turn a circular signal into a linear one. A plain linear feed then receives left-hand or right-hand circular signals, or linear ones, depending on how the disc is turned. The printed parts are the same for all of them.
 
-${g.legCount} printed legs carry it. ${INTRO}
+${COUNT[g.legCount]} printed legs carry it. ${INTRO}
 
 ## Where things stand
 
@@ -604,15 +608,15 @@ ${legParts(m)}
 4. No strip may touch another strip or the foil on the back. Check a few with a multimeter: there must be no connection.
 5. Pierce the three holes. Put the index plate on the foil, marks outward, with an M3 nut in each of its two pockets, and join them with two M3 × ${d.screw} screws from the strip side. A few pieces of thin double-sided tape near the edge keep the plate and disc together.
 
+## The feed on its mast
+
+${mastSteps(m, 'Put the feed in the cup, looking up.')}
+
 ${legSection(m, [
   `Hang the disc on the stem of the crown, strips down: M4 × ${pivotScrew(g)} bolt from the strip side with a washer under its head, a washer and a lock nut inside the crown. Tighten the nut only until the disc turns by hand with a light drag and clicks every 45°.`,
 ])}
 
 ${strength(m)}
-
-## The feed on its mast
-
-${mastSteps(m, 'Put the feed in the cup, looking up.')}
 
 ## Polarizer
 

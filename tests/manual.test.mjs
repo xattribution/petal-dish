@@ -59,7 +59,7 @@ for (const [name, changes] of cases) {
       config: configInfo(m),
       diameter: m.p.diameter,
       parts: m.parts.map((p) => ({ id: p.id, qty: p.qty, printIncluded: p.printIncluded })),
-      feed: m.feed ? { legs: m.p.feedLegs, cut: m.feed.cutLength.toFixed(2) } : null,
+      feed: m.feed ? { legs: m.feed.legCount, crown: m.feed.crownFace.toFixed(2) } : null,
       build: BUILD_ID,
     }),
   );

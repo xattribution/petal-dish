@@ -127,13 +127,13 @@ export function legProfile(p, face, crownRadius = CROWN.radius, bent = false) {
   const upper = at(0, half(0)),
     ring = m.bendRadius + FOOT.relief,
     depth = Math.min(FOOT.contact, front(R) - C[1] - FOOT.relief),
-    along = m.outer[0] + m.outer[1],
+    along = m.outer[0] + m.outer[1], // the band's end face lies on r + z = along
     arc = (radius, degrees) => {
       const a = (degrees * Math.PI) / 180;
       return [C[0] + radius * Math.cos(a), C[1] - radius * Math.sin(a)];
     },
-    tail = [m.inner[0] + 0.5, along - m.inner[0] - 0.5],
-    heel = [m.outer[0] - 0.2, along - m.outer[0] + 0.2];
+    tail = [m.inner[0] + 0.5 - FOOT.ease * q, along - m.inner[0] - 0.5 - FOOT.ease * q],
+    heel = [m.outer[0] - 0.2 - FOOT.ease * q, along - m.outer[0] + 0.2 - FOOT.ease * q];
   pts.push([out, upper[1] + ((out - upper[0]) * u[1]) / u[0], 14]);
   for (let a = 0; a <= 90; a += 10) pts.push(arc(ring + FOOT.spine, a));
   pts.push(
@@ -412,7 +412,7 @@ export function sleevePlace(profile, f) {
   const frame = jointFrame(profile, f);
   return ([x, y, z]) => {
     const [r, h] = frame([z - JOINT.sleeve / 2, y]);
-    return [r, x, h];
+    return [r, -x, h];
   };
 }
 // From the flat print to the dish: the leg that stands at angle 0.

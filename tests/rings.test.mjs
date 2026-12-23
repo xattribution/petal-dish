@@ -45,11 +45,10 @@ for (const cfg of [
     assert(Math.abs(Math.abs(m.ringPhases[row] - m.ringPhases[row - 1]) - h) < 1e-9);
   }
   if (m.feed) {
-    const panels = m.instances.filter((i) => i.part.spec.feedMount);
-    assert.deepEqual(
-      panels.map((i) => i.a),
-      m.feed.legs.map((l) => l.angle),
-    );
+    // each leg stands in the middle of a petal of the outer ring
+    const outer = m.instances.filter((i) => i.part.kind === 'panel' && i.part.row === m.layout.rows - 1);
+    for (const { angle } of m.feed.legs)
+      assert.equal(outer.filter((i) => Math.abs(i.a - angle) < 1e-9).length, 1, `a leg at ${angle}`);
   }
   console.log('PASS phased ring bore alignment, T-junction spacing and feed registration', cfg);
 }

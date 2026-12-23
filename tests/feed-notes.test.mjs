@@ -29,7 +29,17 @@ for (const [diameter, side, axis, buckling] of [
   [800, 48, 35, null],
   [1200, 40, 27, null],
 ]) {
-  const { stiffness } = build({ ...big, diameter, sectors: 8, feedMode: 4, frequencyGHz: 12.2, resolution: 10 }).feed;
+  const { stiffness } = build({
+    ...big,
+    bedX: 700,
+    bedY: 700,
+    bedZ: 700,
+    diameter,
+    sectors: 8,
+    feedMode: 4,
+    frequencyGHz: 12.2,
+    resolution: 10,
+  }).feed;
   near(stiffness.side, side, 0.3, `${diameter} mm sideways`);
   near(stiffness.axis, axis, 0.35, `${diameter} mm along the axis`);
   if (buckling) near(stiffness.buckling, buckling, 0.15, `${diameter} mm buckling`);

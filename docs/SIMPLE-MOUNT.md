@@ -31,16 +31,16 @@ The first version of this mount held elevation by friction: one bolt squeezed th
 | Adjusting play | The housing slides on two slotted screws. Push it in until the teeth touch, back it off by a sheet of paper, tighten |
 | Stops | Ribs on the gear meet the housing 1.5° past each end |
 
-**What it holds.** The gear carries the dish on one tooth in the worst case. With ASA at 12 MPa for a gust and 8 MPa for good, that is about 8.6 and 5.7 N·m at the axis. A 500 mm dish with a 300 g feed needs about 2.9 N·m for its weight and about 3 N·m more in a 15 m/s wind.
+**What it holds.** The gear carries the dish on one tooth in the worst case. With ASA at 12 MPa for a gust and 8 MPa for good, that is about 8.6 and 5.7 N·m at the axis. A 500 mm dish with a 300 g feed needs about 2.8 N·m for its weight and about 3 N·m more in a 15 m/s wind.
 
 | Dish, 300 g feed | Weight | Wind at 10 m/s | at 15 m/s | at 20 m/s |
 |---|---|---|---|---|
 | 400 mm | 2.2 N·m | 0.8 N·m | 1.7 N·m | 3.1 N·m |
-| 500 mm | 2.9 N·m | 1.4 N·m | 3.1 N·m | 5.5 N·m |
-| 600 mm | 3.7 N·m | 2.2 N·m | 5.0 N·m | 9.0 N·m |
-| 800 mm | 6.0 N·m | 4.9 N·m | 11.0 N·m | 19.6 N·m |
+| 500 mm | 2.8 N·m | 1.4 N·m | 3.1 N·m | 5.5 N·m |
+| 600 mm | 3.6 N·m | 2.2 N·m | 5.0 N·m | 9.0 N·m |
+| 800 mm | 6.4 N·m | 4.9 N·m | 11.0 N·m | 19.6 N·m |
 
-Calculated with a prime feed on 6.35 mm rods and petals for a 300 mm bed. On a 220 mm bed the larger dishes have more seams and weigh more: 3.9 N·m at 600 mm and 6.6 N·m at 800 mm.
+Calculated with a feed at the focus on its printed legs and petals for a 300 mm bed. On a 220 mm bed the larger dishes have more seams and weigh more: 3.9 N·m at 600 mm and 6.9 N·m at 800 mm.
 
 At 800 mm the weight alone is over the 5.7 N·m the gear takes for good, on either bed. Support that dish from behind or choose a smaller one.
 
@@ -143,7 +143,7 @@ How the estimates are made:
 - **Preload.** A hand-tight M8 wing nut takes about 1.5 N·m, which with a nut factor of 0.2 clamps with about 940 N.
 - **Friction.** PETG or ASA on itself has a friction coefficient of about 0.25; a rubber or cork pad about 0.6. The clamp disc's mean friction radius is 21.7 mm.
 - **Arc lock.** The arc lock bolt is tightened with a wrench (about 2 N·m on M6, roughly 1,700 N) and sits 28 mm from the axis, so it adds more than the wing nut does. Snug it; do not crush the plastic under its 12 mm washer.
-- **Dish torque.** The app's own masses: the printed parts solid at 1.24 g/cm³, the 6.35 mm rods, and the feed payload at its focus, at the elevation where the torque is largest. The chart is for a 300 mm bed.
+- **Dish torque.** The app's own masses: the printed parts solid at 1.24 g/cm³ and the feed payload at its focus, at the elevation where the torque is largest. The chart is for a 300 mm bed.
 
 These are estimates for comparing options. Test the real thing (see [Validation](#validation)).
 
@@ -176,10 +176,10 @@ Leg 1 points along azimuth zero. Each socket's flats face the tangential directi
 
 **Leg length.** The app computes the shortest legs that do two jobs, for your actual dish, feed and mount:
 
-- **Stability.** It sums every printed part, the aluminum rods and mast, and the feed payload at its focus, and finds the worst center-of-mass offset from the azimuth axis over the elevation range. A tripod tips first over the edge between two feet, which sits at half the foot radius. The legs must put that edge 1.5 times farther out than the offset.
-- **Ground clearance.** The dish's lowest point over the elevation range must stay 20 mm off the ground.
+- **Stability.** It sums every printed part and the feed payload at its focus, and finds the worst center-of-mass offset from the azimuth axis over the elevation range. A tripod tips first over the edge between two feet, which sits at half the foot radius. The legs must put that edge 1.5 times farther out than the offset.
+- **Ground clearance.** The dish's lowest point over the elevation range must stay 20 mm off the ground. The legs that carry a feed reach 14 mm outside the rim and count too.
 
-The default 400 mm dish needs 340 mm legs at 20° splay, on a 314 mm foot circle. With the friction clamp it needs 420 mm on a 368 mm circle. With the Gregorian collector the center of mass moves forward and the answers become 500 and 580 mm. More splay shortens the legs.
+The default 400 mm dish needs 340 mm legs at 20° splay, on a 314 mm foot circle. With the friction clamp it needs 430 mm on a 375 mm circle. With the Gregorian collector the center of mass moves forward and the answers become 580 and 670 mm. More splay shortens the legs.
 
 **Leg clearance.** The dish turns in azimuth over fixed legs. For every elevation the app checks whether any part of the dish comes within 3 mm of a leg or socket at any azimuth, and reports the lowest elevation that is clear all the way round. It also checks the selected pose exactly. With the friction clamp the default dish comes that close from −8° down, and only when it faces a leg. The geared drive stops at 0°, where it is clear.
 

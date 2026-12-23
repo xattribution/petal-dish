@@ -43,5 +43,4 @@ The sun-noise test is the best value. It needs only the receiver, and it checks 
 ## Code
 
 - **Seam fitting** exists twice: in `src/build.js` for a dish with one kind of seam, and in `src/dish/seams.js` for a dish that mixes them. One function should serve both.
-- **The feed carrier** still has a few small overhangs at its rod sockets and nut pockets, 50 to 70 mm² in all. They should print without supports but leave a rough patch; a 45° roof over each would remove them.
 - **The mount's blanks** still come from OpenSCAD while everything newer is built in JavaScript. Moving them over would remove a build step and a second set of dimensions.

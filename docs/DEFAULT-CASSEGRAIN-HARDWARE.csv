@@ -1,8 +1,4 @@
 item,specification,quantity,grip_mm,note
-"petal rod-retention screw","M3 × 12","4","","Headless side set screw into a short M3 insert; rounded tip against solid rod."
-"petal retention insert","short M3 / maximum 4 mm / compatible with 4.2 mm pilot","4","","Heat-set from the side, recessed 0.5 mm. Test insert fit before printing the dish."
-"carrier rod-retention screw","M3 × 10","4","","Real M3 hex nut in carrier side pocket."
-"carrier retention nut","M3 hex / 5.5 mm AF / 2.4 mm thickness","4","","Carrier pocket allows 5.8 mm AF."
-"secondary screw","M4 × 55","1","","46 mm puck/stem stack + 4 mm metal washer/spacer stack; nominal 5 mm entry."
-"M4 washer","1 mm thick","4","","4 mm total metal spacer/washer stack"
-"secondary insert","short M4 / maximum 6 mm / compatible with 5.6 mm pilot","1","","7 mm blind pocket; insert 0.5 mm below the flat back"
+"secondary screw","M4 × 16 socket head","1","","From inside the crown into the insert, about 5 mm deep."
+"secondary washer","M4 / 0.8 to 1 mm, 9 mm OD","1","","Under the head."
+"secondary insert","short M4 / maximum 6 mm / compatible with 5.6 mm pilot","1","","7 mm blind pocket in the flat back; seat it 0.5 mm below the surface."

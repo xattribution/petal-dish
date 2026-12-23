@@ -1,39 +1,40 @@
-# PETAL compact rod support, prime focus
+# Feed at the focus
 
-Accessory revision 8: rods fasten directly into the underside of the selected petals, 20 mm inside the rim. There are no rim shoes, backing plates or paired mounting bolts. Regenerate the mount petals, carrier and rod cuts as a matching kit; earlier rods and petals do not interchange. The seam and hub interface is revision 13. Changing rod count may change segmentation.
+Four printed legs carry the feed at the focus, looking down into the dish. The legs hook over the rim from outside. Nothing goes through the petals, and nothing is cut or drilled.
 
-## Rods and attachment
+Accessory revision 9. Print the legs, the crown and the cap from one kit: they are made for this dish and this feed. Petals of earlier versions have no gap in the front lip and do not take them.
 
-4 × Ø6.35 mm smooth SOLID aluminum rods; PROVISIONAL cut 218.41 mm each. Do not cut them yet: the length of the feed below the carrier has not been entered. The petal has an angled through-hole and a small continuous underside saddle, chamfered into the shell. A side M3×12 headless set screw bears on the rod through a short M3 heat-set insert (maximum 4 mm long, compatible with the 4.2 mm pilot). The carrier retains its hex nuts. No printed threads or extra petal mounting bolts.
+## Parts
 
-Rod elevation is 39.52°. The lower face crossing is solved from the dish curvature, not a fixed shoe height. Cut = datum span − lower face crossing − upper entrance + 36 mm. Mark 18 mm from each rod end. At the petal, align the mark with the center of the front opening; the through-hole has no floor and the rear end may protrude. This insertion mark is not a claim of 18 mm continuous plastic bearing. At the carrier, retain 16–19 mm engagement without bottoming the rod. RODS.csv gives the actual angles, positions and cuts. Trial-fit long stock before final trimming.
+- 4 legs, 6 mm thick, each in one piece. Print them flat, as exported, without support. Keep the openings: a leg printed solid would shade about four times as much. The free leg is bent on purpose; it straightens when its tip is pressed into the crown.
+- Crown. Print it upside down, as exported, without support.
+- Cap. Print it head down.
+- Pointer ring for the feed.
 
-## Printing and assembly
+## Fit the legs
 
-The integrated saddle is designed for the petal's existing side-print orientation. Its compact circular tapers blend into the underside. The rod bore has 45° roof shoulders and a 0.8 mm bridge aligned to print-up. The side screw and insert pilot are circular, nearly vertical in the print orientation. Keep this exported orientation. Nominal diametral rod clearance is 0.35 mm; print one mount petal and verify fit first. The circular lower arc locates the rod; the short roof relief clears the full specified diameter.
+1. Join the petals and lay the dish on its back, reflecting face up. On a mount, set the elevation to 90°.
+2. Put the feed in the collar of the crown: see Feed collar.
+3. Every petal has a gap in the middle of its front lip. The 4 legs go on every second petal, one in each gap.
+4. Take a leg by its blade and hold it outside the rim, leaning about 15° outward. Pass the tail under the edge of the dish and swing the leg in until its jaw drops into the gap. It now stands by itself. Fit all legs but one this way.
+5. Bring in the crown from the open side. Press the tips of the legs into its slots, over the ribs. Each tip has to go down about 6 mm: that pulls the hook tight. Then fit the last leg.
+6. Lead the cable through the cap. Screw the cap on by hand until it is tight. It locks all legs at once.
+7. Mark each leg and its slot with a pen, so that each goes back to the same place.
 
-Heat-set the short M3 insert from the side, recessed 0.5 mm; then insert the rod through the petal and fit the side screw. Keep the screw loose while aligning the carrier with a height/centering jig. Fit the fourth rod last without preload. Tighten progressively and mark the rods to reveal slip. Petal inserts and carrier hex nuts are distinct items in FEED-HARDWARE.csv.
+To take it apart, undo the cap, lift the tips out and swing the legs outward.
 
-The carrier prints top-face down. Its rod sockets and nut pockets have a few small overhangs; they should print without support but come out rough, so add local support there if you like. The new petal socket's support-free geometry does not certify the carrier or secondary as support-free. PCTG and ASA still require a fit/slip/temperature test of the printed joint; resin data alone does not rate the assembled part. Use locally solid socket walls and a suitable material profile. Avoid hollow tubing with point screws unless separately engineered for crushing and stiffness.
+The 4 legs hold 182 g. Turning the dish from flat to upright moves the feed about 0.05 mm (calculated, with the hooks taken as loose hinges on a rim of glued petals). One leg buckles at about 56 N, so do not lift the dish by its legs. Nothing here was measured. Wind, creep and heat are not included: use PETG or ASA outdoors, not PLA. Include the adapter and the cable in the weight you enter.
 
-The carrier has 4 M3 adapter holes on 24 mm BCD and a 12 mm cable opening. The feed collar in this kit bolts to them. Strain-relieve the cable along a rod. Measure height/centering/tilt before and after tightening and warm soaking.
+## Where the feed goes
 
-## Frequency and optical meaning
-
-Frequency is unknown; enter it to enable wavelength-based dimensions and accuracy guidance.
-
-Frequency alone does not move the focus of a fixed parabola. Prime focus remains f = D × f/D = 168.000 mm. A phase-center offset can be entered in mm or wavelengths ONLY when supported by the chosen feed design; scaling a generic unknown feed is not valid. The puck lower-face datum is z=168.000 mm; phase-center offset is 0.000 mm along +z.
-
-Put the PHASE CENTER of the feed at the focus. For most open round feeds that is the mouth, or a few millimeters inside it. The feed points toward the main dish. The feed length below the carrier is still 0, so the carrier stands at the focus and the rod cuts are provisional. Feed length below the carrier: measure from the underside of the carrier down to the open mouth of the feed, in mm. PETAL puts that mouth at the focus. An error of 5 mm costs about 0.15 dB at 12 GHz, 8 mm about 0.4 dB and 12 mm about 0.9 dB (calculated). Get it right within 5 mm.
-
-Auto rod sizing screens 4, 5, 6, 6.35, 8, 10, 12 and 12.7 mm SOLID aluminum using E=69 GPa and a deliberately conservative single cantilever with everything the rods carry, 100 g as entered for the feed, applied transversely over the exposed span: δ=FL³/(3EI). Selected-rod result 0.360 mm. Include the adapter and cable in the entered weight. Wind, joint compliance, resonance and creep are excluded. This is not an allowable-load calculation or an RF guarantee. Manual diameter overrides retain an over-budget warning.
+Put the PHASE CENTER of the feed at the focus, 168.0 mm from the vertex of the dish. For most open round feeds that is the mouth, or a few millimeters inside it. The feed points toward the main dish. PROVISIONAL: the feed length below the crown is still 0, so the crown stands at the focus and the legs are too short. Enter the length before you print them. Feed length below the crown: measure from the underside of the crown down to the open mouth of the feed, in mm. PETAL puts that mouth at the focus. An error of 5 mm costs about 0.15 dB at 12 GHz, 8 mm about 0.4 dB and 12 mm about 0.9 dB (calculated). Get it right within 5 mm.
 
 ## Feed collar
 
-The collar bolts under the carrier and holds a round feed 40 mm across outside.
+The collar is part of the crown and holds a round feed 40 mm across outside.
 
-1. Heat-set 4 short M3 inserts into the narrow end of the collar. Screw the collar to the underside of the carrier, scale downward, with 4 M3 × 20 screws from the top of the carrier.
-2. Push the feed in until its back rests on the step, 19.0 mm below the carrier. The cable leaves through the middle. Length below the carrier = 19.0 mm + the length of the feed from its back to its mouth. The collar and rings need at least 47 mm.
+1. Lead the cable up through the crown and push the feed in until its back rests on the step, 7.0 mm below the underside of the crown. Length below the crown = 7.0 mm + the length of the feed from its back to its mouth. The collar and rings need at least 33 mm.
+2. Fit the M3 screw and nut in the ears of the collar, and in those of the pointer ring.
 3. Clamp the pointer ring on the feed, pointer upward, touching the rim of the collar, with the pointer on the line of the probe. The probe is the small pin inside the throat. On a feed with a rectangular waveguide flange, its direction is parallel to the short side of the opening. An LNB with two probes at right angles picks one by its supply voltage (13 V or 18 V). Switching the voltage then does the same as turning between LH and RH.
 4. Turn the feed until the pointer shows the angle you want, then tighten the pinch screw of the collar. The ring keeps the feed at the same height while you turn it.
 
@@ -47,9 +48,7 @@ Enter the frequency to get wavelength, beamwidth, gain and tolerances. The feed 
 
 ## Notes
 
-- The feed length below the carrier is not entered yet (it is 0), so the rod cut list is provisional. Do not cut rods from it.
-- Prototype: no wind, payload or RF performance rating. Small radial screws require physical slip and warm-creep tests.
-- Fit the fourth rod last without preload; never use it to pull a warped petal into alignment.
+- The feed length below the crown is not entered yet (it is 0), so the crown stands at the focus and the legs are too short. Do not print them yet.
+- Prototype: no wind, payload or RF performance rating. The hook, the crown and the thread have not been printed. Print one leg and one petal first, and leave them loaded in the sun for a week.
+- Print the legs as they are, with openings. A leg printed solid would shade about four times as much.
 - No frequency is entered, so wavelengths, gain and RF tolerances are left out.
-
-Surface seams/wrinkles count toward the RF error budget. Test one assembled leg for slip and creep, then the complete assembly at several elevations before committing to a full outdoor installation.

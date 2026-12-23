@@ -210,14 +210,7 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
       const row = el('div', { class: 'row' }, heading(key), input);
       box = el(
         'div',
-        { class: 'field' + (f.slider || f.automatic ? ' stack' : '') },
-        f.automatic &&
-          el(
-            'label',
-            { class: 'row' },
-            el('span', { class: 'name' }, el('span', {}, f.automatic)),
-            el('input', { type: 'checkbox', role: 'switch', id: key + '-auto' }),
-          ),
+        { class: 'field' + (f.slider ? ' stack' : '') },
         row,
         f.slider &&
           el('input', {
@@ -230,7 +223,6 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
           }),
       );
       if (f.units) places[f.units[0]] = { field: { key: f.units[0], name }, box, tab, group };
-      if (f.automatic) draw = () => (row.hidden = $(key + '-auto').checked);
     }
     box.dataset.key = key;
     places[key] = { field: f, box, tab, group, draw };
@@ -305,7 +297,6 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
   const sign = (key, p) => (places[key]?.field.reversed?.(p ?? { feedMode: Number($('feedMode').value) }) ? -1 : 1);
   const value = (key) => {
     const node = $(key);
-    if (places[key]?.field.automatic && $(key + '-auto').checked) return 0;
     if (node.type === 'checkbox') return Number(node.checked);
     if (node.value.trim() === '') return places[key]?.field.placeholder ? 0 : NaN;
     const v = Number(node.value) * scale(key) * sign(key) + 0; // + 0: never -0
@@ -316,14 +307,11 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     const node = $(key),
       f = places[key]?.field ?? {};
     if (node.type === 'checkbox') node.checked = Boolean(v);
-    else if (v === null) {
+    else if (v === null)
       node.value = ''; // a step back to a field that was left empty
-      if (f.automatic) $(key + '-auto').checked = false;
-    } else if (f.placeholder) node.value = v || '';
-    else if (f.stock) {
-      if (f.automatic) $(key + '-auto').checked = v === 0;
-      node.value = Number(((v || defaults[key]) / scale(key)).toPrecision(12));
-    } else node.value = v * sign(key, p) + 0;
+    else if (f.placeholder) node.value = v || '';
+    else if (f.stock) node.value = Number(((v || defaults[key]) / scale(key)).toPrecision(12));
+    else node.value = v * sign(key, p) + 0;
     const range = $(key + '-range');
     if (range && v !== null) range.value = v;
   }
@@ -339,7 +327,7 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     const visible = new Map();
     for (const [key, at] of Object.entries(places)) {
       const on = applies(key, p) && offered(key, p);
-      $(key).disabled = !on || (at.field.automatic && $(key + '-auto').checked);
+      $(key).disabled = !on;
       const range = $(key + '-range');
       if (range) range.disabled = !on;
       visible.set(at.box, visible.get(at.box) || on);

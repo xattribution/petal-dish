@@ -439,3 +439,17 @@ Revision 13 moved the seam faces and the bolts of a petal, measures the shell sq
 - **Overhangs, clips and wedge keys.** The default dish with clips has 40 mm² of steeper faces on each petal, around the clip windows. With wedge keys it has none, only first-layer ledges of 73 mm².
 - **Wedge keys.** The default dish takes 24 sets, a 600 mm dish of two rings with 8 petals each takes 48 sets and 8 thumb screws, and an 800 mm dish of two rings with 16 petals each takes 112 sets and 16 thumb screws. No two installed keys, wedges, keepers or thumb nuts overlap in these three.
 - **Mount.** By calculation the gear holds 8.6 N·m in a gust and 5.7 N·m for good.
+
+## Feed on printed legs (2026-12-23, accessory revision 9)
+
+Nothing below was printed, loaded or measured.
+
+- **Petals.** Every ring has one kind of petal, and its mesh is the same with and without a feed, vertex by vertex. Rays along the axis onto the petals of a one-ring and a two-ring dish find the paraboloid everywhere inside the front lip, so no hole is left in the reflecting face. The gap in the lip ends at the face.
+- **Fit.** `tests/feed-legs.test.mjs` places every feed part of 12 designs on the finished dish: 260 to 1200 mm, f/D 0.3, 0.42 and 0.6, 6, 8, 12 and 16 petals, one to three rings, all four layouts, legs in one, two and three pieces. No two parts share 0.3 mm³. `npm run test:feed-envelope` does the same for 76 designs with another reader, from f/D 0.25 to 0.8 and at the ends of the settings: 0.17 mm³ at most. Another 16 are refused because their optics do not work at that size.
+- **Parts.** Each of the 393 print files of that sweep is one closed body and passes `scripts/check-printability.py` without support. Screws, washers, nuts and the cable pass through crown, cap, disc and mast.
+- **The hook goes on.** A search over tilt and position in the leg's plane finds a way from the seat to the outside, within 15° of tilt, for five sizes and focal ratios with the standard rim, 0.15 mm of give on both outlines. With the lowest rim wall that is accepted, 8 mm, it takes up to 20°, and up to 30° at f/D 0.25.
+- **Mount.** At every 5° from 0 to 90° no leg touches a part of the mount, for 260 to 1000 mm dishes. The ground clearance and the tripod's leg length count the legs.
+- **Printers.** Leg, crown and mast can be made for every size from 260 to 1200 mm on beds of 220, 256, 300 and 325 mm, whole or cut.
+- **Masts.** 14 masts, whole and in up to five pieces: one body each, no support, free for cable, feed, mount nuts and set screw, inside the dark cone of the disc or bowl.
+- **Legs' shade and stiffness** are calculated; see [FEED-OPTICS.md](FEED-OPTICS.md#mechanical-and-rf-screening).
+- **Not checked:** the thread's fit in plastic, creep of the hook and the band, how the foot feels in the hand, wind, wet legs.

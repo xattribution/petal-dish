@@ -1,5 +1,0 @@
-leg,stock,diameter_mm,datum_span_mm,lower_face_crossing_mm,upper_bore_entrance_mm,lower_insertion_mark_mm,upper_insertion_mark_mm,cut_length_mm,cut_length_inches,azimuth_degrees,rod_elevation_degrees,lower_rod_end_z_mm,upper_rod_end_z_mm,status
-1,smooth solid aluminum,10,278.996,5.507,22.000,18,18,287.489,11.3185,0.000,40.547,49.004,235.894,final
-2,smooth solid aluminum,10,278.996,5.507,22.000,18,18,287.489,11.3185,120.000,40.547,49.004,235.894,final
-3,smooth solid aluminum,10,278.996,5.507,22.000,18,18,287.489,11.3185,240.000,40.547,49.004,235.894,final
-mast,tube with the insert cable inside,16,,,,,,110.375,4.3455,,90,9.214,119.589,final

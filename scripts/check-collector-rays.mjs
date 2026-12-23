@@ -100,7 +100,7 @@ for (const c of cases) {
       blocked,
       worstFocusErrorMM: +worst.toFixed(4),
       hitOffEllipseMM: +worstEll.toFixed(4),
-      mastTube: g.mast.tube,
+      mast: +g.mast.height.toFixed(1),
       F2: +b.insertFocus.toFixed(1),
       theta: +((Math.atan2(b.radius, b.edgeZ - b.insertFocus) * 180) / Math.PI).toFixed(2),
     };

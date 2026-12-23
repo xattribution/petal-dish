@@ -22,13 +22,14 @@ Use one filament, one printer and one set of settings for all petals. A petal fr
 | Hub and mount | 6 | 40% | only on tall narrow parts |
 | Worm of the mount | 6 | 100% | none |
 | Feed support | 4 | 30% | none |
+| Legs of the feed | 4 | 100% | none |
 | Polarizer disc and cartridge | 4 | 100% | none |
 | Clips, levers, wedge keys | 6 | 100% | none |
 
 - **Walls.** Six walls fill the shell and the seam flanges completely, so infill is left only in the bosses. Look at the preview: there should be no infill inside the shell.
 - **100% infill.** Choose a straight pattern such as rectilinear. Gyroid leaves gaps even at 100%.
 - **Brim.** Parts over 60 mm tall on a small foot get one. It is never wider than the gap between parts or the bed margin, so it cannot run under the next part. With the default 6 mm gap the brims of two neighbors join. Cut them apart after printing, or set **Gap between parts** to 16 mm or more to keep 8 mm brims separate.
-- **Supports.** None. The petals bring their own breakaway rim support. Turn automatic supports off. The rod sockets and nut pockets of the feed carrier have a few small overhangs. They should print without support but come out rough; add local support there if you like.
+- **Supports.** None. The petals bring their own breakaway rim support. Turn automatic supports off. The crown of the feed's legs prints upside down when something hangs below it, so that nothing starts in the air.
 - **Orientation.** Keep it. Every part file lies the way it has to print.
 
 ## Settings by material

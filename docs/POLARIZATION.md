@@ -22,7 +22,7 @@ A flat LNB, a closed cap or a horn that widens from the throat does not take the
 ## Setting it
 
 1. Find the probe. It is the small pin inside the throat. On a rectangular waveguide flange, its direction is parallel to the short side of the opening.
-2. Line the pointer up with the probe. On the cartridge it is the pointer of the index ring, marked PROBE. On the disc it is the fin on the carrier.
+2. Line the pointer up with the probe. On the cartridge it is the pointer of the index ring, marked PROBE. On the disc it is the fin on the stem of the crown.
 3. Turn the polarizer until the mark you want stands at the pointer: LH, RH or LIN. It clicks every 45°.
 4. If you do not know the hand, try LH and then RH. The right one is more than 10 dB stronger.
 
@@ -84,7 +84,7 @@ The disc is a flat mirror in front of the focus, facing the dish. It folds the f
 
 **The plastic thickness matters most.** At 12.2 GHz, 0.1 mm too much or too little gives an axial ratio of about 1.2 dB, 0.2 mm about 2 dB. PETAL suggests a layer height that divides the thickness evenly. Measure the print with calipers before you lay the tape.
 
-**What the disc costs.** The feed lights the middle of the disc most, and the disc shades the middle of the dish. With a feed 40 mm across on a 500 mm dish the estimate is about 32.5 dBi at 12.2 GHz, against 34.4 dBi for a matched feed at prime focus. The cartridge costs about 0.3 dB. Use the cartridge where the feed takes one.
+**What the disc costs.** The feed lights the middle of the disc most, and the disc shades the middle of the dish. With a feed 40 mm across on a 500 mm dish the estimate is about 32.2 dBi at 12.2 GHz, against 33.9 dBi for a matched feed at prime focus, the shade of the legs included. The cartridge costs about 0.3 dB. Use the cartridge where the feed takes one.
 
 ## Axial ratio in plain terms
 
@@ -96,7 +96,7 @@ An axial ratio of 0 dB is a perfect circle. The loss is small long before the ot
 | 2 dB | 0.06 dB | -18.8 dB |
 | 3 dB | 0.13 dB | -15.3 dB |
 
-These are for the polarizer alone. The feed, the dish surface and the rods add their own share.
+These are for the polarizer alone. The feed, the dish surface and the legs add their own share.
 
 ## Plastic
 
@@ -106,5 +106,5 @@ The sizes assume a relative permittivity of 2.75. Solid PETG, PCTG and ASA are u
 
 - Calculated: a waveguide model of the cartridge, a periodic-strip model of the disc, and an aperture model of the dish. The app uses tables and formulas fitted to them.
 - Checked by the tests: marks against field vectors, sizes against the solved cases, closed and printable meshes, room to turn, equal prints for LH and RH.
-- Not calculated: reflections between the feed and the disc, the effect of the rods on the polarization, the edges of the strips at the rim of the disc.
+- Not calculated: reflections between the feed and the disc, the effect of the legs on the polarization, the edges of the strips at the rim of the disc.
 - Not measured: anything. Compare both marks on a real signal before you rely on the numbers.

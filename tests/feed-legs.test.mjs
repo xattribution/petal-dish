@@ -128,7 +128,14 @@ for (const settings of FITS) {
   solidScope(() => {
     const all = m.instances.map((i) => {
       const s = solid(i.part.mesh).transform((q) => localPoint(i, q)),
-        { min, max } = s.raw.boundingBox();
+        { min, max } = s.raw.boundingBox(),
+        [o, x, y, z] = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [0, 0, 1]].map((q) => localPoint(i, q)), // prettier-ignore
+        [u, v, w] = [x, y, z].map((q) => q.map((c, k) => c - o[k]));
+      assert(
+        u[0] * (v[1] * w[2] - v[2] * w[1]) - u[1] * (v[0] * w[2] - v[2] * w[0]) + u[2] * (v[0] * w[1] - v[1] * w[0]) >
+          0.99,
+        `${name}: ${i.part.id} is turned into place, not mirrored`,
+      );
       return { id: i.part.id, kind: i.part.kind, s, min, max };
     });
     all.forEach((a, i) => {

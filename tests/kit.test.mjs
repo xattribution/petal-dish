@@ -212,7 +212,7 @@ for (const o of [
     if (typeof e.quantity === 'number') assert.equal(count(e.uses), e.quantity, `${what}: ${e.spec}`);
   const order = list.map((e) => KINDS.indexOf(e.kind));
   assert.deepEqual(order, [...order].sort(), what + ': grouped');
-  if (q.feed) assert.equal(count(rows.filter((r) => r.item === 'feed rod')), q.feed.rodCount, what + ': rods');
+  assert(!list.some((e) => /\brods?\b/.test(e.spec)), what + ': no rods to buy');
 }
 assert.equal(
   text(files['SHOPPING-LIST.csv']).split('\n')[0].replace('\ufeff', ''),
@@ -371,7 +371,6 @@ for (const [name, o, check] of [
       resolution: 10,
       feedMode: 4,
       frequencyGHz: 12.2,
-      rodDiameter: 0,
       mountMode: 1,
       bedX: 300,
       bedY: 300,

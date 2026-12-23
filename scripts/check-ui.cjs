@@ -394,31 +394,44 @@ const SECTIONS = {
   async feed(p) {
     await p.set('feedMode', 1);
     p.valid();
-    const rods = () => Number(/Rods(\d) of/.exec(p.text('feed-facts'))[1]);
-    assert.equal(rods(), Number(/, (\d+) petals/.exec(p.text('model-title'))[1]) % 4 ? 3 : 4);
+    const legs = () => Number(/Legs(\d), printed/.exec(p.text('feed-facts'))[1]);
+    assert.equal(legs(), Number(/, (\d+) petals/.exec(p.text('model-title'))[1]) % 4 ? 3 : 4);
     // the arrow keys count the weight in whole tens
     p.$('feedPayload').stepUp();
     assert.equal(p.$('feedPayload').value, '110');
     p.$('feedPayload').stepDown();
-    // stock sizes in inches or millimeters are the same rod
-    await p.set('rodDiameter-auto', 0);
-    await p.set('rodDiameter', 6.35);
-    const cut = p.text('feed-facts');
-    await p.set('rodDiameter-units', 'in');
-    assert.equal(Number(p.$('rodDiameter').value), 0.25);
-    assert.equal(p.text('feed-facts'), cut);
-    await p.set('rodDiameter', 0.3125);
+    // the legs hook over the rim: another rim is refused, and the button under the message puts it right
+    await p.set('rimBand', 1);
+    assert.match(p.problem(), /hook over the rim/);
+    p.d.querySelector('.field-error button').click();
+    await p.settle();
     p.valid();
-    await p.set('rodDiameter-units', 'mm');
-    assert.equal(Number(p.$('rodDiameter').value), 7.9375);
-    assert.match(p.text('feed-facts'), /7\.94 mm/);
-    // the smallest size is allowed in both units
-    await p.set('rodDiameter', 2);
-    await p.set('rodDiameter-units', 'in');
+    assert.equal(p.$('rimBand').value, '3');
+    // stock sizes in inches or millimeters are the same leg of a tripod
+    const stand = async (i) => {
+      p.$('mount-cards').children[i].click();
+      await p.settle();
+      p.valid();
+    };
+    await stand(2);
+    await p.set('legDiameter', 19.05);
     p.valid();
-    await p.set('rodDiameter-units', 'mm');
+    const facts = p.text('stand-facts');
+    await p.set('legDiameter-units', 'in');
+    assert.equal(Number(p.$('legDiameter').value), 0.75);
+    assert.equal(p.text('stand-facts'), facts);
+    await p.set('legDiameter', 0.375);
     p.valid();
-    assert.equal(p.$('rodDiameter').value, '2');
+    await p.set('legDiameter-units', 'mm');
+    assert.equal(Number(p.$('legDiameter').value), 9.525);
+    // the largest size is allowed in both units
+    await p.set('legDiameter', 25.4);
+    await p.set('legDiameter-units', 'in');
+    p.valid();
+    await p.set('legDiameter-units', 'mm');
+    p.valid();
+    assert.equal(p.$('legDiameter').value, '25.4');
+    await stand(0);
     // the frequency sizes the second reflector of a Cassegrain, up to where it no longer fits
     await p.set('feedMode', 2);
     await p.set('frequencyGHz', 20);
@@ -441,7 +454,7 @@ const SECTIONS = {
     p.valid();
     assert.equal(p.$('hubFlat').value, '1', 'the button under the message puts it right');
     assert.match(p.text('feed-facts'), /Bowl/);
-    assert(p.shown('mastDiameter') && p.shown('collectorAngle') && !p.shown('secondaryWaves'));
+    assert(p.shown('collectorDiameter') && p.shown('collectorAngle') && !p.shown('secondaryWaves'));
     await p.set('autoSecondary', 0);
     p.valid();
     assert(p.shown('bowlDiameter'));
@@ -895,7 +908,7 @@ const SECTIONS = {
         await p.press('undo');
         await p.settle();
       },
-      rods = () => [p.$('rodDiameter-auto').checked, p.$('rodDiameter').value];
+      feed = () => p.$('feedOuter').value;
     // a joint set by hand while the design is refused
     await p.set('diameter', 5000);
     await wait(1050);
@@ -913,18 +926,17 @@ const SECTIONS = {
     assert.deepEqual([p.text('joint-count'), p.text('seam-overrides')], before);
     await undo();
     p.valid();
-    // a number that was emptied, before a start that sets it to automatic
+    // a number that was emptied, before a start that fills it
     await p.set('feedMode', 1);
-    if (p.$('rodDiameter-auto').checked) await p.set('rodDiameter-auto', false);
     await wait(1050);
-    await p.enter('rodDiameter', '');
+    await p.enter('feedOuter', '');
     assert.notEqual(p.problem(), '');
-    assert.deepEqual(rods(), [false, '']);
+    assert.equal(feed(), '');
     await wait(1050);
     await p.start('portable');
-    assert.equal(rods()[0], true);
+    assert.equal(feed(), '40');
     await undo();
-    assert.deepEqual(rods(), [false, '']);
+    assert.equal(feed(), '');
     assert.notEqual(p.problem(), '');
     // the printer: the boxes for its size close, and the next start keeps the one that was there before
     await p.start('dish');

@@ -18,7 +18,18 @@ export function legSize(diameter) {
 //   above     how high the blade's lower edge starts over the face, where the jaw ends, at least
 //   ray       how far that edge stays above the ray from the rim to the focus
 //   play      on each side, in the gap of the front lip
-export const FOOT = { jaw: 2.4, contact: 5, relief: 5, spine: 9, tail: 6.5, above: 4, ray: 1.4, play: 0.15 };
+//   ease      between tail and band, for the flat faces a round rim is meshed with
+export const FOOT = {
+  jaw: 2.4,
+  contact: 5,
+  relief: 5,
+  spine: 9,
+  tail: 6.5,
+  above: 4,
+  ray: 1.4,
+  play: 0.15,
+  ease: 0.03,
+};
 // The drawn leg is bent so that its free tip stands above its seat, by this share of the blade's length: 8 mm at 500 mm.
 export const PRESET = 0.03;
 // The blade's openings start this far from its root and end this far before its tip.

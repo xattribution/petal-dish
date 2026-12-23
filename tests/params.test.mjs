@@ -50,12 +50,12 @@ for (const [k, text] of [
   ['diameter', 'Dish diameter must be 260 to 1200 mm.'],
   ['elevation', 'Elevation must be -10 to 100°.'],
   ['seamBolt', 'Seam bolt size must be M3 or M4.'],
-  ['rodDiameter', 'Rod diameter must be 2 to 12.7 mm, or 0 for automatic.'],
+  ['feedLegs', 'Number of legs must be 3 or 4, or 0 for automatic.'],
   ['rows', 'Rings must be a whole number from 1 to 8, or 0 for automatic.'],
 ])
   assert.equal(allowedText(k), text);
 // 0 means automatic, and nothing between 0 and the range is accepted.
-assert(isAllowed('rodDiameter', 0) && !isAllowed('rodDiameter', 1.9) && isAllowed('rodDiameter', 2));
+assert(isAllowed('feedLegs', 0) && !isAllowed('feedLegs', 2) && isAllowed('feedLegs', 3));
 assert(isAllowed('sectors', 0) && !isAllowed('sectors', 4) && !isAllowed('sectors', 7) && isAllowed('sectors', 6));
 assert(isAllowed('legBolt', 0) && !isAllowed('legBolt', 2));
 // The nearest accepted value is suggested; the default when what was given is not a number.
@@ -132,15 +132,19 @@ for (const [ignored, mesh] of [
       );
 const same = (ignored, p, change) => memoKey(p, ignored) === memoKey({ ...p, ...change }, ignored);
 // what must not cost a rebuild
-assert(same(DISH_IGNORES, defaults, { rodDiameter: 8, frequencyGHz: 10, ribHeight: 4, clipMaterial: 1 }));
+assert(same(DISH_IGNORES, defaults, { frequencyGHz: 10, ribHeight: 4, clipMaterial: 1 }));
 assert(same(DISH_IGNORES, FEED, { frequencyGHz: 10, feedPayload: 300, mountSides: 1, elevation: 60 }));
+// of the feed only its presence and its number of legs reach the dish, and only which petal counts are possible
+assert(same(DISH_IGNORES, FEED, { phaseOffset: -80, feedOuter: 30, feedCollar: 0, polarizer: 1 }));
+assert(!same(DISH_IGNORES, defaults, { feedMode: 1 }) && !same(DISH_IGNORES, FEED, { feedLegs: 3 }));
+assert(same(FEED_IGNORES, FEED, { feedPayload: 300 }), 'the weight only enters the figures');
 assert(same(DISH_IGNORES, { ...defaults, segmentGoal: 0 }, { plateGap: 12 }));
-assert(same(FEED_IGNORES, FEED, { ribs: 3, plateGap: 12, bedX: 300 }));
+assert(same(FEED_IGNORES, FEED, { ribs: 3, plateGap: 12, rimLip: 2 }));
+assert(!same(FEED_IGNORES, FEED, { bedX: 300 }), 'the printer decides whether a leg is cut');
 assert(same(MOUNT_MESH_IGNORES, FEED, { feedMode: 0, sectors: 8, elevation: 60, legDiameter: 12 }));
 // and what must
 assert(!same(DISH_IGNORES, { ...defaults, segmentGoal: 1 }, { plateGap: 12 }), 'the packer picks the segmentation');
 assert(!same(DISH_IGNORES, { ...defaults, ribs: 1 }, { ribHeight: 4 }));
-assert(!same(DISH_IGNORES, { ...FEED, rodDiameter: 0 }, { feedPayload: 300 }), 'the payload picks the rods');
 assert(!same(DISH_IGNORES, defaults, { connections: { families: { ring: { seamJoint: 1 } } } }));
 assert(!same(DISH_IGNORES, defaults, { aSettingNobodyListed: 1 }), 'unknown settings count');
 assert(same(DISH_IGNORES, defaults, { printSelection: { feed: false } }));

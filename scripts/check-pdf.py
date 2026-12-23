@@ -13,7 +13,7 @@ for name in sys.argv[1:] or ['default','custom','secondary','collector','mixed',
     for p in meta['parts']:
         if p.get('printIncluded') is False:assert 'Reuse compatible existing parts' in text;continue
         assert f"{p['id']}_qty-{p['qty']}.stl" in text,(name,p)
-    if meta['feed']:assert meta['feed']['cut'] in text and 'Rod cuts / feed placement' in text
+    if meta['feed']:assert meta['feed']['crown'] in text and 'Legs / feed placement' in text and f"{meta['feed']['legs']} printed legs" in text
     with pdfplumber.open(root/f'{name}.pdf') as pdf:
         for i,page in enumerate(pdf.pages):
             for ch in page.chars:

@@ -1,10 +1,3 @@
 item,specification,quantity,grip_mm,note
-"petal rod-retention screw","M3 × 12","4","","Headless side set screw into a short M3 insert; rounded tip against solid rod."
-"petal retention insert","short M3 / maximum 4 mm / compatible with 4.2 mm pilot","4","","Heat-set from the side, recessed 0.5 mm. Test insert fit before printing the dish."
-"carrier rod-retention screw","M3 × 10","4","","Real M3 hex nut in carrier side pocket."
-"carrier retention nut","M3 hex / 5.5 mm AF / 2.4 mm thickness","4","","Carrier pocket allows 5.8 mm AF."
-"feed collar screw","M3 × 20 socket head","4","","Down through the carrier into the collar, one washer under each head."
-"feed collar washer","M3 / 0.5 mm","4","",""
-"feed collar insert","short M3 / maximum 4 mm / compatible with 4.2 mm pilot","4","","Heat-set into the narrow end of the collar, recessed 0.5 mm."
 "feed clamp screw","M3 × 16 socket head","2","","Pinches the slit: feed collar, pointer ring."
 "feed clamp nut","M3 hex / 5.5 mm AF / 2.4 mm thickness","2","","In the pocket of the ear."
