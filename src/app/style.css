@@ -14,6 +14,7 @@
   --muted: #a3a3ab;
   --accent: #1f6feb;
   --accent-high: #3f86f3;
+  --accent-low: #1a5fd0; /* an accent fill under the mouse: darker, so the white on it stays readable */
   --accent-ink: #8db8ff;
   --on-accent: #ffffff;
   --warn: #ff8652;
@@ -142,7 +143,7 @@ button[aria-pressed='true']:hover,
 button[aria-checked='true']:hover,
 button[aria-selected='true']:hover,
 button.primary:not(:disabled):hover {
-  background: var(--accent-high);
+  background: var(--accent-low);
 }
 button.primary:disabled {
   background: var(--fill);
