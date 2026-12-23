@@ -7,7 +7,27 @@ const hw2 = (d, w = 5) => `<path d="${d}" fill="none" stroke="var(--icon-hw2)" s
 const solid = (d, v = '--icon-hw') => `<path d="${d}" fill="var(${v})"/>`;
 
 const FLANGES = line('M12 43h96M38 43V20h18v23m8 0V20h18v23');
-export const seamIcon = (method) => svg(FLANGES + [hw('M24 30h72m-65-8v16m58-16v16', 6)][method]);
+// The side of a fat screw's thread, from its tip at the left to the cone under the knob.
+const TEETH = [0, 1, 2, 3, 4, 5].map((i) => 24 + 7 * i);
+const THREAD = `M20 31V25${TEETH.map((x) => `L${x} 19L${x + 3.5} 24`).join('')}L64 24V38${[...TEETH]
+  .reverse()
+  .map((x) => `L${x + 3.5} 38L${x} 43`)
+  .join('')}L20 37z`;
+// 0 a bolt with its nut; 5 the printed screw, its cone in one petal and its thread in the other
+export const seamIcon = (method) =>
+  svg(
+    method
+      ? line('M8 52h104') + line('M50 12v40M62 12v40', 6) + solid(THREAD) + solid('M64 24L80 13H98V49H80L64 38z')
+      : FLANGES + hw('M24 30h72m-65-8v16m58-16v16', 6),
+  );
+// 1 the petals' noses between a plate and a cap, 0 each petal screwed to the hub
+export const hubClampIcon = (clamp) =>
+  svg(
+    line('M8 26h34M112 26H78') +
+      (clamp
+        ? line('M42 26v9M78 26v9', 7) + hw('M34 17h52', 8) + hw('M26 46h68', 8) + hw2('M60 10v44M53 10h14M53 54h14', 5)
+        : hw('M26 40h68', 8) + hw2('M34 54V24M27 54h14M86 54V24M79 54h14', 5)),
+  );
 export const hubIcon = (through) =>
   svg(
     line('M14 22h92M14 40h92') +

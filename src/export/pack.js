@@ -2,7 +2,7 @@
 // height band by a footprint on a grid, grown by half the gap between parts (gapOf: p.plateGap rounded up to the grid).
 // Two parts clash only where their footprints meet in the same band, so parts that lean the same way, like side-printed
 // petals, can nest ("spoon") far closer than their bounding boxes allow. Identical parts are packed as nested stacks;
-// everything else as rectangles (guillotine cut).
+// everything else as rectangles (guillotine cut), and at the end by outline where that saves a plate.
 // Plate coordinates: the usable area (bed less the margin) is W × H with its corner at 0; a placement's x, y move the
 // part's yaw-rotated print mesh so that the bed center is the origin, as before.
 import { byFilament, filamentOf } from './filament.js';
@@ -496,10 +496,50 @@ export function packParts(parts, p, c = packCell(p)) {
 // Parts of different plastics cannot share a bed on a single-material printer: each plastic gets plates of its own.
 export const packByFilament = (parts, p, c) => byFilament(parts, p).flatMap((group) => packParts(group, p, c));
 export const packAll = (parts, p) =>
-  packByFilament(
-    parts.filter((x) => x.printIncluded !== false),
+  fewerPlates(
+    packByFilament(
+      parts.filter((x) => x.printIncluded !== false),
+      p,
+    ),
     p,
   );
+// The packer lays parts out as rectangles, so round and slanted ones leave room it does not see. A plate without petals is
+// given up when each of its parts finds a free spot, by its real outline, on another plate of the same plastic.
+function fewerPlates(plates, p) {
+  const { W, H } = usable(p),
+    c = packCell(p),
+    print = (plate) => footprint(plate.part.output, plate.yaw, c, gapOf(p)),
+    area = (plate) => plate.placements.reduce((sum, x) => sum + x.bounds[2] * x.bounds[3], 0),
+    plastic = (plate) => filamentOf(plate.placements[0].part, p),
+    given = new Set();
+  for (const plate of [...plates].sort((a, b) => area(a) - area(b))) {
+    if (plate.placements.some((x) => x.part.kind === 'panel')) continue;
+    const targets = plates.filter((t) => t !== plate && !given.has(t) && plastic(t) === plastic(plate)),
+      moved = new Map(targets.map((t) => [t, []]));
+    const settle = (x) => {
+      for (const t of targets) {
+        const fits = roomBeside([...t.placements, ...moved.get(t)], p, c);
+        for (const yaw of [x.yaw, (x.yaw + 90) % 360, (x.yaw + 45) % 360, (x.yaw + 135) % 360]) {
+          const fp = print({ ...x, yaw }),
+            { size, min } = fp.b;
+          for (let X = 0; X * c <= W - size[0] + EPS; X += 2)
+            for (let Y = 0; Y * c <= H - size[1] + EPS; Y += 2) {
+              if (!fits(fp, X - fp.r, Y - fp.r)) continue;
+              const at = { x: X * c - W / 2 - min[0], y: Y * c - H / 2 - min[1] };
+              moved.get(t).push({ ...x, ...at, yaw, bounds: [X * c, Y * c, size[0], size[1]] });
+              return true;
+            }
+        }
+      }
+      return false;
+    };
+    const largest = [...plate.placements].sort((a, b) => b.bounds[2] * b.bounds[3] - a.bounds[2] * a.bounds[3]);
+    if (!largest.every(settle)) continue;
+    given.add(plate);
+    for (const [t, more] of moved) t.placements.push(...more);
+  }
+  return plates.filter((plate) => !given.has(plate));
+}
 export function plateRows(plates) {
   return plates.flatMap((plate, i) =>
     plate.placements.map((x) => ({ copy: x.copy, part: x.part.id, plate: i + 1, x: x.x, y: x.y, yaw: x.yaw })),
@@ -575,27 +615,9 @@ export function manualPlates(parts, p, rows, trusted = false) {
     placements: plate.placements.map(({ fp, o, ...x }) => x),
   }));
 }
-// Move one printed copy onto plate `target` (0-based; plates.length means a new plate), as near the point (hx, hy)
-// (bed-centered mm) as it fits, keeping every other placement. Tries the copy's own rotation, then turned 180° and 90°,
-// then the others in 15° steps, within a time budget (ms). If no spot is free, the target plate is repacked with the copy added, as long as it all still fits on one
-// plate. Returns the new plates, or null when the copy does not fit there; throws when
-// that plate holds another plastic.
-export function movePlacement(plates, copy, target, hx, hy, p, budget = 1500) {
-  if (!Number.isInteger(target) || target < 0 || target > plates.length || !Number.isFinite(hx) || !Number.isFinite(hy))
-    return null;
-  const { W, H } = usable(p),
-    c = packCell(p),
-    from = plates.findIndex((pl) => pl.placements.some((x) => x.copy === copy)),
-    start = Date.now();
-  if (from < 0) return null;
-  const moving = plates[from].placements.find((x) => x.copy === copy),
-    others = target < plates.length ? plates[target].placements.filter((x) => x.copy !== copy) : [];
-  const own = filamentOf(moving.part, p).name,
-    theirs = others.length ? filamentOf(others[0].part, p).name : own;
-  if (own !== theirs)
-    throw Error(
-      `${moving.part.name.replaceAll(' · ', ', ')} prints in ${own} and plate ${target + 1} in ${theirs}. Keep each plastic on its own plates.`,
-    );
+// Whether a footprint with its cell origin at (ox, oy) keeps clear of the parts that stand on a plate.
+function roomBeside(others, p, c) {
+  const { W, H } = usable(p);
   const Wc = Math.floor(W / c + EPS),
     Hc = Math.floor(H / c + EPS),
     occupied = new Map();
@@ -621,7 +643,7 @@ export function movePlacement(plates, copy, target, hx, hy, p, budget = 1500) {
     return s;
   };
   const maxBand = Math.max(0, ...others.map((q) => footprint(q.part.output, q.yaw, c, gapOf(p)).nb));
-  const fits = (fp, ox, oy) => {
+  return (fp, ox, oy) => {
     for (let k = 0; k < Math.min(fp.nb, maxBand); k++) {
       const s = bandSums(k);
       for (let j = 0; j < fp.ny; j++) {
@@ -637,6 +659,29 @@ export function movePlacement(plates, copy, target, hx, hy, p, budget = 1500) {
     }
     return true;
   };
+}
+// Move one printed copy onto plate `target` (0-based; plates.length means a new plate), as near the point (hx, hy)
+// (bed-centered mm) as it fits, keeping every other placement. Tries the copy's own rotation, then turned 180° and 90°,
+// then the others in 15° steps, within a time budget (ms). If no spot is free, the target plate is repacked with the copy added, as long as it all still fits on one
+// plate. Returns the new plates, or null when the copy does not fit there; throws when
+// that plate holds another plastic.
+export function movePlacement(plates, copy, target, hx, hy, p, budget = 1500) {
+  if (!Number.isInteger(target) || target < 0 || target > plates.length || !Number.isFinite(hx) || !Number.isFinite(hy))
+    return null;
+  const { W, H } = usable(p),
+    c = packCell(p),
+    from = plates.findIndex((pl) => pl.placements.some((x) => x.copy === copy)),
+    start = Date.now();
+  if (from < 0) return null;
+  const moving = plates[from].placements.find((x) => x.copy === copy),
+    others = target < plates.length ? plates[target].placements.filter((x) => x.copy !== copy) : [];
+  const own = filamentOf(moving.part, p).name,
+    theirs = others.length ? filamentOf(others[0].part, p).name : own;
+  if (own !== theirs)
+    throw Error(
+      `${moving.part.name.replaceAll(' · ', ', ')} prints in ${own} and plate ${target + 1} in ${theirs}. Keep each plastic on its own plates.`,
+    );
+  const fits = roomBeside(others, p, c);
   // its own rotation, then turned half way round, then a quarter either way, then the rest in 15° steps
   const yaws = [
     ...new Set([0, 180, 90, 270, ...Array.from({ length: 24 }, (_, i) => i * 15)].map((d) => (moving.yaw + d) % 360)),

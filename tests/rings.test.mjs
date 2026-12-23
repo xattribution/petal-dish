@@ -5,6 +5,7 @@ const turn = (v, a) => [Math.cos(a) * v[0] - Math.sin(a) * v[1], Math.sin(a) * v
   distance = (a, b) => Math.hypot(...a.map((v, i) => v - b[i]));
 for (const cfg of [
   { diameter: 600 },
+  { diameter: 600, seamJoint: 0 },
   { diameter: 800, rows: 3, sectors: 8, bedX: 300, bedY: 300, bedZ: 300 },
   { diameter: 600, rearStyle: 1 },
   { diameter: 600, feedMode: 1 },
@@ -53,7 +54,7 @@ for (const cfg of [
   console.log('PASS phased ring bore alignment, T-junction spacing and feed registration', cfg);
 }
 for (const mountThrough of [0, 1]) {
-  const m = build({ mountThrough });
+  const m = build({ hubClamp: 0, mountThrough });
   solidScope(() => {
     const hub = solid(m.parts.find((p) => p.kind === 'hub').mesh),
       bottom = rootBottom(m.p) - 6;

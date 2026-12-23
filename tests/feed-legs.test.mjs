@@ -87,7 +87,7 @@ const FITS = [
   { diameter: 500, sectors: 6, rows: 1, fd: 0.3, feedMode: 3, ...bed(325) },
   { diameter: 500, sectors: 12, rows: 1, fd: 0.6, feedMode: 2, ...bed(325) },
   { diameter: 500, sectors: 8, rows: 1, fd: 0.6, collectorAngle: 20, feedMode: 3, ...bed(256) },
-  { diameter: 260, sectors: 16, rows: 1, feedMode: 1, phaseOffset: -50, ...bed(220, 250) },
+  { diameter: 260, sectors: 16, rows: 1, seamJoint: 0, feedMode: 1, phaseOffset: -50, ...bed(220, 250) },
   { diameter: 300, sectors: 6, rows: 1, fd: 0.6, feedMode: 1, feedOuter: 60, phaseOffset: -90, ...bed(220, 250) },
   { diameter: 700, sectors: 8, rows: 2, feedMode: 4, ...bed(220, 250) },
   { diameter: 800, sectors: 16, rows: 2, fd: 0.3, feedMode: 1, feedCollar: 0, ...bed(300) },

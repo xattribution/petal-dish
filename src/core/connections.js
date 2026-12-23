@@ -47,7 +47,7 @@ export function validateConnections(config) {
         Object.keys(choice).some((k) => !['seamJoint', 'seamBolt'].includes(k))
       )
         throw new SettingError('Invalid seam choice.');
-      if (choice.seamJoint !== undefined && ![0].includes(choice.seamJoint))
+      if (choice.seamJoint !== undefined && ![0, 5].includes(choice.seamJoint))
         throw new SettingError('Choose an available seam method.');
       if (choice.seamBolt !== undefined && ![3, 4].includes(choice.seamBolt))
         throw new SettingError('Choose M3 or M4 seam hardware.');
@@ -97,6 +97,8 @@ export function connectionCatalog(m) {
           ? `Petal seam ${++numbering.radial}, ring ${j.row + 1}`
           : `Ring ${j.row + 1} to ring ${j.row + 2}, seam ${++numbering.ring}`),
   );
+  // a clamped hub holds all petals at once: there is nothing to choose at one of them
+  if (m.p.hubClamp) return joints;
   roots.sort((a, b) => a.index - b.index);
   roots.forEach((j) => (j.label = `Petal ${j.index + 1} to hub`));
   return [

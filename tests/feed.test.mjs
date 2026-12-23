@@ -268,8 +268,9 @@ for (const cfg of [
   assert.equal(feedManifest(m).collector.insert_half_angle_degrees, 25);
   const deep = build({ ...defaults, feedMode: 3, fd: 0.3 });
   assert(deep.parts.some((p) => p.id === 'feed-mast') && deep.feed.mast.height < 60, 'a deep dish has a low mast');
-  assert.throws(() => build({ ...defaults, feedMode: 3, hubFlat: 0 }), /Flat/);
-  assert.throws(() => build({ ...defaults, feedMode: 3, mountThrough: 0 }), /through bolts/);
+  // a hub held by its own screws; one that clamps the petals has a flat front and through bolts anyway
+  assert.throws(() => build({ ...defaults, hubClamp: 0, feedMode: 3, hubFlat: 0 }), /Flat/);
+  assert.throws(() => build({ ...defaults, hubClamp: 0, feedMode: 3, mountThrough: 0 }), /through bolts/);
   assert.throws(() => build({ ...defaults, feedMode: 3, collectorDiameter: 60, collectorAngle: 35 }), /30%/);
   assert.throws(() => build({ ...defaults, feedMode: 3, autoSecondary: 0, bowlDiameter: 60 }), /cannot hide/);
   assert.throws(() => build({ ...defaults, feedMode: 3, fd: 0.8, collectorAngle: 40 }), /narrower cone/);

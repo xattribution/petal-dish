@@ -142,6 +142,7 @@ const PRINTS = {
   hub: 'hub',
   feed: 'feed support',
   mount: 'mount',
+  screw: 'seam screws',
 };
 // Filament by the estimate, rounded up to 50 g; 10% more for purge, brims and one failed small part.
 export function filamentRows(m) {

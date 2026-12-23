@@ -92,6 +92,9 @@ export const BASE = Object.freeze({
   tineHeight: 0.3,
   // added 2026-11-12: petal Z scale (100% = no compensation, as before)
   zScale: 100,
+  // added 2026-12-23: earlier petals were screwed to the hub one by one
+  hubClamp: 0,
+  screwPlay: 0.3,
   // added 2026-12-22: earlier mounts had the friction clamp and a socket head in azimuth; earlier feeds had no
   // polarizer and no collar
   mountDrive: 0,
@@ -125,7 +128,7 @@ export const OLD_SEAMS = Object.freeze({
   3: 'seam levers',
   4: 'wedge keys',
 });
-const NEW_SEAM = 0;
+const NEW_SEAM = 5;
 // In `replaced`, for a design with a feed whose rim had no hold for the printed legs and was changed for them.
 export const OLD_RIM = 'rim';
 // Preset deflate dictionary: the text codes are made of, most common last. It roughly halves a typical code.
@@ -158,7 +161,7 @@ const canon = (x) =>
       : JSON.stringify(x);
 const norm = (v) => (typeof v === 'number' ? +v.toPrecision(12) : v);
 const mm = (v) => Math.round(v * 1000) / 1000 + 0;
-export const PRINT_KEYS = ['feed', 'mount'];
+export const PRINT_KEYS = ['feed', 'mount', 'screw'];
 // Where the finished dish points and how its feed is turned. The printed parts are the same at every aim, so a code carries
 // these but its ID leaves them out: turning a dish does not make it another design.
 export const AIM = Object.freeze(['azimuth', 'elevation', 'polarization', 'feedSkew']);

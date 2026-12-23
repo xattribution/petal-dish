@@ -9,6 +9,8 @@ import { legsFitRim, legSize, FOOT } from '../feed/leg-size.js';
 import { RIM, rimBandSolid, ribSolids } from './stiffeners.js';
 import { rootHole, backZ, rearDrop, rootBottom, rootSeatFloor, rowBounds } from './datums.js';
 import { flange, flangeFrames } from './flange.js';
+import { rootNose } from './hub-clamp.js';
+import { SCREW } from './seam-screw.js';
 const PI = Math.PI,
   TAU = 2 * PI;
 // Cut a petal's solid to its ring, from a at the inner edge to b at the outer one (Infinity at the rim), each less `inset`.
@@ -72,18 +74,21 @@ export const petalSignature = (p, n, rows, j, angle) =>
       return [c.seamJoint, c.seamBolt];
     }),
   ]);
-// Where ribs may not run: around every seam station (bolt seats and their driver space) on this petal's side of the seam,
-// and behind the middle of the rim (`hook`, from this radius out), where the foot of a feed's leg swings in.
+// Where ribs may not run: around every seam station on this petal's side of the seam (a bolt's seat and its driver, or a
+// printed screw's knob on its way in), and behind the middle of the rim (`hook`, from this radius out), where the foot of
+// a feed's leg swings in.
 function ribKeepOut(flanges, hook) {
   const zones = flanges.flatMap((f) => {
     const { o, e, v } = f.frame,
-      K = (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4;
+      screw = f.joint === 5,
+      K = screw ? SCREW.head + 1.5 : (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4,
+      deep = screw ? SCREW.land + SCREW.length + SCREW.headHeight + 2 : 24;
     return f.stations.map((s) => (x, y) => {
       const dx = x - o[0],
         dy = y - o[1],
         S = dx * e[0] + dy * e[1],
         T = dx * v[0] + dy * v[1];
-      return Math.abs(S - s) < K && T > -10 && T < 24;
+      return Math.abs(S - s) < K && T > -10 && T < deep;
     });
   });
   if (hook) zones.push((x, y) => x > hook.from && Math.abs(y) < hook.half);
@@ -162,6 +167,7 @@ export function panelSolid(p, n, rows, j, angle = 0) {
       .trim([1, 0, 0], 45)
       .trim([-1, 0, 0], -63);
     body = body.union(boss);
+    if (p.hubClamp) body = body.union(rootNose(p, n));
     const RH = rootHole(p);
     // holes along the dish axis lie horizontal in the side print: round plus a 45° roof toward print-up
     const up = [Math.sin(h), Math.cos(h)],
@@ -181,7 +187,7 @@ export function panelSolid(p, n, rows, j, angle = 0) {
       ];
     const bore = (poly, z0, z1) =>
       loft([z0, z1].map((z) => poly.map(([a, b]) => [52.5 + a * across[0] + b * up[0], a * across[1] + b * up[1], z])));
-    if (p.rootThrough) {
+    if (p.rootThrough && !p.hubClamp) {
       // through bolt: head and washer on a flat seat in the front (recessed or a plain spot face), nut on the hub's rear face
       const seat = rootSeatFloor(p),
         top = zAt(70, p) + 5;

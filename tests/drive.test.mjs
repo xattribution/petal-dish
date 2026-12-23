@@ -120,8 +120,8 @@ for (const jointBolt of [3, 4, 5]) {
 // the dish, its seam hardware and the feed clear the knob and the housing with the dish straight up
 for (const cfg of [
   { diameter: 260, elevation: 90 },
-  { diameter: 500, bedX: 300, bedY: 300, bedZ: 330, seamJoint: 3, feedMode: 1, elevation: 90 },
-  { diameter: 500, bedX: 300, bedY: 300, bedZ: 330, seamJoint: 1, fd: 0.7, elevation: 90, mountSides: 1 },
+  { diameter: 500, bedX: 300, bedY: 300, bedZ: 330, seamJoint: 5, feedMode: 1, elevation: 90 },
+  { diameter: 500, bedX: 300, bedY: 300, bedZ: 330, seamJoint: 0, hubClamp: 0, fd: 0.7, elevation: 90, mountSides: 1 },
 ])
   assert(build({ mountMode: 1, ...cfg }).mount.maxOverlap < 0.1);
 for (const elevation of [-5, 95])

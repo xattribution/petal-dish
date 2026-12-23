@@ -139,7 +139,7 @@ console.log(
 // both must work with the gap those cells give, not with the number the user typed. One bed per cell size.
 {
   const { packAll, packCell, gapOf } = await import('../src/export/pack.js');
-  const { parts, p: base } = build({ diameter: 300, resolution: 10, seamJoint: 1, feedMode: 1, mountMode: 1 });
+  const { parts, p: base } = build({ diameter: 300, resolution: 10, seamJoint: 5, feedMode: 1, mountMode: 1 });
   const cells = [];
   for (const [bedX, bedY] of [
     [220, 220],
@@ -163,11 +163,12 @@ console.log(
     { filamentOf } = await import('../src/export/filament.js'),
     { estimatePlates, petalFootprints } = await import('../src/dish/plan.js');
   for (const o of [
-    { seamJoint: 1 },
-    { seamJoint: 1, clipMaterial: 1 },
-    { seamJoint: 3 },
-    { seamJoint: 3, filament: 2 },
-    { seamJoint: 4, filament: 3 },
+    { seamJoint: 5 },
+    { seamJoint: 5, filament: 2 },
+    // the screws of a dish in PLA are printed in PETG
+    { seamJoint: 5, filament: 3 },
+    { seamJoint: 5, filament: 3, hubClamp: 0, mountMode: 1 },
+    { seamJoint: 0, filament: 3 },
   ]) {
     const m = build({ diameter: 300, resolution: 10, ...o }),
       { p } = m,

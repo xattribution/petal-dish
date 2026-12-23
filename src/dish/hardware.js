@@ -3,7 +3,6 @@
 import { rootChoice, mountChoice } from '../core/connections.js';
 import { seamBolt, FASTENER, insertPilot, stockLength, stockDown } from '../core/params.js';
 import { mountHole, rootBottom, hubSeatFloor, rootSeatFloor } from './datums.js';
-import { seamStations } from './seams.js';
 export const hubMountGrip = (p, n) => hubSeatFloor(p, n) - (rootBottom(p) - 6);
 // Hub-to-mount through bolt, before the adapter plate: from the hub rear to the nut, which sits in the front seat or, with
 // a collector, on top of the mast foot's flange (the foot rests on the hub front). Plus a washer under the head and one
@@ -24,8 +23,9 @@ export const rootScrew = (p) => {
     ? stockLength(rootSeatFloor(p) - (rootBottom(p) - 6) + 2 + F.nutH + 1.5)
     : stockDown(6 + 1 + F.insert - 0.5);
 };
-function rootMountHardware(m, screw) {
+function rootMountHardware(m) {
   const p = m.p,
+    screw = mountScrew(m),
     n = m.layout.n,
     rt = !!p.rootThrough,
     mt = !!p.mountThrough,
@@ -106,67 +106,80 @@ const reachNote = (m) =>
   (m.layout.rows > 1
     ? ' At the seams between two rings put the nut on the hub side and turn the screw from the rim side.'
     : '');
-function plainHardwareSchedule(m) {
-  const seams = seamStations(m.parts),
-    screw = mountScrew(m),
-    SB = seamBolt(m.p);
-  return [
-    {
-      item: 'seam screw',
-      spec: SB.screw,
-      quantity: seams,
-      note: 'Through both flanges from either side; a few threads past the nut.' + reachNote(m),
-    },
-    {
-      item: 'seam nut',
-      spec: SB.nut,
-      quantity: seams,
-      note: `Loose, on the flat seat opposite the head. Hold with a ${SB.driver} mm nut driver or wrench.`,
-    },
-    {
-      item: 'seam washer',
-      spec: SB.washer,
-      quantity: 2 * seams,
-      note: 'One under the head, one under the nut.',
-    },
-    ...rootMountHardware(m, screw),
-  ];
-}
-function mixedHardwareSchedule(m) {
-  const { p, connectionCounts: c } = m,
-    n = m.layout.n,
-    result = [];
+// The seams' hardware. Nothing to buy where they are screwed: the kit holds the screws.
+function seamHardware(m) {
+  const { screws, bolts } = m.seams,
+    rows = [],
+    screw = m.parts.find((part) => part.id === 'seam-screw');
+  if (screws)
+    rows.push({
+      item: 'printed seam screw',
+      spec: screw.printIncluded === false ? 'reuse existing screws' : 'printed, in the kit',
+      quantity: screw.qty,
+      note: `${screws} in the seams and ${screw.spares} spare. Start them by hand and finish with a 6 mm hex key.`,
+    });
   for (const size of [3, 4])
-    if (c.bolts[size]) {
-      const SB = seamBolt({ ...p, seamBolt: size });
-      result.push(
+    if (bolts[size]) {
+      const B = seamBolt({ seamBolt: size }),
+        n = bolts[size];
+      rows.push(
         {
           item: 'seam screw',
-          spec: SB.screw,
-          quantity: c.bolts[size],
-          note: 'Match M' + size + ' holes.' + reachNote(m),
+          spec: B.screw,
+          quantity: n,
+          note: 'Through both flanges from either side; a few threads past the nut.' + reachNote(m),
         },
-        { item: 'seam nut', spec: SB.nut, quantity: c.bolts[size] },
-        { item: 'seam washer', spec: SB.washer, quantity: 2 * c.bolts[size] },
+        {
+          item: 'seam nut',
+          spec: B.nut,
+          quantity: n,
+          note: `Loose, on the flat seat opposite the head. Hold with a ${B.driver} mm nut driver or wrench.`,
+        },
+        { item: 'seam washer', spec: B.washer, quantity: 2 * n, note: 'One under the head, one under the nut.' },
       );
     }
+  return rows;
+}
+// A clamped hub: only the four mount bolts.
+function clampHardware(m) {
+  const M = m.p.mountBolt,
+    length = mountScrew(m);
+  return [
+    {
+      item: 'external mount screw',
+      spec: m.p.mountMode
+        ? `M${M} × ${stockLength(length + 12)} socket head`
+        : `M${M} × ${stockLength(length + 12)} for a 12 mm adapter plate`,
+      quantity: 4,
+      note: `From the front through the cap, the plate and ${m.p.mountMode ? 'the cradle' : 'your adapter'}. They hold the petals too: about 0.5 N·m, no more.${m.p.mountMode ? '' : ` Without an adapter M${M} × ${stockLength(length)} is enough.`}`,
+    },
+    {
+      item: 'external mount nut',
+      spec: `M${M}`,
+      quantity: 8,
+      note: 'Four in the pockets behind the plate, so that the dish stays together off the mount. Four behind the mount.',
+    },
+    { item: 'external mount washer', spec: `M${M}`, quantity: 8, note: 'One under each head and each outer nut.' },
+  ];
+}
+// Petals screwed to the hub one by one, where some take inserts and others through bolts.
+function mixedHubHardware(m) {
+  const { p } = m,
+    n = m.layout.n,
+    result = [];
   for (const type of [0, 1]) {
     const rootCount = Array.from({ length: n }, (_, i) => rootChoice(p, i)).filter((x) => x === type).length,
       mountCount = Array.from({ length: 4 }, (_, i) => mountChoice(p, i)).filter((x) => x === type).length;
     if (rootCount) {
-      const rows = hardwareSchedule({
-        ...m,
-        connectionCounts: null,
-        p: { ...p, rootThrough: type, mountThrough: 1 },
-      }).filter((x) => x.item.startsWith('root'));
+      const rows = rootMountHardware({ ...m, p: { ...p, rootThrough: type, mountThrough: 1 } }).filter((x) =>
+        x.item.startsWith('root'),
+      );
       for (const row of rows) result.push({ ...row, quantity: (row.quantity * rootCount) / n });
     }
     if (mountCount) {
-      const rows = hardwareSchedule({
-        ...m,
-        connectionCounts: null,
-        p: { ...p, rootThrough: 1, mountThrough: type },
-      }).filter((x) => x.item.startsWith('external mount'));
+      const rows = rootMountHardware({ ...m, p: { ...p, rootThrough: 1, mountThrough: type } }).filter((x) =>
+        x.item.startsWith('external mount'),
+      );
       for (const row of rows) result.push({ ...row, quantity: (row.quantity * mountCount) / 4 });
     }
     if (type === 0 && rootCount + mountCount) {
@@ -185,4 +198,11 @@ function mixedHardwareSchedule(m) {
   }
   return result;
 }
-export const hardwareSchedule = (m) => (m.connectionCounts ? mixedHardwareSchedule(m) : plainHardwareSchedule(m));
+export const hardwareSchedule = (m) => [
+  ...seamHardware(m),
+  ...(m.p.hubClamp
+    ? clampHardware(m)
+    : m.p.connections?.roots || m.p.connections?.mounts
+      ? mixedHubHardware(m)
+      : rootMountHardware(m)),
+];

@@ -1,29 +1,43 @@
 // Seam flanges: where they run on a petal, and one flange's solids: the wall with its gusset, and at each fastening
-// station the bolt holes and seats. petal.js joins them to the shell.
-import { seamBolt } from '../core/params.js';
+// station the seat and the thread of a printed screw, or the hole and seat of a bolt. petal.js joins them to the shell.
+import { seamBolt, usesScrews } from '../core/params.js';
 import { hullPoints, loft } from '../core/solid.js';
+import { SCREW, boreLevel, firstScrew, seamStations, screwDepth, screwSide } from './seam-screw.js';
 import { rimReach } from './stiffeners.js';
 import { backZ, rowBounds } from './datums.js';
 const PI = Math.PI,
   TAU = 2 * PI;
-// Bolts on a radial seam: evenly spaced, at most BOLT_PITCH apart, from close to the inner end to close to the outer one.
-// The free edge past the last bolt is where a petal's angle error and lifted corners show, so that one sits as near the
-// rim as its nut and washer allow beside the rim band's foot; at a ring joint, 22 mm (30 mm where four petals meet at one
-// corner) lets a nut driver or a wrench past the ring flange's gusset.
-// rampEnd: where the upper flange reaches its full depth D (0 on the root boss); the first bolt waits until the wall is
-// deep enough to carry its whole washer.
-const BOLT_PITCH = 60;
 const washerR = (p) => (p.seamBolt === 4 ? 4.5 : 3.5);
-function boltStations(p, start, end, rampEnd, D) {
-  const washer = washerR(p),
-    first = start + Math.max(20, washer + (rampEnd * (7 + washer)) / (D - 0.5)),
-    last =
-      end -
-      (end < p.diameter / 2 - 1.5 ? (p.staggerRings ? 22 : 30) : p.rimBand ? rimReach(p) + seamBolt(p).seatR + 4 : 12);
-  // A short inner seam has no room for two washers and a nut driver side by side: one bolt in the middle.
-  if (last - first < 2 * washer + 2) return [(first + last) / 2];
-  const count = Math.max(2, Math.ceil((last - first) / BOLT_PITCH - 1e-9) + 1);
-  return Array.from({ length: count }, (_, i) => first + ((last - first) * i) / (count - 1));
+// What a screw keeps clear of the rim: its knob, beside the foot of the rim band.
+const screwRim = (p) => SCREW.head + (p.rimBand ? rimReach(p) + 5 : 4);
+// Stations of a radial seam. The last fastener sits as near the rim as the rim band's foot allows: beside a screw's knob,
+// or a bolt's nut and washer. The first one waits until the wall is deep enough to carry a bolt's whole washer (rampEnd:
+// where the upper flange reaches its full depth D, 0 on the root boss), and a screw until it can be put in past the
+// petal's other flange.
+function radialStations(p, start, end, { onBoss, rampEnd, D, h }) {
+  const screws = usesScrews(p),
+    washer = washerR(p),
+    reach = p.rimBand ? rimReach(p) : 0;
+  return seamStations(p, start, end, {
+    onBoss,
+    rim: end >= p.diameter / 2 - 1.5,
+    clear: screws ? screwRim(p) : reach ? reach + seamBolt(p).seatR + 4 : 12,
+    first: screws
+      ? firstScrew(2 * h, p.diameter * p.fd)
+      : start + Math.max(20, washer + (rampEnd * (7 + washer)) / (D - 0.5)),
+  });
+}
+// Whether printed screws find their places on the inner petals' radial seams, and how far from the axis the first may sit.
+// Only 14 and 16 petals on a small dish leave no room to put them in, or none between two of them.
+export function screwRoom(p, n, rows) {
+  const h = PI / n,
+    [, start, end] = flangeFrames(p, n, rows, 0)[0],
+    first = firstScrew(2 * h, p.diameter * p.fd),
+    all = radialStations({ ...p, seamJoint: 5 }, start, end, { onBoss: true, h });
+  return {
+    first,
+    fits: first <= end - (rows === 1 ? screwRim(p) : 12) && all.slice(1).every((s, i) => s - all[i] >= 3 * SCREW.head),
+  };
 }
 // Integral edge flange: a wall square to the seam, joined to the shell by a 4 mm fillet on the bed-side edge and a full
 // 45° gusset on the upper one (see plain below for the exception), with solid screw pads.
@@ -48,17 +62,29 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
   const across = Math.hypot(o[0], o[1]) / (2 * p.diameter * p.fd),
     SB = seamBolt(p),
     drop = Math.max(7, across * (5.8 + 0.8 * p.seamBolt) + (SB.driver / Math.sqrt(3)) * Math.hypot(1, across) + 0.2);
-  const level = (s) => back(s) - drop;
+  const screws = usesScrews(p),
+    radial = o[0] === 0 && o[1] === 0,
+    level = (s) => {
+      if (!screws) return back(s) - drop;
+      const z = back(s) - screwDepth((back(s + 1) - back(s - 1)) / 2, radial),
+        // the thread of a ring seam is in the inner petal
+        inward = male ? 1 : -1;
+      return radial
+        ? z
+        : Math.min(
+            z,
+            boreLevel((u, t) => bz(...point(s + u, inward * t, 0))),
+          );
+    };
   const frameAt = (s) => {
     const z = level(s);
     return (X, Y, U) => point(s + U, X, z + Y);
   };
   // The upper flange of a radial seam starts thin at a ring joint and reaches its full depth D at rampEnd past the start.
-  const radial = o[0] === 0 && o[1] === 0,
-    rampEnd = Math.min((end - start) / 4, (20 * Math.sin(PI / 3)) / Math.sin(2 * h)),
+  const rampEnd = Math.min((end - start) / 4, (20 * Math.sin(PI / 3)) / Math.sin(2 * h)),
     cs = 0,
     W = 3,
-    // Bolted radial seams with up to 8 petals: the upper wall leans at most 45° in the side print, so it needs no gusset
+    // Radial seams with up to 8 petals: the upper wall leans at most 45° in the side print, so it needs no gusset
     // under it, and both edges of the petal get one section, 17 mm deep with a small fillet. Ring seams stay near 14 mm:
     // 17 mm would spread the nested petals of a two-ring dish onto one more plate.
     plain = radial && Math.round(PI / h) <= 8,
@@ -66,12 +92,14 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
       ? 17
       : Math.max(14, drop + washerR(p) + 0.5 + 5 * Math.max(0, across * Math.sign(o[0] * v[0] + o[1] * v[1]))),
     dAt = (s) => (male && radial && !frame.onBoss ? Math.min(D, 0.5 + ((s - start) * (D - 0.5)) / rampEnd) : D);
-  const evenly = () => {
-    const length = end - start,
-      count = 2 * Math.max(1, Math.ceil(length / 240));
-    return Array.from({ length: count }, (_, i) => start + (length * (i + 0.5)) / count);
+  // a ring seam between two staggered rings is 60 to 90 mm long and takes one fastener in its middle
+  const inRow = () => {
+    const count = Math.max(1, Math.ceil((end - start) / SCREW.span - 1e-9));
+    return Array.from({ length: count }, (_, i) => start + ((end - start) * (i + 0.5)) / count);
   };
-  const stations = radial ? boltStations(p, start, end, frame.onBoss ? 0 : rampEnd, D) : evenly();
+  const stations = radial
+    ? radialStations(p, start, end, { onBoss: Boolean(frame.onBoss), rampEnd: frame.onBoss ? 0 : rampEnd, D, h })
+    : inRow();
   const profile = (s) => {
     const d = dAt(s);
     const outline =
@@ -126,99 +154,130 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
     }
     for (const plane of ends) body = body.trim(...plane);
   }
-  const prism = (s0, s1, t0, t1, z0, z1) =>
-    loft(
-      [s0, s1].map((s) =>
-        [
-          [t0, z0],
-          [t1, z0],
-          [t1, z1],
-          [t0, z1],
-        ].map(([t, z]) => point(s, t, z)),
-      ),
-    );
   const cuts = [];
   // Print-up in this flange's frame: faces whose normal is -sg·e point down; psi tilts them to 45° or better.
   const upU = e[0] * Math.sin(h) + e[1] * Math.cos(h),
     upT = v[0] * Math.sin(h) + v[1] * Math.cos(h),
     sg = upU < 0 ? -1 : 1;
-  let psi = 0;
-  for (let d = 0; d <= 60; d++) {
-    const ok = [d, -d].find((x) => -Math.abs(upU) * Math.cos((x * PI) / 180) - upT * Math.sin((x * PI) / 180) >= -0.68);
-    if (ok !== undefined) {
-      psi = (ok * PI) / 180;
-      break;
-    }
-  }
-  // Teardrop roof for a bolt hole along t: the apex points to print-up along the seam.
-  const roof = (r) => {
-    const c = upU < 0 ? -1 : 1;
-    return [
-      [-r * 0.707, -r * 0.707],
-      [r * 0.707, -r * 0.707],
-      [r * Math.SQRT2, 0],
-      [r * 0.707, r * 0.707],
-      [-r * 0.707, r * 0.707],
-    ].map(([x, y]) => [c * x, c * y]);
-  };
-  const pw = SB.padW,
-    padPoly = (s) => [
-      [s - sg * (pw - 5 * Math.tan(psi)), 0],
-      [s + sg * (pw + 2), 0],
-      [s + sg * (pw + 2), 3],
-      [s + sg * pw, 5],
-      [s - sg * pw, 5],
-    ];
-  const padCount = count,
-    padEnvelope = loft(
-      Array.from({ length: padCount + 1 }, (_, i) => {
-        const ss = start - overlap + ((end - start + 2 * overlap) * i) / padCount;
-        return [
-          [-0.02, -dAt(ss) + 0.1],
-          [5.02, -dAt(ss) + 0.1],
-          [5.02, 0.4],
-          [-0.02, 0.4],
-        ].map(([t, dz]) => {
-          const q = point(ss, t, 0);
-          return point(ss, t, backZ(q[0], q[1], p) + dz);
-        });
-      }),
-    );
-  let pads = null;
-  for (const s of stations) {
-    const F = frameAt(s);
-    // A full-depth curved bearing land joins the shell and flange without a notch.
-    // Its print-down end keeps the support-safe ramp; the other end blends into
-    // the 3 mm wall with a 2 mm chamfer. Bolt/washer datums remain unchanged.
-    const pad = loft([-p.diameter, p.diameter].map((zz) => padPoly(s).map(([ss, t]) => point(ss, t, zz)))).intersect(
-      padEnvelope,
-    );
+  let pads = null,
+    seats = null;
+  const add = ({ pad, seat, cut }) => {
     pads = pads ? pads.union(pad) : pad;
-    body = body.union(pad);
-    const r = SB.holeR,
-      round = Array.from({ length: 24 }, (_, i) => {
-        const a = (TAU * i) / 24;
-        return [r * Math.cos(a), r * Math.sin(a)];
-      });
-    const extrude = (poly) => loft([-1, 9].map((t) => poly.map(([u, w]) => F(t, w, u))));
-    cuts.push(extrude(round).union(extrude(roof(r))));
-  }
-  // Flat seats square to the bolt on both sides: the wall/pad face (t = 5) is exposed through the gusset or fillet.
-  // Loose nut and washer; nothing captured. Cut from flanges only (panelSolid), so the shell is never opened.
-  let seats = null;
-  for (const s of stations) {
-    const F = frameAt(s),
-      R = SB.seatR,
-      ring = Array.from({ length: 32 }, (_, i) => {
-        const a = (TAU * i) / 32;
-        return [R * Math.cos(a), R * Math.sin(a)];
-      });
-    // Next to a ring joint the seat runs into the ring flange's gusset. There its far end is a ceiling in the side print,
-    // so a bolt seat ends in a point, steeper than 45°.
-    const at = (poly, t) => poly.map(([u, w]) => F(t, w, u)),
-      bore = (poly) => hullPoints([...at(poly, 5), ...at(poly, 21), F(21 + 1.5 * R, 0, 0)]),
-      seat = bore(ring).union(bore(roof(R)));
-    seats = seats ? seats.union(seat) : seat;
+    if (seat) seats = seats ? seats.union(seat) : seat;
+    cuts.push(cut);
+  };
+  const side = {
+    at: point,
+    back,
+    rear: (s, t) => {
+      const q = point(s, t, 0);
+      return backZ(q[0], q[1], p);
+    },
+    up: upU < 0 ? -1 : 1,
+    radial,
+    wall: W,
+  };
+  if (screws) {
+    // everything behind the shell's rear, and 0.4 mm of the shell to join it
+    const room = loft(
+        Array.from({ length: 2 * count + 1 }, (_, i) => {
+          const s = start - overlap - 2 + ((end - start + 2 * overlap + 4) * i) / (2 * count);
+          return [
+            [-0.02, back(s) - 60],
+            [30, back(s) - 60],
+            [30, side.rear(s, 30) + 0.4],
+            [-0.02, side.rear(s, 0) + 0.4],
+          ].map(([t, z]) => point(s, t, z));
+        }),
+      ),
+      // the screw goes in from the upper petal on radial seams and from the outer one on ring seams, where the shell falls
+      // away from its knob
+      head = radial ? male : !male;
+    for (const s of stations)
+      add(
+        screwSide({
+          ...side,
+          s,
+          z: level(s),
+          head,
+          gusset: male && radial && !plain,
+          depth: dAt(s),
+          behind: (x) => x.intersect(room),
+        }),
+      );
+  } else {
+    let psi = 0;
+    for (let d = 0; d <= 60; d++) {
+      const ok = [d, -d].find(
+        (x) => -Math.abs(upU) * Math.cos((x * PI) / 180) - upT * Math.sin((x * PI) / 180) >= -0.68,
+      );
+      if (ok !== undefined) {
+        psi = (ok * PI) / 180;
+        break;
+      }
+    }
+    // Teardrop roof for a bolt hole along t: the apex points to print-up along the seam.
+    const roof = (r) => {
+      const c = upU < 0 ? -1 : 1;
+      return [
+        [-r * 0.707, -r * 0.707],
+        [r * 0.707, -r * 0.707],
+        [r * Math.SQRT2, 0],
+        [r * 0.707, r * 0.707],
+        [-r * 0.707, r * 0.707],
+      ].map(([x, y]) => [c * x, c * y]);
+    };
+    const pw = SB.padW,
+      padPoly = (s) => [
+        [s - sg * (pw - 5 * Math.tan(psi)), 0],
+        [s + sg * (pw + 2), 0],
+        [s + sg * (pw + 2), 3],
+        [s + sg * pw, 5],
+        [s - sg * pw, 5],
+      ];
+    const padCount = count,
+      padEnvelope = loft(
+        Array.from({ length: padCount + 1 }, (_, i) => {
+          const ss = start - overlap + ((end - start + 2 * overlap) * i) / padCount;
+          return [
+            [-0.02, -dAt(ss) + 0.1],
+            [5.02, -dAt(ss) + 0.1],
+            [5.02, 0.4],
+            [-0.02, 0.4],
+          ].map(([t, dz]) => {
+            const q = point(ss, t, 0);
+            return point(ss, t, backZ(q[0], q[1], p) + dz);
+          });
+        }),
+      );
+    for (const s of stations) {
+      const F = frameAt(s);
+      // A full-depth curved bearing land joins the shell and flange without a notch.
+      // Its print-down end keeps the support-safe ramp; the other end blends into
+      // the 3 mm wall with a 2 mm chamfer. Bolt/washer datums remain unchanged.
+      const pad = loft([-p.diameter, p.diameter].map((zz) => padPoly(s).map(([ss, t]) => point(ss, t, zz)))).intersect(
+        padEnvelope,
+      );
+      const r = SB.holeR,
+        round = Array.from({ length: 24 }, (_, i) => {
+          const a = (TAU * i) / 24;
+          return [r * Math.cos(a), r * Math.sin(a)];
+        });
+      const extrude = (poly) => loft([-1, 9].map((t) => poly.map(([u, w]) => F(t, w, u))));
+      // Flat seats square to the bolt on both sides: the wall/pad face (t = 5) is exposed through the gusset or fillet.
+      // Loose nut and washer; nothing captured. Cut from flanges only (panelSolid), so the shell is never opened.
+      const R = SB.seatR,
+        ring = Array.from({ length: 32 }, (_, i) => {
+          const a = (TAU * i) / 32;
+          return [R * Math.cos(a), R * Math.sin(a)];
+        });
+      // Next to a ring joint the seat runs into the ring flange's gusset. There its far end is a ceiling in the side print,
+      // so a bolt seat ends in a point, steeper than 45°.
+      const at = (poly, t) => poly.map(([u, w]) => F(t, w, u)),
+        bore = (poly) => hullPoints([...at(poly, 5), ...at(poly, 21), F(21 + 1.5 * R, 0, 0)]),
+        seat = bore(ring).union(bore(roof(R)));
+      add({ pad, seat, cut: extrude(round).union(extrude(roof(r))) });
+    }
   }
   return {
     body,

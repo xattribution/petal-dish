@@ -1,5 +1,7 @@
 # Design review, November 2026
 
+> A record of its time. The joints it recommends here (wedge keys) and those it explains (clips, levers) are gone; the bolt spacing changed again. What holds the dish now is in [JOINTS.md](JOINTS.md), and why in [DECISIONS.md](DECISIONS.md).
+
 Five independent reviews looked at PETAL: code correctness and speed, UI and UX in a real browser, printability of every exported part, and two separate studies of tool-less petal joints. This page records what they found, what changed, and what is still open.
 
 Nothing here is a load, weather or RF rating. All numbers are calculations or measurements of generated geometry, not of printed parts.
@@ -51,7 +53,7 @@ Both studies recommend the same architecture.
      - or a 3.6 mm UV-stabilized cable tie, giving 100–200 N.
 3. **Verdict.** A printed elastic snap can't replace screws for warp correction. Tool-less positive draw (wedge keys, thumb nuts, ties) can, for typical warp, provided the register supplies the alignment. Fix the angle and the bed lift at the printer first.
 
-**Added:** **Joints → Wedge keys** (seam mode 4), with a fit-test set. See [WEDGE-KEY.md](WEDGE-KEY.md). How it differs from the studies:
+**Added:** **Joints → Wedge keys** (seam mode 4), with a fit-test set. How it differs from the studies:
 
 - **The register is in straight segments between stations, not continuous.** The last petal slides in radially. A ridge that follows the curved shell would drift off its groove during that slide by more than the flanks allow at 8 or more petals.
 - **The wedge is 29 mm, not 32 mm,** so that neighboring sets fit the 34 mm station pitch.

@@ -2,7 +2,7 @@
 
 Each section records the checks of one version, at the time they were made. Where two sections differ, the later one holds. The numbers come from generated geometry, from tests of the software and from a slicer, not from measurements.
 
-Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 13 has been printed yet, and the geared drive, polarizers, feed collar, wedge keys, collector and tripod have never been printed.
+Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 13 has been printed yet, and the printed screws, clamped hub, geared drive, polarizers, feed collar, collector and tripod have never been printed.
 
 ## 5.0 integral flanges
 
@@ -53,8 +53,6 @@ Revision 12 makes these changes.
 - **Ring seams** use the same flange and flat-seat system as the seams between petals.
 - **Flat mating faces.** The alignment keys are gone; bolts or clips align the petals.
 - **Snap-clip seams (option).** Seams can use printed clips instead of bolts, or offer both at every station.
-
-  ![Section through a clip station, the station itself, and the clip as printed, as they were in revision 12](seam-clip.png)
 
   - With clips, each flange wall is a uniform 5 mm (no pad blocks), so each petal presents one flat face.
   - The clip is a solid trapezoid block with a channel, 10 mm wide along the seam, printed standing on its wide base. It snaps straight up over both walls; the jaws taper from 4 mm at the channel floor to 2.5 mm at the top.

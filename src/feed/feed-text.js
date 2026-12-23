@@ -502,9 +502,11 @@ function feedLengthText(m) {
     length = -g.offset;
   return `Put the PHASE CENTER of the feed at the focus, ${fix(m.focal)} mm from the vertex of the dish. For most open round feeds that is the mouth, or a few millimeters inside it. The feed points toward the main dish. ${g.provisional ? 'PROVISIONAL: the feed length below the crown is still 0, so the crown stands at the focus and the legs are too short. Enter the length before you print them.' : `The mouth stands ${length.toFixed(1)} mm below the underside of the crown.`} ${FEED_LENGTH_HELP} Get it right within 5 mm.`;
 }
-// How the mast's foot is held.
+// How the mast's foot is held. With a clamped hub its bolts are those that hold the petals, put in from the front.
 const footText = (m, t) =>
-  `Bolt the foot of the mast to the hub front with the four mount bolts. Their nuts sit on its ${t.flange} mm flange.`;
+  m.p.hubClamp
+    ? `Put the foot of the mast on the front of the hub's cap before you clamp the petals: the four mount bolts go through it first, heads and washers on its ${t.flange} mm flange.`
+    : `Bolt the foot of the mast to the hub front with the four mount bolts. Their nuts sit on its ${t.flange} mm flange.`;
 // The mast, for the disc and the bowl.
 function mastSteps(m, seat) {
   const t = m.feed.mast,

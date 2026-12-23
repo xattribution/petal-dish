@@ -1,0 +1,78 @@
+# What holds the dish together
+
+A 500 mm dish of 8 petals takes 16 printed screws, all alike, and the four bolts that hold it on its mount. Nothing else: no nuts along the seams, no inserts, no screws at the petals' roots.
+
+![A screwed seam from behind and in section, and the clamped hub](joints.png)
+
+| Dish | Seam hardware with bolts before | Now | At the hub before | Now |
+|---|---|---|---|---|
+| 400 mm, 8 petals | 24 screws, 24 nuts, 48 washers | 16 printed screws | 8 screws, 8 washers, 8 inserts | none |
+| 500 mm, 8 petals | 32 screws, 32 nuts, 64 washers | 16 printed screws | 8 screws, 8 washers, 8 inserts | none |
+| 600 mm, 8 petals in 2 rings | 72 screws, 72 nuts, 144 washers | 40 printed screws | 8 screws, 8 washers, 8 inserts | none |
+
+Everything here is calculated or measured on generated shapes. Nothing has been printed yet. **Print the fit test first.**
+
+## Printed screws
+
+One fat screw goes in from the side, through a plain hole with a conical seat in one petal, and threads straight into the other. Turning it draws the two together by as much as is needed and then stops hard. The cone lines the petals up.
+
+| | |
+|---|---|
+| Thread | 11 mm outside, 8.8 mm core, 3.5 mm pitch, right-hand, 45° flanks so that the petal's thread prints without sagging |
+| Knob | 16 mm, with six grips and a socket for a 6 mm hex key |
+| Seat | a cone of 35° half angle, 16 mm wide at the face of a 6 mm thick land |
+| Boss | 17.2 mm wide, 11 mm deep, tied to the shell by a 6 mm foot at 45° |
+| Clearance | 0.3 mm on the radius. The setting **Screw clearance** changes the screw only |
+| Size, weight | 27 mm long, 2.7 cm³ |
+| Printing | lying on its flat side, solid, as exported. Standing up it is about half as strong. PETG if the dish is PLA |
+
+**Where they sit.** The last screw is as close to the rim as its knob allows, because that is where a petal's angle error shows. Further in, one every 92 mm at most, counted from the hub. A seam between two rings has one in its middle.
+
+**Turning them.** Start by hand, about three turns. Finish with a 6 mm hex key held near its bend and two fingers: about 1 N·m, which presses the seam with 130 to 290 N depending on friction. A long lever twists the screw off at 3 to 4 N·m.
+
+**If it does not fit.** The fit test prints three screws with different clearance. Enter the number of the one that turns best and print new screws. A petal never has to be printed again for that.
+
+**A plain M4 bolt fits the same holes.** `FIT_TEST` has two bushes: a cone for the seat and a disc for the boss's end. With them an M4 × 30 bolt, two washers and a nut hold the seam.
+
+### Why two in the right places are enough
+
+A contact model of one 500 mm petal, with its seams closed all around, left these gaps at the reflecting face:
+
+| The seam starts with | 2 × 200 N | 4 × 200 N | 4 × 500 N |
+|---|---|---|---|
+| a wedge of 0.5 mm at the rim (uneven shrinking) | 0.16 mm, none at the rim | 0.14 mm | 0.13 mm |
+| both ends 1 mm open | 0.36 mm at the rim | 0.31 mm | 0.22 mm |
+| the middle 1 mm open | 0.93 mm | 0.86 mm | 0.73 mm |
+
+A petal is stiff in its own surface. Two fasteners close what can be closed, and four times the force hardly helps with the rest. A petal that is bent by a millimeter needs a better print, not more screws: see [PRINTING-LARGE-PETALS.md](PRINTING-LARGE-PETALS.md). That is why bolted seams also take half as many as before.
+
+### How strong it is
+
+While a gap is being pulled shut the flange is loaded worst, across its layers. The same finite element model, at 150 N:
+
+| | Threaded side | Seat side |
+|---|---|---|
+| Printed screw | 9.5 MPa | 12.2 MPa |
+| M3 bolt in the same flange | 11.6 MPa | 10.0 MPa |
+
+The weaker side of each is what counts: 12.2 against 11.6 MPa. So a screwed flange carries about what a bolted one does. Once the seam is shut, the same places see less than 2 MPa. Layers of ASA or PETG part at roughly 20 to 25 MPa.
+
+## The clamped hub
+
+Every petal ends in a hooked nose. A plate behind and a cap in front hold all noses at once. The cap's sloping rim presses them down on the plate and pulls them inward. The four mount bolts draw the two together; their heads lie in the front of the cap.
+
+- **Off the mount** the dish stays together: a nut lies in a pocket behind the plate on each bolt. The mount goes on over the bolt ends with a second nut.
+- **One petal** comes out when the bolts are opened by 4 mm. The others stay.
+- **About 0.5 N·m is enough.** The cap meets the plate at the bolts after a quarter of a millimeter, so a bolt pulled too hard does not bend it.
+- **As a reserve** the plate has holes for M4 root screws and every petal the pilot for an insert.
+- The front of the cap is flat and lies level with the petals' inner edges.
+
+Choose **Screwed** on the **Joints** step for the hub of earlier versions, with one screw for each petal.
+
+## Bolts
+
+M3 or M4 screws with loose nuts and washers, at the same places. The proven way, for whoever prefers it. Single seams can differ from the rest: **Joints**, **One joint at a time**.
+
+## What was tried before
+
+Snap clips, clips together with bolts, cam levers and a T-key with a wedge. They are gone; [DECISIONS.md](DECISIONS.md) says why, and what else was considered: a push-in key, a cord around the back, a rod through each seam, a bar along each seam. A design saved with one of the old joints still loads. It gets printed screws and says so.

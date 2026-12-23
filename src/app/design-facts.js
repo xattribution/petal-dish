@@ -35,7 +35,18 @@ export function signalFacts(m) {
     ['Foil for the front', foil?.quantity, { note: 'bare plastic does not reflect' }],
   ];
 }
-export const seamFacts = (m) => [['Bolt', m.connectionCounts ? '' : seamBolt(m.p).screw.replace(' socket head', '')]];
+export function seamFacts(m) {
+  const screw = m.parts.find((q) => q.id === 'seam-screw'),
+    { bolts } = m.seams;
+  return [
+    ['Printed screws', screw ? `${screw.installed}, and ${screw.spares} spare` : ''],
+    ['Turned with', screw ? 'a 6 mm hex key' : ''],
+    ...[3, 4].map((size) => [
+      'Bolts',
+      bolts[size] ? `${bolts[size]} ${seamBolt({ seamBolt: size }).screw.replace(' socket head', '')}` : '',
+    ]),
+  ];
+}
 export const mountPattern = (p) => [
   ['Holes', `four on a 60 mm circle`],
   ['Hole size', p.mountThrough ? mm(FASTENER[p.mountBolt].clear + 0.1, 1) : `M${p.mountBolt} inserts`],

@@ -455,7 +455,7 @@ summary:hover {
   border-radius: var(--r-section);
   padding: 4px 12px;
 }
-.group-body > *:not(:first-child, :empty) {
+.group-body > :not([hidden], :empty) ~ :not([hidden], :empty) {
   border-top: 1px solid var(--line);
 }
 .group-body > .slot:empty {

@@ -16,11 +16,14 @@ const EACH = Boolean(process.env.MEMO_EACH),
 const tabs = (...names) => Object.keys(PARAMS).filter((k) => names.includes(PARAMS[k].tab));
 const WALKS = {
   full: {
-    p: { feedMode: 1, frequencyGHz: 10, mountMode: 1, ribs: 3, seamJoint: 2, rootThrough: 1, packPlates: 1 },
+    p: {
+      ...{ feedMode: 1, frequencyGHz: 10, mountMode: 1, ribs: 3, packPlates: 1 },
+      ...{ seamJoint: 5, connections: { families: { ring: { seamJoint: 0 } } }, hubClamp: 0, rootThrough: 1 },
+    },
   },
   // the same without what the walk above ends with switched on: everything inert must stay inert
   bare: {
-    p: { rimBand: 0, rimSupport: 0, packPlates: 0, mountThrough: 0, seamJoint: 4 },
+    p: { rimBand: 0, rimSupport: 0, packPlates: 0, hubClamp: 0, mountThrough: 0, seamJoint: 0 },
   },
   tripod: {
     p: {
@@ -32,13 +35,13 @@ const WALKS = {
       rearStyle: 1,
       packPlates: 0,
       rimSupport: 0,
-      seamJoint: 3,
+      seamJoint: 5,
     },
     only: tabs('feed', 'mount'),
   },
   // what the walks above can only try together with a setting that makes it reach the petals
   prime: {
-    p: { feedMode: 1, frequencyGHz: 10, segmentGoal: 0, packPlates: 1, rimSupport: 0, rootThrough: 1 },
+    p: { feedMode: 1, frequencyGHz: 10, segmentGoal: 0, packPlates: 1, rimSupport: 0, hubClamp: 0, rootThrough: 1 },
     only: ['frequencyGHz', 'feedPayload', 'plateGap', 'phaseUnits', 'insertDiameter'],
   },
   stand: {

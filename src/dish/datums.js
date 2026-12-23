@@ -37,7 +37,7 @@ export const rootBottom = (p) => zAt(45, p) - 10;
 // at the hub's corners (r 45 / cos(π/n)), so the hub is never below a petal. Along each edge, where the petals are lower,
 // a chamfer runs down to meet them (see hubTop). Curved follows the parabola.
 // Mount seats are 5 mm below the lowest point of the front around them.
-export const hubFace = (p, n) => (p.hubFlat ? zAt(45 / Math.cos(PI / n), p) : zAt(45, p));
+export const hubFace = (p, n) => (p.hubFlat && !p.hubClamp ? zAt(45 / Math.cos(PI / n), p) : zAt(45, p));
 // Through-bolt seats on the dish front. Recessed: 5 mm below the surface. Plain: a flat spot face at the lowest point
 // under the washer, so it only cuts where the surface slopes (nothing on the flat hub).
 export const hubSeatFloor = (p, n) =>

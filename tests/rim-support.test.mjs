@@ -54,7 +54,7 @@ const cases = [
   { supportStyle: 1 },
   { supportStyle: 1, diameter: 600, sectors: 8, bedX: 325, bedY: 320, bedZ: 320 },
   { fd: 0.25, rimDepth: 30 },
-  { fd: 0.8, seamJoint: 1 },
+  { fd: 0.8, seamJoint: 0 },
   { feedMode: 1, diameter: 600, bedX: 300, bedY: 300, bedZ: 330 },
 ];
 for (const c of cases) {

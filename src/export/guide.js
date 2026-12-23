@@ -3,10 +3,12 @@
 import { mountHardware, mountGuide } from '../mount/mount.js';
 import { VERSION } from '../core/version.js';
 import { feedGuide, feedHardware } from '../feed/feed.js';
-import { FASTENER, insertPilot, stockDown, JOINT, seamBolt } from '../core/params.js';
+import { FASTENER, insertPilot, stockDown, stockLength, JOINT, seamBolt } from '../core/params.js';
 import { zAt } from '../core/mesh.js';
 import { rootHole, mountHole, hubFace } from '../dish/datums.js';
 import { mountScrew, rootScrew } from '../dish/hardware.js';
+import { BUSH, SCREW } from '../dish/seam-screw.js';
+import { filamentOf } from './filament.js';
 import { gapOf } from './pack.js';
 import { printSettings } from './print-settings.js';
 import { and, fastening, places, seamSizes } from './fastening.js';
@@ -17,14 +19,14 @@ export const hubDeparture = (m) => (m.p.hubFlat ? hubFace(m.p, m.layout.n) - zAt
 // One sentence per screw size where a design uses both.
 const bySize = (sizes, text) => and(sizes.map((s) => text(s, seamBolt({ seamBolt: s }))));
 const M = (sizes) => and(sizes.map((s) => 'M' + s));
-// How the stations of one seam method are made and what to try on the fit strips.
+// How a seam is made, by its method. A short paragraph each.
 function seamFit(m, f, method) {
+  if (method === 5) {
+    const screw = m.parts.find((x) => x.id === 'seam-screw');
+    return `**Printed screws.** ${screw.installed} screws with a ${2 * SCREW.outer} mm thread turn straight into the petals; the kit has ${screw.spares} spare. A cone under the knob sits in a cone in the petal and lines the two up, so nothing has to be measured. Print the screws lying on their flat side, solid, in ${filamentOf(screw, m.p).name}: standing up they are half as strong. If they turn too hard or wobble, change **Screw clearance** and print new screws. The petals stay as they are. A plain M4 × ${BUSH.bolt} bolt fits the same holes with the two bushes from FIT_TEST, M4-bush-seat in the cone and M4-bush-boss on the threaded end.`;
+  }
   const sizes = seamSizes(f, [method]);
-  return `Every seam bolt clamps between two flat seats square to the bolt, one on each flange (${bySize(sizes, (s, B) => `Ø${2 * B.seatR} mm for M${s}`)}); the nut is loose, not captured. Bores are ${bySize(sizes, (s, B) => `Ø${2 * B.holeR} mm for M${s}`)}. Test the real ${M(sizes)} hardware on the coupon before printing the whole dish.`;
-}
-function seamAccess(m, f, method) {
-  const sizes = seamSizes(f, [method]);
-  return `Use ${bySize(sizes, (s, B) => B.screw)} seam screws with a washer under the head and under the nut. Each nut sits loose on a flat seat; hold it with a ${bySize(sizes, (s, B) => B.driver + ' mm')} nut driver or wrench and drive the screw from the other side. `;
+  return `**Bolts.** ${bySize(sizes, (s, B) => B.screw)} screws with a washer under the head and under the nut. Each nut lies loose on a flat seat. Hold it with a ${bySize(sizes, (s, B) => B.driver + ' mm')} wrench or nut driver and turn the screw from the other side.`;
 }
 // The petal roots and the hub mount. Where a design mixes through bolts and inserts, both are described, each with the
 // numbers of its petals or holes.
@@ -125,6 +127,55 @@ function brimText(m) {
       : '')
   );
 }
+// The steps at the table, for the joints this design has.
+function assembly(m, f) {
+  const p = m.p,
+    screws = f.methods.includes(5),
+    bolts = f.methods.includes(0),
+    rings = m.layout.rows > 1,
+    M = p.mountBolt,
+    mast = m.feed?.mast,
+    seat = Math.round((zAt(p.diameter / 2, p) + (p.rimBand ? p.rimLip : 0) - zAt(45, p)) / 5) * 5;
+  const steps = [
+    'Scrape the first-layer edge off the seam faces of every petal. The rest of the faces stays as printed.',
+    ...(p.hubClamp
+      ? [
+          `Push the four M${M} bolts with washers through ${mast ? 'the foot of the mast and ' : ''}the cap from the front. Stand the cap, front down, in the middle of a table on ${mast ? `two stacks of books about ${seat} mm tall, the foot of the mast between them` : `a jar or box about ${seat} mm tall`}.`,
+          `Lay the ${rings ? 'petals of the inner ring' : 'petals'} face down around it, each nose on the rim of the cap.${rings ? ' Prop up their outer ends.' : ' Their rims lie on the table.'}`,
+          `Put the plate over the bolts, pockets up, and turn a nut onto each one until it drops into its pocket. Leave everything loose: the petals must still move.`,
+        ]
+      : [
+          `Lay the ${rings ? 'petals of the inner ring' : 'petals'} face down on a soft, flat table.`,
+          'Put the hub on them and start all root screws. Leave them loose: the petals must still move.',
+        ]),
+    [
+      `At every seam ${rings ? 'of this ring ' : ''}start the fasteners by hand, the one at the outer end first.`,
+      screws ? 'A printed screw goes in from the side with the cone and takes about three turns.' : '',
+      bolts && screws ? 'Seams with plain holes take bolts and nuts.' : '',
+    ]
+      .filter(Boolean)
+      .join(' '),
+    ...(rings
+      ? [
+          `Slide in the petals of the next ring one by one, straight toward the center, and start their fasteners. ${p.staggerRings ? 'Each one bridges a seam of the ring inside it.' : ''}`.trim(),
+        ]
+      : []),
+    'Run a fingertip along the front edge of each seam. The two faces should feel level. Shift the petals where they do not.',
+    `Tighten the outer fasteners, then the inner ones, always the seam across from the last one next.${screws ? ' For printed screws hold a 6 mm hex key near its bend and turn with two fingers, about 1 N·m. A long lever breaks them.' : ''}`,
+    p.hubClamp
+      ? `Turn the dish over and tighten the four bolts from the front: snug, about 0.5 N·m. The nuts cannot turn in their pockets.`
+      : `Tighten the root screws. ${rootAccess(p, f.roots).trim()}`,
+    p.hubClamp
+      ? `Put the ends of the bolts through ${m.mount ? 'the cradle of the mount' : 'your mount'}, with a washer and a second nut on each. The dish stays together when you take it off again.`
+      : mountAccess(m, f.mounts).trim(),
+    `After the first hot day tighten ${screws ? 'every screw' : 'everything'} once more. Printed plastic settles.`,
+  ];
+  return [
+    steps.map((text, i) => `${i + 1}. ${text}`).join('\n'),
+    `**To change one petal,** ${p.hubClamp ? 'open the four bolts by 4 mm' : 'take out its root screw'}, take out the fasteners of its seams and slide it outward.`,
+    '**If a seam stays open,** do not force it. Screws close a wedge of about half a millimeter at the rim and a slight bow. A petal that is bent more, or a ring that does not close, is a matter of the printer: see Petal Z scale and FIT_TEST/SECTOR-GAUGE.md. A band around the rim does not close the seams either; it presses only on the outer ends.',
+  ].join('\n\n');
+}
 export function guideSections(m) {
   const f = fastening(m);
   return [
@@ -134,9 +185,7 @@ export function guideSections(m) {
         'PETAL uses integral flanges and one rear hub, interface revision ' +
         JOINT.revision +
         '. Do not mix older petals, saddles, caps or hubs with this kit. The first article is a geometric prototype, not a validated antenna or outdoor load-bearing structure. Start with ' +
-        (m.connectionCounts
-          ? 'one strip A and one strip B of every seam method and screw size in FIT_TEST'
-          : 'two copies of FIT_TEST/seam-strip-print-two.stl') +
+        'the strips A and B of every kind of seam in FIT_TEST' +
         ' in their exported orientations. These are sections of the real petal, including both flange edges and a fastening station. They intentionally retain the petal width so the upper flange prints in the same orientation as the full part. They do not test full-length warping or the hub.',
     },
     {
@@ -166,33 +215,22 @@ export function guideSections(m) {
                 : '')(m.parts.find((p) => p.rimSupport)?.rimSupport)
           : '') +
         brimText(m) +
-        'Avoid sequential-by-object printing unless the slicer confirms toolhead clearance. The upper flange and bores still require layer-preview inspection; pointed roofs reduce unsupported spans but are not a universal support-free guarantee. Use localized supports if your slicer/material requires them. Hub prints flat rear down.',
+        'Avoid sequential-by-object printing unless the slicer confirms toolhead clearance. The upper flange and bores still require layer-preview inspection; pointed roofs reduce unsupported spans but are not a universal support-free guarantee. Use localized supports if your slicer/material requires them. ' +
+        (m.p.hubClamp
+          ? 'The plate and the cap of the hub print on their front faces, as exported.'
+          : 'The hub prints flat, rear side down.'),
     },
     {
-      title: 'Fit and fasteners',
-      body: `Remove first-layer flare only from mating edges; the mating faces are flat. ${f.summary} ${f.methods.map((k) => seamFit(m, f, k)).join(' ')} ${rootFit(m.p, f.roots)} ${mountFit(m, f.mounts)} ${insertText(m, f)} The hub front is ${m.p.hubFlat ? 'flat, level with the petals at the hub corners and chamfered down to them along each edge' : 'curved, following the dish'}.${m.p.hubFlat ? ` It stands up to ${hubDeparture(m).toFixed(2)} mm above the parabola near the center opening; choose Curved if the hub area must follow the parabola.` : ''}`,
+      title: 'What holds the dish',
+      body: [
+        f.summary,
+        ...f.methods.map((k) => seamFit(m, f, k)),
+        m.p.hubClamp
+          ? `**Clamped hub.** Every petal has a hooked nose at its inner end. A plate behind and a cap in front hold all of them at once, drawn together by the four M${m.p.mountBolt} mount bolts. No screws and no inserts in the petals. Should you ever want them, the plate has the holes and each petal the pilot for an M${m.p.rootBolt} root screw with a heat-set insert.`
+          : `**Screwed hub.** ${[rootFit(m.p, f.roots), mountFit(m, f.mounts), insertText(m, f)].join(' ')} The hub front is ${m.p.hubFlat ? 'flat, level with the petals at the hub corners and chamfered down to them along each edge' : 'curved, following the dish'}.`,
+      ].join('\n\n'),
     },
-    {
-      title: 'Assembly without pulling in warp',
-      body:
-        (m.p.staggerRings && m.layout.rows > 1
-          ? 'Adjacent rings are offset by half a petal, making three-panel junctions. Assemble the innermost ring loosely, then add outer segments one at a time, sliding radially inward. Each outer segment connects to two inner neighbors across paired polygon facets. Mating faces are flat: support the front profile in a jig and align both mating pads before snugging the screws. Do not bolt complete rings together under force. '
-          : 'If petals are segmented, join each radial strip first using its integral cross-flanges. Then bring complete petals together by sliding radially inward from outside the rim. ') +
-        'The flat mating faces meet as the edges approach. Keep all fasteners loose. The final petal also approaches radially; do not try to snap it into a closed ring from the front. Flat pads establish contact; bolts retain. Use a profile jig for repeatable alignment. Place the shape in a measured support jig, check seam steps, then lightly snug opposite seams in several passes. Install the rear hub after the petal ring closes freely. ' +
-        (m.p.hubFloat
-          ? `The hub has ${m.p.hubFloat} mm of extra clearance at its edges and root holes: snug every seam first so the petals set the surface, then tighten the root bolts. `
-          : '') +
-        'Never use bolts to bend a warped petal until its seam disappears. Reprint or correct the process if faces do not sit flat, pads do not seat or the final petal needs force. Full-length flanges increase stiffness but thermal shrinkage and accumulated print error still require measurement.',
-    },
-    {
-      title: 'Hardware and access',
-      body:
-        f.methods.map((k) => seamAccess(m, f, k)).join('') +
-        'Work from behind the dish, and verify tool access before fitting the feed. ' +
-        rootAccess(m.p, f.roots) +
-        mountAccess(m, f.mounts) +
-        'No qualified torque is specified: snug by hand and stop if plastic compresses, whitening appears, or a seam moves. Recheck after a warm hold; printed plastic creeps.',
-    },
+    { title: 'Put the dish together', body: assembly(m, f) },
     {
       title: 'RF surface and accuracy',
       body: `Apply continuous conductive foil or a specified conductive coating; see REFLECTOR.md for preparation and source references. Keep flange seats and bores clean. Align before bridging seams with removable foil strips. The parabola focus is ${m.focal.toFixed(2)} mm from the extrapolated vertex, not from the hub back. Frequency does not move that geometric focus. Feed phase-center position, illumination, surface error and pointing determine RF performance. Mesh spacing is a geometric approximation too: reduce it for short wavelengths and measure the final coated dish. No calculated focal point or closed STL establishes measured gain.`,
@@ -203,7 +241,7 @@ export function guideSections(m) {
     },
     ...(m.mount ? [{ title: 'Aiming mount', body: mountText(m) }] : []),
     ...(m.feed ? [{ title: 'Feed support', body: feedGuide(m) }] : []),
-    ...(m.connectionCounts ? [{ title: 'Connection choices', body: CHOICES }] : []),
+    ...(m.p.connections ? [{ title: 'Connection choices', body: CHOICES }] : []),
   ];
 }
 export const guide = (m) =>

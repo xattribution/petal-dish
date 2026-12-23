@@ -214,7 +214,7 @@ For the left side alone, mirror the yoke, upright, cradle and cheek in your slic
 
 The cradle keeps the hub interface: Ø94 × 12 plate, Ø34 port, 4 holes on a 60 mm circle for the hub's mount bolts (M4 by default).
 
-**Material:** use a qualified ASA or reinforced ASA profile for the rigid mount parts, with slip and warm-creep tests. This is separate from the flexible clip material; filled filament is not automatically suitable for repeatedly flexed snaps.
+**Material:** use a qualified ASA or reinforced ASA profile for the rigid mount parts, with slip and warm-creep tests.  filled filament is not automatically suitable for repeatedly flexed snaps.
 
 **Print settings:**
 - 5–6 walls.
@@ -233,7 +233,7 @@ With the drive or the azimuth knob the list differs; the generated list and shop
 | 7 | M4 heat-set insert, 6 mm long or shorter, for a Ø5.6 pilot | 4 in the bottom of the upright, 3 in the cheek's end face |
 | 4 | M4 × 10 socket head (ISO 4762) | Upright → yoke plate, up from below |
 | 3 | M4 × 12 socket head (ISO 4762) | Cheek → cradle plate, from the hub face |
-| 4 | M4 × 30 socket head, 2 washers, nut | Cradle → PETAL hub. Head behind the cradle plate; washer and nut in the seats on the hub front |
+| 4 | M4 × 30 socket head, 2 washers, 2 nuts | Dish → cradle, from the front of a clamped hub. One nut lies in the pocket behind the hub's plate, the other goes behind the cradle. A screwed hub takes one nut, in the seat in its front, with the head behind the cradle |
 | 4 | M5 socket head (ISO 4762), length from your stand | Base → your stand, or yoke plate → your stand without the base |
 | 1 | M6 × 45 hex bolt (ISO 4017), M6 washer 12 mm OD, M6 nyloc nut | Arc lock only. Head captive in the cheek; washer and nyloc on the upright's outside |
 
@@ -262,8 +262,8 @@ Default sizes; the generated PDF uses yours.
    - Drive the 4 × M5 socket heads down through its counterbores, heads below the top face. They are reached from above beside the upright, so do this before the cradle goes on.
 5. **Cheek on the cradle.** Drop the cheek's tenon into the pocket in the back of the cradle plate, then fit it with the 3 × M4 × 12 from the hub face, heads below the face. Do this before the dish hub covers that face.
 6. **Cradle on the dish.**
-   - Push the 4 × M4 × 30 with washers through the cradle plate from behind, then through the hub.
-   - Put a washer and nut on each in the Ø10 seats on the hub front and tighten.
+   - Clamped hub: the four bolts already stand out behind its plate, held by their first nuts. Put the cradle over them, a washer and a second nut on each, and tighten to about 0.5 N·m.
+   - Screwed hub: push the 4 × M4 × 30 with washers through the cradle plate from behind, then through the hub. Put a washer and nut on each in the Ø10 seats on the hub front and tighten.
 7. **Elevation bolt.** Seat the M8 × 40 head in its pocket on the inside of the cheek. With the arc lock, also seat the M6 × 45 head in the second pocket.
 8. **Both sides.** Do steps 1, 2, 5 and 7 for each arm. The cradle fits between the uprights with no designed gap; each upright's tenon has 0.2 mm of play. Screw the left upright down, offer the cradle with both cheeks fitted, then screw the right upright down while pressing it against its cheek. Build the whole U on the bench before setting the yoke on the base: the upright screws are reached from under the yoke plate. Tighten both wing nuts evenly.
 9. **Cradle on the upright.**
@@ -282,7 +282,6 @@ Default sizes; the generated PDF uses yours.
   - The arc slot's ends stop the cradle just beyond −10° and 100°.
   - Read the angle with a phone inclinometer on the dish rim or the back of the hub plate.
 - **Clearance:** at −10° the rim hangs 129 mm below the base bottom, or 143 mm below the yoke plate without the base. Mount the lowest face at least that high.
-- **With snap-clip seams:** the clips hang about 6–9 mm farther behind the dish than the flanges. Elevation then clears from −7.5° to 100°.
 
 ## Loads
 
@@ -312,7 +311,7 @@ It reads the print transforms from the SCAD, places all 13 STLs with them, and c
 - **Elevation travel:** −10° to 100°, clear of the yoke, upright and hardware. The first contact is at −22.5°.
 - **Arc lock:** the M6 runs clear through the slot from −10° to 100°, and its washer stays inside both clamp faces and clear of the M8 fender washer and wing nut at every angle. The slot ends stop travel at about −12° and 102°.
 - **Both sides:** the left upright and cheek are exact mirror images of the right ones. Each arm sits flush on the dual yoke and cradle with its screws seated, each clamp keeps 36–38 cm² of contact over the range, and both bolts sit in their holes and pockets with the heads inside and the wing nuts outside. The cradle tilts from −10° to 100° (with the arc lock too), the dish clears both uprights, everything that turns clears the base, the hex key still reaches the azimuth bolt from −10° to 30°, the hub bolts and port stay open, and without the base the four stand screws clear both uprights and are reached straight down.
-- **Dish clearance:** the dish clears the yoke, upright and base over the same range. With snap-clip seams, modeled as a ring 26 mm deep behind the dish, it clears from −7.5° to 100°.
+- **Dish clearance:** the dish clears the yoke, upright and base over the same range.
 - **Azimuth sweep:** everything that turns clears the base all the way around, at −10°, 0°, 45° and 90°.
 - **Tool access:** the hex key reaches the azimuth bolt, and a Ø10 driver reaches each stand screw with the upright fitted.
 - **Hub interface:** the M4 holes and the Ø34 port are open with straight access from behind. The root nuts and washers behind the hub and the hub bolt heads behind the plate are clear. The joint counterbores sit between the port, the hub bolts and the rim.

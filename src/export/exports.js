@@ -10,6 +10,7 @@ import { binarySTL, volume, plateSTL } from '../core/mesh.js';
 import { mountHole } from '../dish/datums.js';
 import { connectionCoupon, sectorGauge } from '../dish/coupons.js';
 import { hardwareSchedule } from '../dish/hardware.js';
+import { SCREW } from '../dish/seam-screw.js';
 import { PACK, gapOf } from './pack.js';
 import { SEAM_MODES, and, fastening, places, seamSizes } from './fastening.js';
 import { LARGE_PETALS, guide, guideSections, mountText, hubDeparture } from './guide.js';
@@ -111,7 +112,17 @@ export function manifest(m) {
     parameters: m.p,
     segmentation: m.layout,
     ring_phases_degrees: m.ringPhases.map((a) => (a * 180) / Math.PI),
-    root_fasteners: holeText(f.roots, 'petal', 'through bolts and nuts', 'blind inserts'),
+    petals_at_hub: m.p.hubClamp ? 'clamped between plate and cap by the mount bolts' : 'screwed one by one',
+    root_fasteners: m.p.hubClamp ? null : holeText(f.roots, 'petal', 'through bolts and nuts', 'blind inserts'),
+    seam_screw: m.seams.screws
+      ? {
+          thread_mm: 2 * SCREW.outer,
+          pitch_mm: SCREW.pitch,
+          clearance_mm: m.p.screwPlay,
+          installed: m.seams.screws,
+          spares: m.parts.find((x) => x.id === 'seam-screw').spares,
+        }
+      : null,
     mount_fasteners: holeText(
       f.mounts,
       'hole',
@@ -148,7 +159,7 @@ export function manifest(m) {
     mount_bcd_mm: 60,
     mount: m.mount || { enabled: false },
     seam_fastening: f.methods.length > 1 ? 'mixed' : SEAM_MODES[f.methods[0]],
-    seam_methods: m.connectionCounts
+    seam_methods: m.p.connections
       ? Object.fromEntries(
           f.methods.map((k) => [
             SEAM_MODES[k],
@@ -273,14 +284,29 @@ const platesCSV = (m) =>
     .join('\n') +
   '\n';
 const fitTestReadme = (m, f, drive) => {
-  const size = and(seamSizes(f).map((s) => 'M' + s));
-  return (
-    (m.connectionCounts
-      ? 'Print ONE copy of each matching A/B seam-strip pair to test every selected method and size. Filenames use method numbers: 0 bolts; M3/M4 identifies the bore size. See CONNECTIONS.csv and ASSEMBLY.md.\n'
-      : 'Print TWO copies of the seam strip. These retain the real side-print orientation. Bring their neighboring edges together at the dish angle, align the flat faces and fit ' +
-        `one ${size} screw` +
-        '; do not flatten them against a table. See ASSEMBLY.md.\n') + (drive ? '\n' + driveTestGuide() : '')
-  );
+  const parts = [
+    'These strips are real pieces of your petals around one fastener. Print strip A and strip B, hold their flat faces together at the angle of the dish, and join them. Do not press them flat on a table.',
+  ];
+  if (f.methods.includes(5))
+    parts.push(
+      `## Printed screws\n\nPrint seam-screw-strip-A and -B and the three screws. The number in a screw's name is its clearance in the thread, in mm; this kit is set to ${m.p.screwPlay.toFixed(2)}.\n\n` +
+        [
+          'Start each screw by hand. The right one turns freely with two fingers and does not rattle.',
+          'Put a coin about 1 mm thick between the strips at one end and close the seam with that screw, using a 6 mm hex key held near its bend. The seam should close at the screw without white marks on the plastic.',
+          'Take it apart and join it ten times. It should turn as freely as before.',
+          'If another screw than the middle one fits best, enter its number as **Screw clearance** and print only new screws. The petals do not change.',
+        ]
+          .map((text, i) => `${i + 1}. ${text}`)
+          .join('\n') +
+        '\n\nM4-bush-seat and M4-bush-boss let a plain M4 bolt use the same holes. Print one pair for each place that needs it.',
+    );
+  if (f.methods.includes(0))
+    parts.push(
+      `## Bolts\n\nJoin seam-bolt strips A and B with one ${and(seamSizes(f).map((s) => 'M' + s))} screw, two washers and a nut. The nut must reach its seat with the wrench you have.`,
+    );
+  if (m.p.connections) parts.push('CONNECTIONS.csv says which seam takes which.');
+  if (drive) parts.push(driveTestGuide());
+  return `# Fit test\n\n${parts.join('\n\n')}\n`;
 };
 // Mesh files are most of the kit. Packing them harder costs a second and saves two percent.
 const MESH = { level: 2 };

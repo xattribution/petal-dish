@@ -16,17 +16,26 @@ import { build, largestDish } from '../src/dish/geometry.js';
     `with the rim support: ${JSON.stringify(rs)}`,
   );
   assert(build({ diameter: rs.diameter, sectors: rs.sectors, rows: rs.rows }).plates.length <= 2);
-  // Clips take a plate of their own, and how many depends on the layout: the answer is no smaller than what the app builds.
+  // The screws of a dish in PLA take a plate of their own, and how many there are depends on the layout: the answer is no
+  // smaller than what the app builds.
   {
-    const clips = { seamJoint: 1, resolution: 10 },
-      extras = build(clips).parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub'),
-      c = largestDish(clips, 6, extras),
-      next = build({ ...clips, diameter: c.diameter + 5 });
+    const screws = { seamJoint: 5, filament: 3, resolution: 10 },
+      extras = build(screws).parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub'),
+      c = largestDish(screws, 6, extras),
+      next = build({ ...screws, diameter: c.diameter + 5 });
+    assert(extras.some((x) => x.kind === 'screw'));
     assert(
       c.plates <= 6 && next.plates.length > 6,
-      `clips on 6 plates: ${JSON.stringify(c)}, ${next.plates.length} next`,
+      `own screws on 6 plates: ${JSON.stringify(c)}, ${next.plates.length} next`,
     );
-    console.log('PASS largest dish with clips on 6 plates:', c.diameter, 'mm,', c.sectors, 'petals ×', c.rows);
+    console.log(
+      'PASS largest dish with screws of another plastic on 6 plates:',
+      c.diameter,
+      'mm,',
+      c.sectors,
+      'petals ×',
+      c.rows,
+    );
   }
   // A design that needs more than the smallest dish, and one whose parts on screen are far larger than the answer's.
   {

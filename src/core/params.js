@@ -34,10 +34,15 @@ const collector = (p) => p.feedMode === 3;
 // The quarter-wave insert for a feed's throat goes with the layouts that hold the feed by its outside.
 const cartridge = (p) => p.polarizer > 0 && (p.feedMode === 1 || p.feedMode === 3);
 const mount = (p) => p.mountMode > 0;
-const throughRoots = (p) => anyThrough(p.rootThrough, p.connections?.roots);
-const throughMounts = (p) => anyThrough(p.mountThrough, p.connections?.mounts);
+const screwedHub = (p) => !p.hubClamp;
+const throughRoots = (p) => screwedHub(p) && anyThrough(p.rootThrough, p.connections?.roots);
+const throughMounts = (p) => !screwedHub(p) || anyThrough(p.mountThrough, p.connections?.mounts);
+// a clamped hub keeps the pilots for root screws as a reserve
 const inserts = (p) =>
-  p.mountMode > 0 || anyInsert(p.rootThrough, p.connections?.roots) || anyInsert(p.mountThrough, p.connections?.mounts);
+  !screwedHub(p) ||
+  p.mountMode > 0 ||
+  anyInsert(p.rootThrough, p.connections?.roots) ||
+  anyInsert(p.mountThrough, p.connections?.mounts);
 const fewestPlates = (p) => p.segmentGoal === 1 && !(p.sectors && p.rows);
 const support = (p) => p.rimSupport > 0;
 const supportWall = (p) => p.rimSupport > 0 && p.supportStyle === 0;
@@ -132,7 +137,18 @@ export const PARAMS = {
     label: 'Stand seats',
     tab: 'mount',
   },
-  hubFloat: { def: 0, min: 0, max: 0.6, affects: ['dish'], label: 'Hub fit clearance', unit: 'mm', tab: 'joints' },
+  // The petals' inner ends held between a plate and a cap by the four mount bolts (dish/hub-clamp.js), or screwed one by one.
+  hubClamp: { def: 1, values: [0, 1], affects: ['dish', 'feed', 'text'], label: 'Petals at the hub', tab: 'joints' },
+  hubFloat: {
+    def: 0,
+    min: 0,
+    max: 0.6,
+    affects: ['dish'],
+    when: screwedHub,
+    label: 'Hub fit clearance',
+    unit: 'mm',
+    tab: 'joints',
+  },
   feedMode: { def: 0, values: [0, 1, 2, 3, 4], affects: ['dish', 'feed'], label: 'Feed', tab: 'feed' },
   feedLegs: {
     def: 0,
@@ -338,7 +354,18 @@ export const PARAMS = {
     unit: 'mm',
     tab: 'printing',
   },
-  seamJoint: { def: 0, values: [0], affects: ['dish', 'seams'], label: 'Seam method', tab: 'joints' },
+  seamJoint: { def: 5, values: [0, 5], affects: ['dish', 'seams'], label: 'Seam method', tab: 'joints' },
+  // Only the loose screw changes with it, never a petal.
+  screwPlay: {
+    def: 0.3,
+    min: 0.1,
+    max: 0.6,
+    affects: ['seams'],
+    when: (p) => anySeam(p, [5]),
+    label: 'Screw clearance',
+    unit: 'mm',
+    tab: 'joints',
+  },
   mountMode: { def: 0, values: [0, 1], affects: ['mount'], label: 'Mount', tab: 'mount' },
   mountDrive: { def: 1, values: [0, 1], affects: ['mount'], when: mount, label: 'Elevation drive', tab: 'mount' },
   azimuthKnob: {
@@ -381,7 +408,7 @@ export const PARAMS = {
   },
   // The petals' records name the size at every seam, also where the method has no bolt.
   seamBolt: {
-    def: 3,
+    def: 4,
     values: [3, 4],
     affects: ['dish', 'seams'],
     when: (p) => anySeam(p, [0]),
@@ -390,9 +417,23 @@ export const PARAMS = {
     unit: 'M',
     tab: 'joints',
   },
-  hubFlat: { def: 1, values: [0, 1], affects: ['dish', 'feed'], label: 'Hub front', tab: 'dish' },
-  rootThrough: { def: 0, values: [0, 1], affects: ['dish'], label: 'Petal-to-hub fastening', tab: 'joints' },
-  mountThrough: { def: 1, values: [0, 1], affects: ['dish', 'feed'], label: 'Hub-to-mount fastening', tab: 'joints' },
+  hubFlat: { def: 1, values: [0, 1], affects: ['dish', 'feed'], when: screwedHub, label: 'Hub front', tab: 'dish' },
+  rootThrough: {
+    def: 0,
+    values: [0, 1],
+    affects: ['dish'],
+    when: screwedHub,
+    label: 'Petal-to-hub fastening',
+    tab: 'joints',
+  },
+  mountThrough: {
+    def: 1,
+    values: [0, 1],
+    affects: ['dish', 'feed'],
+    when: screwedHub,
+    label: 'Hub-to-mount fastening',
+    tab: 'joints',
+  },
   insertDiameter: {
     def: 5.6,
     min: 5.2,
@@ -675,6 +716,20 @@ export const reaches = (k, mesh, p) =>
 // Mount bases: 0 none (yoke screws to a stand), 1 printed azimuth base, 2 base with three tapered leg sockets.
 // Elevation drive (mountDrive): 0 friction clamp, set by hand and held by a wing nut; 1 worm and gear sector, 0 to 90°.
 // Elevation arm (mountSides), seen from behind the dish: 0 right, 1 left (mirror image), 2 both sides (a U).
+// Seam methods: 0 bolts, 5 printed screws (dish/seam-screw.js). 1 to 4 stood for joints that are gone (config.js, OLD_SEAMS).
+export const usesScrews = (p) => p.seamJoint === 5;
+// A clamped hub decides these for itself: the mount bolts go through, its front is flat, and the petals are not fastened one
+// by one. build() works with the result, so nothing else has to ask.
+export function settled(p) {
+  if (!p.hubClamp) return p;
+  const { connections, ...rest } = p,
+    { roots, mounts, ...seams } = connections ?? {};
+  return {
+    ...rest,
+    ...(Object.keys(seams).length ? { connections: seams } : {}),
+    ...{ rootThrough: 0, mountThrough: 1, hubFlat: 1, hubFloat: 0, rootSeat: 0 },
+  };
+}
 // Seam bolt size: M3 (Ø3.4 bore, Ø10 seats) or M4 (Ø4.5 bore, Ø11 seats, larger pads).
 export const SEAM_BOLT = {
   3: {

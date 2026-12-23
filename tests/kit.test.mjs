@@ -19,7 +19,8 @@ import { bounds, volume } from '../src/core/mesh.js';
 const text = (data) => (typeof data === 'string' ? data : new TextDecoder().decode(data));
 const attributes = (s) => Object.fromEntries([...s.matchAll(/([\w:]+)="([^"]*)"/g)].map((q) => [q[1], q[2]]));
 const steps = [],
-  m = build({ ...defaults, diameter: 300, feedMode: 1, mountMode: 1 }),
+  // 6 petals: those stand tall enough for a brim
+  m = build({ ...defaults, diameter: 300, sectors: 6, feedMode: 1, mountMode: 1 }),
   p = m.p,
   files = await unzip(kit(m, (s) => steps.push(s)));
 
@@ -188,9 +189,12 @@ const steps = [],
 // Everything to buy is on the shopping list, with the totals of the lists it is made from.
 for (const o of [
   { feedMode: 1, mountMode: 1 },
-  { seamJoint: 2, mountMode: 1, mountSides: 2, mountDrive: 0 },
-  { seamJoint: 4, feedMode: 3, frequencyGHz: 24 },
-  { feedMode: 2, frequencyGHz: 24, connections: { roots: { 1: 1 }, mounts: { 0: 0 } }, mountThrough: 1 },
+  { seamJoint: 0, mountMode: 1, mountSides: 2, mountDrive: 0 },
+  { seamJoint: 5, feedMode: 3, frequencyGHz: 24 },
+  {
+    ...{ feedMode: 2, frequencyGHz: 24, hubClamp: 0, mountThrough: 1 },
+    connections: { families: { ring: { seamJoint: 0, seamBolt: 3 } }, roots: { 1: 1 }, mounts: { 0: 0 } },
+  },
 ]) {
   const q = build({ ...defaults, diameter: 300, resolution: 10, ...o }),
     what = JSON.stringify(o),
@@ -201,11 +205,14 @@ for (const o of [
     source = [...hardwareSchedule(q), ...mountHardware(q), ...feedHardware(q)].filter(bought);
   assert(rows.every((r) => ['Dish', 'Feed', 'Mount'].includes(r.group) && KINDS.includes(r.kind) && r.spec && r.item));
   for (const r of source)
-    if (r.item !== 'optional thumb-screw set')
-      assert(
-        rows.some((x) => x.item === r.item && x.spec === r.spec && x.quantity === r.quantity),
-        `${what}: ${r.item} ${r.spec}`,
-      );
+    assert(
+      rows.some((x) => x.item === r.item && x.spec === r.spec && x.quantity === r.quantity),
+      `${what}: ${r.item} ${r.spec}`,
+    );
+  assert(
+    !list.some((e) => e.uses.some((u) => u.item === 'printed seam screw')),
+    what + ': nobody buys what the kit prints',
+  );
   assert.equal(count(list), count(rows), what + ': totals');
   assert.equal(new Set(list.map((e) => e.kind + e.spec)).size, list.length, what + ': each specification once');
   for (const e of list)
@@ -225,7 +232,9 @@ console.log('PASS shopping list: every item of the hardware lists, merged, group
       ...defaults,
       diameter: 300,
       resolution: 10,
+      seamJoint: 0,
       seamBolt: 3,
+      hubClamp: 0,
       connections: { families: { radial: { seamBolt: 4 } }, roots: { 1: 1 } },
     }),
     x = manifest(q),
@@ -242,17 +251,18 @@ console.log('PASS shopping list: every item of the hardware lists, merged, group
   assert.match(g, /petal 2/i, 'the guide says which petal takes the through bolt');
 }
 {
-  // all clips replaced by bolts: no clip is described
+  // all screws replaced by bolts: no printed screw is described
   const q = build({
       ...defaults,
       diameter: 300,
       resolution: 10,
-      seamJoint: 1,
+      seamJoint: 5,
       connections: { families: { radial: { seamJoint: 0 } } },
     }),
     f = await unzip(kit(q));
-  assert(!/clip/i.test(text(f['README.md']).replace(/snap-in/g, '')), 'README speaks of clips');
-  assert(!Object.keys(f).some((n) => /clip/.test(n)));
+  for (const n of ['README.md', 'ASSEMBLY.md', 'FIT_TEST/README.md'])
+    assert(!/printed (seam )?screw|seam-screw/i.test(text(f[n])), n + ' speaks of printed screws');
+  assert(!Object.keys(f).some((n) => /seam-screw|M4-bush/.test(n)));
 }
 console.log('PASS manifest, guide, README and test instructions follow the joint overrides');
 // README: the reflecting surface comes first, then the order of printing.
@@ -306,13 +316,10 @@ console.log('PASS manifest, guide, README and test instructions follow the joint
 console.log('PASS README order and wording, drive test pieces, progress');
 // Which plastic a part prints in is said in one place, whatever the filament of the dish.
 {
-  const names = (part) => [0, 1, 2, 3].map((filament) => filamentOf(part, { filament, clipMaterial: 0 }).name);
+  const names = (part) => [0, 1, 2, 3].map((filament) => filamentOf(part, { filament }).name);
   assert.deepEqual(names({ kind: 'panel' }), ['ASA', 'PETG', 'PCTG', 'PLA']);
-  assert.deepEqual(names({ kind: 'clip' }), ['PETG', 'PETG', 'PETG', 'PETG']);
-  assert.deepEqual(names({ kind: 'lever' }), ['PETG', 'PETG', 'PCTG', 'PETG']);
-  assert.deepEqual(names({ kind: 'lever', flex: true }), Array(4).fill('TPU 95A'));
-  assert.deepEqual(names({ kind: 'wedge' }), ['ASA', 'PETG', 'PCTG', 'PETG'], 'no keys and wedges in PLA');
-  assert.equal(filamentOf({ kind: 'clip' }, { filament: 3, clipMaterial: 1 }).name, 'ASA');
+  for (const kind of ['hub', 'feed', 'mount']) assert.deepEqual(names({ kind }), names({ kind: 'panel' }), kind);
+  assert.deepEqual(names({ kind: 'screw' }), ['ASA', 'PETG', 'PCTG', 'PETG'], 'no screws in PLA');
 }
 // Everything a kit says agrees with what is in it: the plastics, the files it names, and what its plates set.
 // Each stream is as long as its /Length says: its last byte may look like the start of the line break after it.
@@ -330,35 +337,37 @@ const pdfText = (data) => {
 const petals = { diameter: 400, resolution: 10, rows: 2, sectors: 10 };
 for (const [name, o, check] of [
   [
-    'clips and a thick shell',
-    { ...petals, seamJoint: 1, thickness: 5.5, mountMode: 1 },
+    'printed screws and a thick shell',
+    { ...petals, seamJoint: 5, thickness: 5.5, mountMode: 1 },
     ({ q, g }) => {
       const brims = q.parts.filter((x) => x.kind === 'panel').map((x) => printSettings(x, q.p).brim);
       assert(brims.includes(0) && brims.some(Boolean), 'one ring of petals needs a brim and the other does not');
       assert.match(g, /The 3MF plates set a 6 mm brim on the tall petals \(see the table in README\.md\)/);
       assert.match(g, /7 walls of 0\.45 mm on the petals.*the 3MF plates already set these walls/);
-      assert.match(g, /Print them in unfilled PETG, not in the plastic of the dish; no plate holds both/);
+      assert.match(g, /Print the screws lying on their flat side, solid, in ASA/);
     },
   ],
   [
-    'levers and wedge keys, dish in PLA, mount left out',
+    'screws and bolts, dish in PLA, mount left out',
     {
       ...petals,
       sectors: 8,
       filament: 3,
       mountMode: 1,
       printSelection: { mount: false },
-      connections: { families: { radial: { seamJoint: 4 }, ring: { seamJoint: 3 } } },
+      connections: { families: { radial: { seamJoint: 5 }, ring: { seamJoint: 0 } } },
     },
     ({ q, g, f, readme, x }) => {
-      assert.match(g, /Start with one strip A and one strip B of every seam method and screw size in FIT_TEST/);
+      assert.match(g, /Start with the strips A and B of every kind of seam in FIT_TEST/);
       assert(Object.keys(f).filter((n) => /^FIT_TEST\/seam-.*-strip-[AB]\.stl$/.test(n)).length >= 4);
-      assert.match(g, /Print levers, bars and keepers in PETG and the springs in TPU 95A/);
+      assert.match(g, /Print the screws lying on their flat side, solid, in PETG/);
+      assert.match(g, /Seams with plain holes take bolts and nuts/);
       assert(!/drive-gear-slice/.test(readme) && !Object.keys(f).some((n) => /drive-/.test(n)), 'no drive test');
       assert.match(readme, /reading its elevation scale/, 'the mount itself has the drive');
-      const spring = q.parts.find((part) => part.flex),
-        listed = x.parts.find((part) => part.file.startsWith('seam-lever-spring'));
-      assert(Math.abs(listed.volume_cm3 - volume(spring.output) / 1000) < 1e-6, 'the volume of the spring as printed');
+      const screw = q.parts.find((part) => part.kind === 'screw'),
+        listed = x.parts.find((part) => part.file.startsWith('seam-screw'));
+      assert(Math.abs(listed.volume_cm3 - volume(screw.output) / 1000) < 1e-6, 'the volume of a screw as printed');
+      assert.deepEqual([listed.installed, listed.spares], [q.seams.screws, listed.quantity - q.seams.screws]);
       const cheek = q.parts.find((part) => part.id === 'mount-cheek'),
         worn = x.parts.find((part) => part.file.startsWith('mount-cheek'));
       assert(Math.abs(worn.volume_cm3 - volume(cheek.mesh) / 1000) < 1e-6);
@@ -371,6 +380,7 @@ for (const [name, o, check] of [
       resolution: 10,
       feedMode: 4,
       frequencyGHz: 12.2,
+      hubClamp: 0,
       mountMode: 1,
       bedX: 300,
       bedY: 300,
@@ -423,7 +433,7 @@ for (const [name, o, check] of [
   ],
   [
     'no packed plates',
-    { diameter: 300, resolution: 10, packPlates: 0, rimSupport: 0 },
+    { diameter: 300, sectors: 6, resolution: 10, packPlates: 0, rimSupport: 0 },
     ({ g, f }) => {
       assert(!Object.keys(f).some((n) => /3mf$/.test(n)));
       assert.match(g, /set these walls in your slicer/);
@@ -481,8 +491,13 @@ for (const [name, o, check] of [
 }
 // A slicer's object names are plain ASCII for every part there is.
 {
-  const { parts } = build({ ...defaults, diameter: 300, resolution: 10, seamJoint: 4 });
+  const { parts } = build({ ...defaults, diameter: 300, resolution: 10, feedMode: 1, mountMode: 1 });
   for (const part of parts) assert.match(plainName(part), /^[\x20-\x7e]+$/, part.id);
-  assert.equal(plainName(parts.find((part) => part.id === 'wedge-key-thumb-nut')), 'Thumb screw option D12 thumb nut');
+  for (const [id, name] of [
+    ['hub-cap', 'Hub cap'],
+    ['seam-screw', 'Seam screw'],
+  ])
+    assert.equal(plainName(parts.find((part) => part.id === id)), name);
+  assert.equal(plainName({ name: 'Rod · Ø12 lock-nut' }), 'Rod D12 lock nut');
 }
 console.log('PASS plastics, plain names');

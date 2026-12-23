@@ -227,7 +227,7 @@ const read = () =>
     .p;
 const printSelection = () => {
   const p = form.prints();
-  return { mount: true, feed: true, ...p };
+  return { mount: true, feed: true, screw: true, ...p };
 };
 // Copies and parts are named as in the parts list, not by their id.
 const readable = (text) =>
@@ -579,7 +579,7 @@ async function load({ cfg, params, rows, unknown, replaced }) {
   const text = [`Loaded ${shown.id}.`];
   if (unknown.length) text.push(`Left out ${unknown.join(', ')}, which this version does not have.`);
   const seams = replaced.filter((x) => x !== OLD_RIM);
-  if (seams.length) text.push(`Its ${seams.join(' and ')} became bolts: this version no longer has them.`);
+  if (seams.length) text.push(`Its ${seams.join(' and ')} became printed screws: this version no longer has them.`);
   if (replaced.includes(OLD_RIM))
     text.push('Its rim got a frame band and a front lip: the legs that now carry the feed hook over them.');
   if (cfg.noArrangement || (rows && !m.manualPacking)) text.push('The plates were packed again.');

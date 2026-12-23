@@ -56,6 +56,7 @@ const SETTINGS = {
   },
   hub: { walls: 6, infill: 40, why: 'every root and mount bolt bears on it' },
   mount: { walls: 6, infill: 40, why: 'clamp faces, gear teeth and insert walls must be solid' },
+  screw: { walls: 6, infill: 100, why: 'it carries the pull of the seam; no voids' },
   feed: { walls: 4, infill: 30, why: 'threads, slots and clamp ears' },
 };
 // The pieces of a feed's leg.
