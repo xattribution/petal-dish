@@ -476,10 +476,10 @@ console.log('PASS tangent facet thickness bound and complete kit export');
     checkMesh(c.mesh, c.id);
     checkMesh(c.output, c.id + ' print');
   }
-  // the clearances at the ends of the range: no screw is tighter or looser than the setting allows
+  // three screws at the ends of the range too, and none is tighter or looser than the setting allows
   for (const [screwPlay, plays] of [
-    [0.1, ['0.10', '0.20']],
-    [0.6, ['0.50', '0.60']],
+    [0.1, ['0.10', '0.20', '0.30']],
+    [0.6, ['0.40', '0.50', '0.60']],
   ])
     assert.deepEqual(
       connectionCoupon(build({ screwPlay, packPlates: 0 }))

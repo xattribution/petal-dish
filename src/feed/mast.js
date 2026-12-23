@@ -56,7 +56,7 @@ export function mastGeometry(p, cupRim, feed, n, shadow = 14) {
   // 60 mm circle. Above the flange each has a washer and, on a clamped hub, a head and the hex key that turns it, else a
   // nut and up to 6.5 mm of screw end.
   const bolt = FASTENER[p.mountBolt],
-    under = (r) => H - Math.max(0, cupRadius - r); // free height at a radius
+    under = (r) => (cupRadius > r ? H - (cupRadius - r) : Infinity); // free height below the cup at a radius
   if (
     p.hubClamp
       ? under(30 - bolt.washer / 2) < F + 1.5 + bolt.capK || under(28) < F + 1 + bolt.capK + KEY[p.mountBolt]
