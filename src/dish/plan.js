@@ -2,7 +2,7 @@
 // real petals where it is close.
 import { limits, validate } from '../core/params.js';
 import { SettingError } from '../core/setting-error.js';
-import { bounds, patch, countPlates } from '../core/mesh.js';
+import { bounds, patch, countPlates, gapOf, packCell } from '../core/mesh.js';
 import { solidScope, solid } from '../core/solid.js';
 import { legsFitPetals } from '../feed/leg-size.js';
 import { backZ, rootBottom, rowBounds } from './datums.js';
@@ -188,11 +188,16 @@ function leastPlates(p, real) {
   // close: would win if the finer grid saved it a plate
   const best = Math.min(...ranked.map((c) => c.plates * effort(c))),
     close = (c) => (c.plates - 1) * effort(c) <= best,
-    refined = ranked.filter(close).map((c) => ({ n: c.n, rows: c.rows, plates: estimatePlates(p, c.n, c.outlines) }));
+    refined = ranked.filter(close).map((c) => ({ ...c, plates: estimatePlates(p, c.n, c.outlines) }));
   let pick = null;
   for (const c of [...refined.sort(better), ...ranked.filter((c) => !close(c)).sort(better)]) {
-    // an outline claims a plate too many now and then, so one that would win with a plate less is worth its real petals
-    if (pick && better({ ...c, plates: Math.max(1, c.plates - 1) }, pick) >= 0) continue;
+    // An outline is a little larger than its petal and claims a plate too many now and then. One that would win with a
+    // plate less is worth its real petals if its outlines, a little closer together, save that plate.
+    if (pick && better(c, pick) >= 0) {
+      if (better({ ...c, plates: c.plates - 1 }, pick) >= 0) continue;
+      const closer = { ...p, plateGap: Math.max(0, gapOf(p) - 2 * packCell(p)) };
+      if (better({ ...c, plates: estimatePlates(closer, c.n, c.outlines) }, pick) >= 0) continue;
+    }
     const petals = real(c.n, c.rows);
     if (!petals) continue;
     const checked = { ...c, plates: estimatePlates(p, c.n, petals) };

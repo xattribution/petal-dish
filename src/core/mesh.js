@@ -291,6 +291,8 @@ export {
   packParts,
   packByFilament,
   countPlates,
+  gapOf,
+  packCell,
   packAll,
   plateRows,
   manualPlates,

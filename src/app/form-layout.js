@@ -240,7 +240,7 @@ export const TABS = [
           {
             key: 'screwPlay',
             step: 0.05,
-            tip: 'Room between the screw and the thread in the petal. The fit test prints three screws. If another one than the middle one fits best, enter its number and print new screws. The petals stay as they are.',
+            tip: 'Room between the screw and the thread in the petal. The fit test prints three screws. One, two or three dots tell them apart. If another one than the set one fits best, enter its number and print new screws. The petals stay as they are.',
           },
           {
             key: 'insertDiameter',

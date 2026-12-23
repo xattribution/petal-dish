@@ -3,6 +3,8 @@
 import { rootChoice, mountChoice } from '../core/connections.js';
 import { seamBolt, FASTENER, insertPilot, stockLength, stockDown } from '../core/params.js';
 import { mountHole, rootBottom, hubSeatFloor, rootSeatFloor } from './datums.js';
+import { KEY_LEG } from './seam-screw.js';
+import { screwKeyRoom } from './seams.js';
 export const hubMountGrip = (p, n) => hubSeatFloor(p, n) - (rootBottom(p) - 6);
 // Hub-to-mount through bolt, before the adapter plate: from the hub rear to the nut, which sits in the front seat or, with
 // a collector, on top of the mast foot's flange (the foot rests on the hub front). Plus a washer under the head and one
@@ -116,7 +118,7 @@ function seamHardware(m) {
       item: 'printed seam screw',
       spec: screw.printIncluded === false ? 'reuse existing screws' : 'printed, in the kit',
       quantity: screw.qty,
-      note: `${screws} in the seams and ${screw.spares} spare. Start them by hand and finish with a 6 mm hex key.`,
+      note: `${screws} in the seams and ${screw.spares} spare. Start them by hand and finish with a 6 mm hex key${screwKeyRoom(m) < KEY_LEG ? ', one with a ball end for the screws next to the hub' : ''}.`,
     });
   for (const size of [3, 4])
     if (bolts[size]) {
