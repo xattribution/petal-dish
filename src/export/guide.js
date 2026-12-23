@@ -7,7 +7,8 @@ import { FASTENER, insertPilot, stockDown, stockLength, JOINT, seamBolt } from '
 import { zAt } from '../core/mesh.js';
 import { rootHole, mountHole, hubFace } from '../dish/datums.js';
 import { mountScrew, rootScrew } from '../dish/hardware.js';
-import { BUSH, SCREW } from '../dish/seam-screw.js';
+import { BUSH, KEY_LEG, SCREW } from '../dish/seam-screw.js';
+import { screwKeyRoom } from '../dish/seams.js';
 import { filamentOf } from './filament.js';
 import { gapOf } from './pack.js';
 import { printSettings } from './print-settings.js';
@@ -135,6 +136,8 @@ function assembly(m, f) {
     rings = m.layout.rows > 1,
     M = p.mountBolt,
     mast = m.feed?.mast,
+    // the screw nearest the hub has the least room for a key, between the two flanges of its petal
+    tight = screws && screwKeyRoom(m) < KEY_LEG,
     seat = Math.round((zAt(p.diameter / 2, p) + (p.rimBand ? p.rimLip : 0) - zAt(45, p)) / 5) * 5;
   const steps = [
     'Scrape the first-layer edge off the seam faces of every petal. The rest of the faces stays as printed.',
@@ -142,7 +145,7 @@ function assembly(m, f) {
       ? [
           `Push the four M${M} bolts with washers through the cap from the front. Stand the cap, front down, in the middle of a table on a jar or box about ${seat} mm tall.${mast ? ' The mast comes later.' : ''}`,
           `Lay the ${rings ? 'petals of the inner ring' : 'petals'} face down around it, each nose on the rim of the cap.${rings ? ' Prop up their outer ends.' : ' Their rims lie on the table.'}`,
-          `Put the plate over the bolts, pockets up, and turn a nut onto each one until it drops into its pocket. Leave everything loose: the petals must still move.`,
+          'Put the plate over the bolts, pockets up, and turn a nut onto each one until it drops into its pocket. Leave everything loose: the petals must still move.',
         ]
       : [
           `${f.roots.through ? 'Push the root screws with their washers through the petals from the front; a strip of tape holds each one. ' : ''}Lay the ${rings ? 'petals of the inner ring' : 'petals'} face down on a soft, flat table.`,
@@ -161,19 +164,28 @@ function assembly(m, f) {
         ]
       : []),
     'Run a fingertip along the front edge of each seam. The two faces should feel level. Shift the petals where they do not.',
-    `Tighten the outer fasteners, then the inner ones, always the seam across from the last one next.${screws ? ' For printed screws hold a 6 mm hex key near its bend and turn with two fingers, about 1 N·m. A long lever breaks them.' : ''}`,
+    `Tighten the outer fasteners, then the inner ones, always the seam across from the last one next.${screws ? ` For printed screws hold a 6 mm hex key near its bend and turn with two fingers, about 1 N·m. A long lever breaks them.${tight ? ' The ones next to the hub have little room behind them: they need a key with a ball end.' : ''}` : ''}`,
+    ...(p.hubClamp && m.mount
+      ? [
+          `Leave the dish face down and take the four nuts off again: the bolts now take the mount as well. Set the cradle over them, its ${p.mountSides === 2 ? 'cheeks' : 'cheek'} already fitted, and turn the nuts into the pockets in its back. A strip of tape over each keeps it there.${m.feed ? ' The small notch in the front of the hub has to point to the side, toward the cheek or away from it.' : ''}`,
+        ]
+      : []),
     p.hubClamp
-      ? `Turn the dish over and tighten the four bolts from the front: snug, about 0.5 N·m. The nuts cannot turn in their pockets.`
+      ? 'Turn the dish over and tighten the four bolts from the front: snug, about 0.5 N·m. The nuts cannot turn in their pockets.'
       : `Tighten the root screws. ${rootAccess(p, f.roots).trim()}`,
-    ...(p.hubClamp && mast ? ['Put the mast on now: see The feed on its mast.'] : []),
-    p.hubClamp
-      ? `Put the ends of the bolts through ${m.mount ? 'the cradle of the mount' : 'your mount'}, with a washer and a second nut on each.${m.feed ? ' The small notch in the front of the hub points to the side, level.' : ''} The dish stays together when you take it off again.`
-      : mountAccess(m, f.mounts).trim(),
+    ...(p.hubClamp
+      ? m.mount
+        ? []
+        : [
+            `To fix the dish to a stand of your own, lay it face down, take the nuts off, put the ends of the bolts through the stand and turn the nuts on behind it, each with a washer.${m.feed ? ' The small notch in the front of the hub has to point to the side, level.' : ''}`,
+          ]
+      : [mountAccess(m, f.mounts).trim()]),
+    ...(p.hubClamp && mast ? ['The mast comes last: see The feed on its mast.'] : []),
     `After the first hot day tighten ${screws ? 'every screw' : 'everything'} once more. Printed plastic settles.`,
   ];
   return [
     steps.map((text, i) => `${i + 1}. ${text}`).join('\n'),
-    `**To change one petal,** ${m.feed ? 'take off the leg that stands on it, ' : ''}${p.hubClamp ? 'open the four bolts by 4 mm' : 'take out its root screw'}, take out the fasteners of its seams and slide it outward.${rings ? ' An inner petal comes out only after the petals in front of it.' : ''}`,
+    `**To change one petal,** ${m.feed ? 'take off the leg that stands on it, ' : ''}${p.hubClamp ? 'undo the four bolts until the cap comes up by 4 mm' : 'take out its root screw'}, take out the fasteners of its seams and slide it outward.${rings ? ' An inner petal comes out only after the petals in front of it.' : ''}`,
     '**If a seam stays open,** do not force it. Screws close a wedge of about half a millimeter at the rim and a slight bow. A petal that is bent more, or a ring that does not close, is a matter of the printer: see Petal Z scale and FIT_TEST/SECTOR-GAUGE.md. A band around the rim does not close the seams either; it presses only on the outer ends.',
   ].join('\n\n');
 }

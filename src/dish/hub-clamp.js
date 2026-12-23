@@ -6,7 +6,7 @@ import { frontNotch } from './hub.js';
 import { FASTENER } from '../core/params.js';
 import { zAt } from '../core/mesh.js';
 import { cylinder, hullPoints, loft, prism, subtractAll, unionAll } from '../core/solid.js';
-import { mountHole, rootBottom, rootHole } from './datums.js';
+import { hubSeatDepth, mountHole, rootBottom, rootHole } from './datums.js';
 const PI = Math.PI,
   TAU = 2 * PI;
 // Along the petal's middle line, from the dish axis; heights above the plate (mm).
@@ -55,14 +55,33 @@ export function clampPlate(p, n) {
     const [x, y] = boltAt(i),
       af = (F.nutAF + 0.35) / Math.sqrt(3),
       hex = Array.from({ length: 6 }, (_, k) => [x + af * Math.cos((TAU * k) / 6), y + af * Math.sin((TAU * k) / 6)]);
-    // a nut lies flush in the back of the plate: it holds the hub together while the dish is off its mount
-    cuts.push(hole(x, y, M.r), prism(hex, low - 1, low + F.nutH + 0.2));
+    // a nut lies in the back of the plate and cannot turn: it holds the hub together while the dish is off its mount. An M5
+    // nut stands out a little, so that enough of the plate is left under it.
+    cuts.push(hole(x, y, M.r), prism(hex, low - 1, low + Math.min(F.nutH + 0.2, 3.5)));
   }
   for (let i = 0; i < n; i++) {
     const a = (TAU * i) / n;
     cuts.push(hole(52.5 * Math.cos(a), 52.5 * Math.sin(a), rootHole(p).hubR));
   }
   return subtractAll(cylinder([0, 0, low], [0, 0, top], C.radius, 128), cuts);
+}
+// The seat for a bolt's head, whose floor is a ceiling in print: a slot, then a square as wide as the hole, one layer each,
+// so that it prints as short bridges.
+function headSeat(x, y, floor, top, { r, seatR }) {
+  const step = 0.25,
+    long = Math.sqrt(seatR * seatR - r * r),
+    slab = (a, b, z) =>
+      prism(
+        [
+          [x - a, y - b],
+          [x + a, y - b],
+          [x + a, y + b],
+          [x - a, y + b],
+        ],
+        z,
+        floor + 0.01,
+      );
+  return [cylinder([x, y, floor], [x, y, top], seatR, 48), slab(long, r, floor - step), slab(r, r, floor - 2 * step)];
 }
 export function clampCap(p, n) {
   const z = rootBottom(p),
@@ -99,7 +118,7 @@ export function clampCap(p, n) {
     const [x, y0] = boltAt(i);
     cap = cap.union(cylinder([x, y0, z + C.stop], [x, y0, z + C.air + 1], 7.5, 48));
     cuts.push(cylinder([x, y0, z - 1], [x, y0, front + 1], M.r, 48));
-    if (!p.mountSeat) cuts.push(cylinder([x, y0, front - 5], [x, y0, front + 1], M.seatR, 48));
+    if (!p.mountSeat) cuts.push(...headSeat(x, y0, front - hubSeatDepth(p), front + 1, M));
   }
   return subtractAll(cap, cuts);
 }

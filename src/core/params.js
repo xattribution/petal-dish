@@ -138,7 +138,13 @@ export const PARAMS = {
     tab: 'mount',
   },
   // The petals' inner ends held between a plate and a cap by the four mount bolts (dish/hub-clamp.js), or screwed one by one.
-  hubClamp: { def: 1, values: [0, 1], affects: ['dish', 'feed', 'text'], label: 'Petals at the hub', tab: 'joints' },
+  hubClamp: {
+    def: 1,
+    values: [0, 1],
+    affects: ['dish', 'feed', 'mount', 'text'],
+    label: 'Petals at the hub',
+    tab: 'joints',
+  },
   hubFloat: {
     def: 0,
     min: 0,

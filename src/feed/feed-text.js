@@ -512,7 +512,7 @@ function feedLengthText(m) {
 // How the mast's foot is held. With a clamped hub its bolts are those that hold the petals, put in from the front.
 const footText = (m, t) =>
   m.p.hubClamp
-    ? `Put the dish together first, without the mast. Lay it on its back with the ends of the bolts hanging free. Open the four bolts of the hub from the front until the ${t.flange} mm foot of the mast fits under their washers. Set the foot over the heads, turn the mast clockwise until the bolts stop it, and tighten them again, about 0.5 N·m.`
+    ? `Put the dish together first${m.mount ? ' and on its mount' : ''}, without the mast. ${m.mount ? 'Set the elevation to 90°, so that it faces up.' : 'Lay it on its back with the ends of the bolts hanging free.'} Open the four bolts of the hub from the front until the ${t.flange} mm foot of the mast fits under their washers. Set the foot over the heads, turn the mast clockwise until the bolts stop it, and tighten them again, about 0.5 N·m.`
     : `Bolt the foot of the mast to the hub front with the four mount bolts. Their nuts sit on its ${t.flange} mm flange.`;
 // The mast, for the disc and the bowl.
 function mastSteps(m, seat) {

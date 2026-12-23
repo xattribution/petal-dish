@@ -107,6 +107,7 @@ try {
   for (const [variant, part, D, cfg] of [
     ['cheek-arc', 'cheek', { arc_lock: 'true', head_pockets: 'false' }, { headSeat: 1 }],
     ['base', 'base', { nut_pocket: 'false', clamp_m: 10 }, { nutSeat: 1, clampBolt: 10 }],
+    ['cradle', 'cradle', { hub_nuts: 'false', hub_m: 5 }, { hubClamp: 0, mountBolt: 5 }],
     [
       'yoke-stand',
       'yoke',

@@ -293,7 +293,9 @@ for (const cfg of [
     total = (item) => list.filter((x) => x.item === item).reduce((sum, x) => sum + x.quantity, 0);
   assert.deepEqual(
     ['external mount screw', 'external mount nut', 'external mount washer', 'root screw'].map(total),
-    m.p.hubClamp ? [4, 8, 8, 0] : [4, m.p.mountThrough ? 4 : 0, m.p.mountThrough ? 8 : 4, m.layout.n],
+    m.p.hubClamp
+      ? [4, 4, m.p.mountMode ? 4 : 8, 0]
+      : [4, m.p.mountThrough ? 4 : 0, m.p.mountThrough ? 8 : 4, m.layout.n],
   );
   if (!m.p.mountThrough) {
     const washer = manifest(m).hardware.find((x) => x.item === 'external mount washer');
@@ -408,26 +410,29 @@ console.log('PASS unique coupons and screw orientation');
       'The petal roots and hub mount need no heat-set inserts (the feed support has its own).',
     ),
   );
-  // A clamped hub: the bolt goes in from the front, through the foot of a mast, cap, plate and the 12 mm cradle, and takes
-  // a washer at each end and the outer nut.
+  // A clamped hub: the bolt goes in from the front, with a washer under its head, through the foot of a mast, cap and plate.
+  // Behind them comes the cradle, 12 mm thick, with the nut flush in its back, or a stand with a washer and the nut on it.
   for (const o of [
     {},
     { mountBolt: 3 },
     { mountBolt: 5, mountSeat: 1 },
     { feedMode: 3 },
     { feedMode: 3, mountBolt: 5, mountMode: 1 },
+    { mountMode: 1 },
+    { mountBolt: 5 },
   ]) {
     const m = build({ packPlates: 0, ...o }),
       { p } = m,
       front = bounds(m.parts.find((x) => x.id === 'hub-cap').mesh).max[2],
-      head = m.feed?.mast ? front + m.feed.mast.flange : front - (p.mountSeat ? 0 : 5),
+      head = m.feed?.mast ? front + m.feed.mast.flange : front - (p.mountSeat ? 0 : p.mountBolt === 5 ? 6 : 5),
       [washer, nut] = { 3: [0.5, 2.4], 4: [0.8, 3.2], 5: [1, 4.7] }[p.mountBolt],
-      need = head - (rootBottom(p) - 6) + 12 + 2 * washer + nut + 1.5,
+      need = head - (rootBottom(p) - 6) + 12 + washer + (p.mountMode ? 1.2 : washer + nut + 1.5),
       length = Number(row(m).spec.match(/^M\d × (\d+)/)[1]);
     assert(length >= need - 1e-6 && length < need + 6, `${JSON.stringify(o)}: ${length} mm for ${need.toFixed(1)} mm`);
     assert(row(m).note.includes('hold the petals too') && row(m).quantity === 4);
     const text = guide(m);
-    assert.equal(text.includes('the foot of the mast and the cap'), Boolean(m.feed?.mast), JSON.stringify(o));
+    assert.equal(text.includes('The mast comes last'), Boolean(m.feed?.mast), JSON.stringify(o));
+    assert.equal(text.includes('pockets in its back'), Boolean(p.mountMode), JSON.stringify(o));
     assert(!/seats? in the hub front|heads? behind the adapter/.test(text), 'the heads are in front');
   }
   // the arc lock with the largest clamp bolt: every mount part closed

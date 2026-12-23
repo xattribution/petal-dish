@@ -40,8 +40,10 @@ export const rootBottom = (p) => zAt(45, p) - 10;
 export const hubFace = (p, n) => (p.hubFlat && !p.hubClamp ? zAt(45 / Math.cos(PI / n), p) : zAt(45, p));
 // Through-bolt seats on the dish front. Recessed: 5 mm below the surface. Plain: a flat spot face at the lowest point
 // under the washer, so it only cuts where the surface slopes (nothing on the flat hub).
+// In a clamped hub's cap a washer and the head of the bolt lie below the front; in a screwed hub the seat is 5 mm deep.
+export const hubSeatDepth = (p) => (p.hubClamp && p.mountBolt === 5 ? 6 : 5);
 export const hubSeatFloor = (p, n) =>
-  (p.hubFlat ? hubFace(p, n) : zAt(30 - mountHole(p).seatR, p)) - (p.mountSeat ? 0 : 5);
+  (p.hubFlat ? hubFace(p, n) : zAt(30 - mountHole(p).seatR, p)) - (p.mountSeat ? 0 : hubSeatDepth(p));
 export const rootSeatFloor = (p) => zAt(52.5 - rootHole(p).seatR, p) - (p.rootSeat ? 0 : ROOT.seatDepth);
 export function rowBounds(p, n, rows, j) {
   const end = (p.diameter / 2) * Math.cos(PI / n);

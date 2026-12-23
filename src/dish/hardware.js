@@ -140,26 +140,37 @@ function seamHardware(m) {
     }
   return rows;
 }
-// A clamped hub: only the four mount bolts.
+// A clamped hub: only the four mount bolts. The same four nuts lie in the plate while the dish is put together and in the
+// back of the mount's cradle afterward; a stand of your own takes them behind it, each with a washer.
+const CRADLE = 12;
+export const clampScrew = (m) => {
+  const M = m.p.mountBolt;
+  // through the cradle to the end of the nut, which lies flush in its back
+  return m.p.mountMode ? Math.ceil(mountGrip(m) + WASHER_T[M] + CRADLE + 1.2) : mountScrew(m) + CRADLE;
+};
 function clampHardware(m) {
   const M = m.p.mountBolt,
+    mounted = Boolean(m.p.mountMode),
     length = mountScrew(m);
   return [
     {
       item: 'external mount screw',
-      spec: m.p.mountMode
-        ? `M${M} × ${stockLength(length + 12)} socket head`
-        : `M${M} × ${stockLength(length + 12)} for a 12 mm adapter plate`,
+      spec: `M${M} × ${stockLength(clampScrew(m))} ${mounted ? 'socket head' : 'for a 12 mm adapter plate'}`,
       quantity: 4,
-      note: `From the front through the cap, the plate and ${m.p.mountMode ? 'the cradle' : 'your adapter'}. They hold the petals too: about 0.5 N·m, no more.${m.p.mountMode ? '' : ` Without an adapter M${M} × ${stockLength(length)} is enough.`}`,
+      note: `From the front through the cap, the plate and ${mounted ? 'the cradle' : 'your adapter'}. They hold the petals too: about 0.5 N·m, no more.${mounted ? '' : ` Without an adapter M${M} × ${stockLength(length)} is enough.`}`,
     },
     {
       item: 'external mount nut',
       spec: `M${M}`,
-      quantity: 8,
-      note: 'Four in the pockets behind the plate, so that the dish stays together off the mount. Four behind the mount.',
+      quantity: 4,
+      note: `In the pockets behind the plate while you put the dish together, then ${mounted ? 'in those in the back of the cradle' : 'behind your adapter'}.`,
     },
-    { item: 'external mount washer', spec: `M${M}`, quantity: 8, note: 'One under each head and each outer nut.' },
+    {
+      item: 'external mount washer',
+      spec: `M${M}`,
+      quantity: mounted ? 4 : 8,
+      note: mounted ? 'One under each head.' : 'One under each head and each nut.',
+    },
   ];
 }
 // Petals screwed to the hub one by one, where some take inserts and others through bolts.

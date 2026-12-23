@@ -129,6 +129,7 @@ export function mountCuts(part, s, p, { stand = false, baseScrews = true, arc = 
     out = [];
   // Seats: p.nutSeat, p.headSeat and p.standSeat set to 1 leave plain holes instead of the nut pocket, the cheek's head
   // pockets and the counterbored stand holes (cad/simple-mount.scad: nut_pocket, head_pockets, stand_counterbore = false).
+  // A screwed hub leaves plain holes in the cradle too (hub_nuts = false).
   if (part === 'base') {
     if (!p?.nutSeat) out.push(...place(chain(T(0, 0, -1), Rz(30)), hexPrism(c.af, 0, 0, c.nut + 1.5)));
     out.push(cyl(c.clear, -1, F.baseT + 1));
@@ -159,11 +160,14 @@ export function mountCuts(part, s, p, { stand = false, baseScrews = true, arc = 
       out.push(...place(T(x, y, C.top - ins - 0.01), tdrop(j.pilot, 0, 0, deep + ins + 0.01)));
   }
   if (part === 'cradle') {
+    // On a clamped hub the bolts come from the front of the dish and their nuts lie in the back of the cradle, where the
+    // cheek leaves no room for a wrench.
     for (const a of [45, 135, 225, 315])
       out.push(
         ...place(
           chain(T(C.bcd * cos(a * deg), F.hubL - F.plateT - 1, C.bcd * sin(a * deg)), Rx(-90)),
           cyl(h.clear, 0, F.plateT + 2),
+          ...(p?.hubClamp ? [hexPrism(h.af, 30, 0, 1 + h.nut)] : []),
         ),
       );
     for (const [x, z] of sides(
