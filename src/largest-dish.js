@@ -4,6 +4,7 @@ import { defaults, limits, validate } from './core/params.js';
 import { packAll } from './core/mesh.js';
 import { fewerPlates, petalFootprints, estimatePlates, plan } from './dish/plan.js';
 import { build } from './build.js';
+import { legCount } from './feed/leg-size.js';
 // Largest dish whose kit packs onto `plates` beds, with any petal count and rings and every other setting as given.
 // Estimates get close: a binary search on the diameter in 5 mm steps over the petals' coarse footprints on the packer's own
 // grid, the hub, and accessories, at first those of the model on screen, `extras`. Real builds then settle it. Each one
@@ -17,37 +18,45 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
     footprints = new Map(),
     count = (n) => `${n} ${n === 1 ? 'plate' : 'plates'}`;
   let latest = printable(extras);
+  // They come from a dish with another number of petals, perhaps, and so with another number of legs.
+  const accessories = (p, n) => {
+    const legs = latest.find((x) => x.id === 'feed-leg' || x.id === 'feed-leg-hook')?.qty;
+    return legs && legs !== legCount(p, n)
+      ? latest.map((x) => (x.id.startsWith('feed-leg') ? { ...x, qty: (x.qty / legs) * legCount(p, n) } : x))
+      : latest;
+  };
   const footprintsAt = (p, n, rows) => {
     const key = [p.diameter, n, rows].join();
     if (!footprints.has(key))
       footprints.set(key, petalFootprints({ ...p, resolution: Math.max(p.resolution, 12) }, n, rows));
     return footprints.get(key);
   };
-  const best = (D) => {
-    const p = validate({ ...base, diameter: D });
+  // The layouts of a size with the plates each is estimated to take, the best first. With `one` it stops at the first that
+  // fits: that settles whether a size does.
+  const layouts = (D, one) => {
+    const p = validate({ ...base, diameter: D }),
+      found = [];
     let pick = null;
-    if (Math.min(p.bedX, p.bedY) - 2 * p.margin < 120) return null;
+    if (Math.min(p.bedX, p.bedY) - 2 * p.margin < 120) return found;
     for (let rows = 1; rows <= 8; rows++) {
       for (const n of [6, 8, 10, 12, 14, 16]) {
         const fp = footprintsAt(p, n, rows);
         if (!fp) continue;
-        const found = {
-          n,
-          rows,
-          plates: estimatePlates(p, n, fp, undefined, latest),
-        };
-        if (!pick || fewerPlates(found, pick) < 0) pick = found;
+        const layout = { n, rows, plates: estimatePlates(p, n, fp, undefined, accessories(p, n), plates) };
+        if (one && layout.plates <= plates) return [layout];
+        found.push(layout);
+        if (!pick || fewerPlates(layout, pick) < 0) pick = layout;
       }
       if (pick && rows >= pick.rows + 1) break;
     }
-    return pick;
+    return found.sort(fewerPlates);
   };
   // A size this design cannot be built at does not fit either.
   let refused = null;
   const fits = (D) => {
     let b = null;
     try {
-      b = best(D);
+      [b = null] = layouts(D, true);
     } catch (e) {
       refused ??= e;
     }
@@ -65,13 +74,14 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
     }
     return lo;
   };
-  // A real build: every part, real meshes, the full packer. The layout of the estimate first, then the one the app picks by
-  // itself.
+  // A real build: every part, real meshes, the full packer. The layouts that fit by the estimate first, at most three, then
+  // the one the app picks by itself.
   const attempt = (D) => {
-    const tried = new Set();
-    for (const layout of [best, (size) => plan({ ...base, diameter: size })])
+    const tried = new Set(),
+      likely = layouts(D).filter((x, i) => !i || x.plates <= plates);
+    for (const layout of [...likely.slice(0, 3).map((x) => () => x), () => plan({ ...base, diameter: D })])
       try {
-        const { n, rows } = layout(D),
+        const { n, rows } = layout(),
           name = `${n} petals × ${rows} ${rows === 1 ? 'ring' : 'rings'}`;
         if (tried.has(name)) continue;
         tried.add(name);

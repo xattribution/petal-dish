@@ -227,21 +227,22 @@ const print = (part) => {
   return [part.name, part.kind, part.output.v.length, h].join(':');
 };
 
-// The plates of one plastic, on fewer beds where that is possible.
-export function fillPlates(plates, p) {
+export const holdsPetal = (plate) => plate.placements.some(isPetal);
+// The plates of one plastic, on fewer beds where that is possible; with `enough`, on that many or as they are.
+export function fillPlates(plates, p, enough = 0) {
   const petals = plates.map((plate) => plate.placements.filter(isPetal)).filter((x) => x.length),
     loose = plates.flatMap((plate) => plate.placements.filter((x) => !isPetal(x)));
   if (plates.length < 2 || plates.length === petals.length || !loose.length) return plates;
   const parts = [...new Set(plates.flatMap((plate) => plate.placements.map((x) => x.part)))],
     key = JSON.stringify([
-      [p.bedX, p.bedY, p.margin, gapOf(p)],
+      [p.bedX, p.bedY, p.margin, gapOf(p), enough],
       parts.map(print),
       plates.map((plate) => plate.placements.map((x) => [parts.indexOf(x.part), x.x, x.y, x.yaw])),
     ]);
   if (!kept.has(key)) {
     loose.sort((a, b) => length(b) - length(a) || (a.part.name < b.part.name ? -1 : a.part.name > b.part.name ? 1 : 0));
-    let best = null;
-    for (;;) {
+    let best = enough ? layOut(petals, loose, p, enough + 1) : null;
+    while (!enough) {
       const next = layOut(petals, loose, p, (best ?? plates).length);
       if (!next) break;
       best = next;

@@ -17,7 +17,7 @@ import {
   usable,
   usedVertices,
 } from './footprint.js';
-import { fillPlates } from './fill-plates.js';
+import { fillPlates, holdsPetal } from './fill-plates.js';
 export { PACK, clash, footprint, gapOf, packCell } from './footprint.js';
 const snap = (v, c) => Math.ceil(v / c - EPS) * c;
 // Rectangle packing (guillotine cut, best area fit). Each item offers options {w, h, ew, eh, place(x0, y0)}: w and h are
@@ -247,6 +247,15 @@ export function packParts(parts, p, c = packCell(p)) {
 // Parts of different plastics cannot share a bed on a single-material printer: each plastic gets plates of its own.
 export const packByFilament = (parts, p, c) =>
   byFilament(parts, p).flatMap((group) => fillPlates(packParts(group, p, c), p));
+// How many plates the parts take, for whoever only asks whether they fit on `enough`: the outlines are laid out only where
+// that can decide it.
+export function countPlates(parts, p, c, enough = 0) {
+  const packed = byFilament(parts, p).map((group) => packParts(group, p, c)),
+    count = (list) => list.reduce((sum, plates) => sum + plates.length, 0),
+    least = packed.reduce((sum, plates) => sum + Math.max(1, plates.filter(holdsPetal).length), 0);
+  if (enough && (count(packed) <= enough || least > enough)) return count(packed);
+  return count(packed.map((plates) => fillPlates(plates, p, enough ? plates.length - (count(packed) - enough) : 0)));
+}
 export const packAll = (parts, p) =>
   packByFilament(
     parts.filter((x) => x.printIncluded !== false),

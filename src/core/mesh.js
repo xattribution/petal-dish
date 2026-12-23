@@ -290,6 +290,7 @@ export function volume(mesh) {
 export {
   packParts,
   packByFilament,
+  countPlates,
   packAll,
   plateRows,
   manualPlates,
