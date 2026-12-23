@@ -251,7 +251,8 @@ const connectionsCSV = (m) =>
           ? 'through bolt'
           : 'heat-set insert'
         : SEAM_MODES[j.method],
-      'M' + j.size,
+      // a printed screw has one size of its own
+      j.method === 5 ? '' : 'M' + j.size,
       (j.parts || [{ part: j.part || 'hub', angle: j.angle || 0 }])
         .map((x) => x.part + ' @ ' + ((x.angle * 180) / Math.PI).toFixed(2) + ' deg')
         .join(' / '),
@@ -294,7 +295,7 @@ const fitTestReadme = (m, f, drive) => {
           'Start each screw by hand. The right one turns freely with two fingers and does not rattle.',
           'Put a coin about 1 mm thick between the strips at one end and close the seam with that screw, using a 6 mm hex key held near its bend. The seam should close at the screw without white marks on the plastic.',
           'Take it apart and join it ten times. It should turn as freely as before.',
-          'If another screw than the middle one fits best, enter its number as **Screw clearance** and print only new screws. The petals do not change.',
+          'If a screw with another number fits best, enter that number as **Screw clearance** and print only new screws. The petals do not change.',
         ]
           .map((text, i) => `${i + 1}. ${text}`)
           .join('\n') +

@@ -60,7 +60,8 @@ export function kitReadme(m) {
   const p = m.p,
     e = estimateModel(m),
     packed = m.plates.some((plate) => plate.placements.length),
-    petal = m.parts.find((x) => x.kind === 'panel' && x.printIncluded !== false),
+    // the outer one: the tallest, with the rim that has to stay straight
+    petal = m.parts.filter((x) => x.kind === 'panel' && x.printIncluded !== false).sort((a, b) => b.row - a.row)[0],
     drive = Boolean(m.mount?.drive),
     disc = m.parts.find((x) => x.printIncluded !== false && layerOf(x, m) !== LAYER),
     solid = m.parts.some((x) => x.printIncluded !== false && printSettings(x, p).infill === 100),

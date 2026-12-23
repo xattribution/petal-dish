@@ -332,7 +332,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
   );
   y += 8;
   text(
-    'Units: mm. Focus is measured from the extrapolated parabola vertex. The image shows the printed parts; screws and the feed itself are not modeled.',
+    'Units: mm. Focus is measured from the extrapolated parabola vertex. The image shows the printed parts, not what you buy.',
     9,
   );
   if (m.warnings?.length) {
@@ -357,10 +357,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
   drawModel(doc, m, { x: L, y: 336, w: R - L - 26, h: 290, exploded: true, rear: true, labels: true });
   y = 665;
   text(
-    (m.p.staggerRings && m.layout.rows > 1
-      ? 'Assemble the inner ring loosely, then add staggered outer segments individually. Align the butt flanges in a profile jig.'
-      : 'Join radial segments first. Slide complete petals radially inward with screws loose, then fit the hub from behind.') +
-      ' The exploded offsets only separate parts for identification.',
+    'The parts are pulled apart only to show them. The order of the steps is in the section Put the dish together.',
     9,
   );
   for (let i = 0; i < m.parts.length; i++) {
@@ -439,7 +436,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
             ? 'through bolt'
             : 'heat-set insert'
           : SEAM_MODES[j.method];
-      heading(`${j.label} / M${j.size} / ${method}`);
+      heading([j.label, ...(j.method === 5 ? [] : ['M' + j.size]), method].join(' / '));
       const pieces = j.parts || [{ part: j.part || 'hub', angle: j.angle || 0 }];
       text(pieces.map((p) => `${p.part} @ ${((p.angle * 180) / Math.PI).toFixed(2)} deg`).join(' + '), 9);
     }
@@ -537,8 +534,8 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
   for (const label of [
     'Filament / batch / drying',
     'Printer / nozzle / layer height',
-    'Flat-seat fit / measured seam step',
-    'Root bolt or insert / screw engagement',
+    'Seam fit / screw clearance / measured seam step',
+    m.p.hubClamp ? 'Hub clamp / petals held evenly' : 'Root bolt or insert / screw engagement',
     'Full-petal profile before assembly',
     'Profile after tightening / at different elevations',
     'Warm hold / repeat assembly results',

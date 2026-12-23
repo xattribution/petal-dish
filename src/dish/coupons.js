@@ -100,9 +100,11 @@ export function connectionCoupon(m) {
           const mesh = body.mesh();
           result.push({ id, qty: 1, mesh, output: printMesh({ v: mesh.v.map(turn), f: mesh.f }) });
         },
-        plays = [-0.1, 0, 0.1].map((d) => +Math.min(0.6, Math.max(0.1, m.p.screwPlay + d)).toFixed(2)),
+        // the kit's own clearance and one on each side of it, inside what the setting allows
+        middle = Math.min(0.5, Math.max(0.2, m.p.screwPlay)),
+        plays = [-0.1, 0, 0.1].map((d) => +(middle + d).toFixed(2)),
         bush = boltBushes();
-      for (const play of new Set(plays)) small(`seam-screw-play-${play.toFixed(2)}`, screwSolid(play), screwPrint);
+      for (const play of plays) small(`seam-screw-play-${play.toFixed(2)}`, screwSolid(play), screwPrint);
       small('M4-bush-seat', bush.seat);
       small('M4-bush-boss', bush.plug);
     }
