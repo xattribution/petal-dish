@@ -1,25 +1,35 @@
 {
   "name": "petal-dish",
+  "version": "6.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node tests/structure.test.mjs && node tests/feed.test.mjs && node tests/plates.test.mjs && node tests/rings.test.mjs && node tests/integration.test.mjs && node tests/lever-motion.test.mjs && node tests/connections.test.mjs && node tests/viewer.test.mjs && node tests/config.test.mjs && node tests/stiffeners.test.mjs && node tests/rim-support.test.mjs && node tests/print-starts.test.mjs && node tests/zscale.test.mjs && node tests/review-fixes.test.mjs",
+    "test": "node scripts/test.mjs",
     "test:scad": "node scripts/check-scad.mjs",
     "test:feed-envelope": "node scripts/check-feed-envelope.mjs && python3 scripts/check-feed-envelope.py",
     "test:collector": "node scripts/check-collector-rays.mjs",
-    "build": "node scripts/pack-offline.mjs",
+    "build": "node scripts/build.mjs",
     "test:ui": "npm run build && node scripts/check-ui.cjs",
     "docs": "node scripts/build-docs.mjs",
     "test:pdf": "node tests/manual.test.mjs && python3 scripts/check-pdf.py",
-    "test:hosting": "python3 scripts/check-hosting.py"
+    "test:hosting": "python3 scripts/check-hosting.py",
+    "format": "prettier --write src scripts tests",
+    "format:check": "prettier --check src scripts tests",
+    "golden": "node scripts/golden.mjs",
+    "fuzz": "node scripts/fuzz.mjs"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "jsdom": "30.1.1"
+    "jsdom": "30.1.1",
+    "prettier": "3.10.3"
   },
   "dependencies": {
     "fflate": "0.8.3",
     "jspdf": "4.2.1",
     "manifold-3d": "3.5.4"
+  },
+  "prettier": {
+    "printWidth": 120,
+    "singleQuote": true
   }
 }

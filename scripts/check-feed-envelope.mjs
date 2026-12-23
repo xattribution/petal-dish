@@ -1,40 +1,89 @@
-// Export a reproducible size/focal-ratio sweep for independent mesh checks.
+// Writes the feed's parts over the whole range of sizes and focal ratios, for the independent checks in
+// check-feed-envelope.py: every part as it prints, and as it sits on the dish next to one outer petal.
+//   npm run test:feed-envelope
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-import {build,defaults,binarySTL,bounds,volume} from '../dist/geometry.js';
-import {feedGeometry,feedDatum} from '../dist/feed.js';
-const folder='tmp/feed-envelope';fs.mkdirSync(folder,{recursive:true});
-const edgesOnly=process.argv.includes('--edges-only');
-const summary=edgesOnly?JSON.parse(fs.readFileSync(`${folder}/summary.json`)).filter(x=>!x.id.startsWith('edge-')):[];
-if(!edgesOnly)for(const diameter of [260,400,600,800,1200])for(const fd of [.25,.3,.42,.6,.8])for(const feedMode of [1,2]){
- const id=`${diameter}-${fd}-${feedMode}`,feedLegs=diameter===600||diameter===1200?4:3;
- const cfg={...defaults,diameter,fd,feedMode,feedLegs,rodDiameter:diameter===260?4:diameter===800?8:6.35,bedX:400,bedY:400,bedZ:400,packPlates:0};
- let screen;
- try{screen=feedGeometry(cfg,{n:12,rows:1});}
- catch(e){assert.match(e.message,/Rod geometry is outside|Secondary must be|Returned ray bundle|Rod path crowds/);summary.push({id,diameter,fd,feedMode,status:'rejected',reason:e.message});continue;}
- const m=build(cfg),parts=m.parts.filter(p=>p.kind==='feed'||p.spec.feedMount);
- for(const p of parts){assert(volume(p.mesh)>0,p.id);assert(Math.abs(bounds(p.output).min[2])<1e-5);fs.writeFileSync(`${folder}/${id}-${p.id}.stl`,Buffer.from(binarySTL(p.output)));}
- fs.writeFileSync(`${folder}/${id}.json`,JSON.stringify({parameters:cfg,feed:m.feed,layout:m.layout,parts:parts.map(p=>({id:p.id,mesh:p.mesh}))}));
- summary.push({id,diameter,fd,feedMode,feedLegs,status:'built',angle:screen.rodAngle,depth:m.depth,cut:screen.cutLength});
- console.log('PASS envelope build',id,'angle',screen.rodAngle.toFixed(2));
+import { build, defaults, binarySTL, bounds, volume } from '../src/dish/geometry.js';
+import { feedGeometry } from '../src/feed/feed.js';
+import { localPoint } from '../src/core/scene.js';
+const folder = 'tmp/feed-envelope';
+fs.rmSync(folder, { recursive: true, force: true });
+fs.mkdirSync(folder, { recursive: true });
+// Layouts whose optics do not work at a size: no room for a second reflector of 56 mm on a 260 mm dish, for a bowl that
+// hides its insert, for a disc that hides its feed.
+const REFUSED =
+  /exceeds 25%|must be at least 56 mm|over 30% of the dish|inside the hub|narrower cone|cover the mount bolts/;
+const summary = [];
+function write(id, settings) {
+  const cfg = { ...defaults, bedX: 400, bedY: 400, bedZ: 400, packPlates: 0, rimSupport: 0, ...settings };
+  try {
+    feedGeometry(cfg, { n: 12, rows: 1 });
+  } catch (e) {
+    // refused on purpose: the message names the setting to change
+    assert(e.field, `${id}: ${e.stack}`);
+    assert(REFUSED.test(e.message), `${id} should build: ${e.message}`);
+    summary.push({ id, status: 'rejected', reason: e.message });
+    return;
+  }
+  const m = build(cfg),
+    feed = m.parts.filter((p) => p.kind === 'feed'),
+    // one leg, its petal and everything in the middle: the other legs stand the same way
+    angle = m.feed.legs[0].angle,
+    near = (i) => Math.abs((i.a ?? 0) - angle) < 1e-9,
+    shown = m.instances.filter(
+      (i) =>
+        (i.part.kind === 'feed' && (!/^feed-leg/.test(i.part.id) || near(i))) ||
+        (i.part.kind === 'panel' && i.part.row === m.layout.rows - 1 && near(i)) ||
+        i.part.kind === 'hub',
+    );
+  assert(
+    shown.some((i) => i.part.kind === 'panel'),
+    `${id}: the first leg stands on a petal`,
+  );
+  for (const p of feed) {
+    assert(volume(p.mesh) > 0, p.id);
+    assert(Math.abs(bounds(p.output).min[2]) < 1e-5);
+    fs.writeFileSync(`${folder}/${id}-${p.id}.stl`, Buffer.from(binarySTL(p.output)));
+  }
+  fs.writeFileSync(
+    `${folder}/${id}.json`,
+    JSON.stringify({
+      parameters: m.p,
+      feed: m.feed,
+      layout: m.layout,
+      placed: shown.map((i) => ({ id: i.part.id, v: i.part.mesh.v.map((q) => localPoint(i, q)), f: i.part.mesh.f })),
+    }),
+  );
+  summary.push({ id, status: 'built' });
+  console.log('PASS envelope build', id, `${m.feed.leg.angle.toFixed(1)} degrees, ${m.feed.leg.pieces} pieces`);
 }
-// Extremes that independently exercise stock clearance, four legs and phase offset.
-for(const [index,cfg]of [{feedMode:1,rodDiameter:3.175},{feedMode:1,rodDiameter:7.9375},{feedMode:1,rodDiameter:12.7},{feedMode:1,fd:.3,rodDiameter:8,rodClearance:.7,feedLegs:4},{feedMode:1,fd:.8,rodDiameter:4,rodClearance:.15,phaseOffset:100},{feedMode:2,fd:.6,rodDiameter:8,rodClearance:.7,feedLegs:4,frequencyGHz:20},
- {feedMode:1,diameter:260,fd:.8,phaseUnits:1,phaseOffset:-10,frequencyGHz:10,rodDiameter:8,rodClearance:.7},
- {feedMode:1,diameter:1200,fd:.3,rodDiameter:8,feedLegs:4,minimumRise:15.1},
- {feedMode:1,diameter:260,fd:.8,phaseUnits:1,phaseOffset:-10,frequencyGHz:10,rodDiameter:4,rodClearance:.15},
- {feedMode:2,fd:.8,autoSecondary:0,secondaryPosition:.85,rodDiameter:8,rodClearance:.7},
- {feedMode:1,rearStyle:1,rodDiameter:8,rodClearance:.7,thickness:1.6,resolution:10},
- {feedMode:1,rearStyle:1,rodDiameter:4,rodClearance:.15,thickness:6,resolution:2},
- {feedMode:1,fd:.25,rodDiameter:8,rodClearance:.7,thickness:6},
- {feedMode:1,fd:.8,rodDiameter:4,rodClearance:.15,thickness:1.6}].entries()){
- const{minimumRise,...settings}=cfg,parameters={...defaults,...settings,packPlates:0,bedX:400,bedY:400,bedZ:400};
- // the datum can move with the carrier height (rods past the target length start further in), so settle the two together
- if(minimumRise)for(let i=0;i<8;i++)parameters.phaseOffset=parameters.diameter*parameters.fd+8-feedDatum(parameters).rear-minimumRise;
- const m=build(parameters),id=`edge-${index}`;
- for(const part of m.parts.filter(p=>p.kind==='feed'||p.spec.feedMount))fs.writeFileSync(`${folder}/${id}-${part.id}.stl`,Buffer.from(binarySTL(part.output)));
- fs.writeFileSync(`${folder}/${id}.json`,JSON.stringify({parameters,feed:m.feed,layout:m.layout,parts:m.parts.filter(p=>p.kind==='feed'||p.spec.feedMount).map(p=>({id:p.id,mesh:p.mesh}))}));
- summary.push({id,status:'built',diameter:parameters.diameter,fd:parameters.fd,feedMode:parameters.feedMode,angle:m.feed.rodAngle});
-}
-fs.writeFileSync(`${folder}/summary.json`,JSON.stringify(summary,null,2));
-console.log('PASS',summary.filter(x=>x.status==='built').length,'built;',summary.filter(x=>x.status==='rejected').length,'explicitly rejected configurations');
+for (const diameter of [260, 400, 600, 800, 1200])
+  for (const fd of [0.25, 0.3, 0.42, 0.6, 0.8])
+    for (const feedMode of fd === 0.25 || fd === 0.8 ? [1, 2] : [1, 2, 3, 4])
+      write(`${diameter}-${fd}-${feedMode}`, {
+        diameter,
+        fd,
+        feedMode,
+        feedLegs: diameter === 400 || diameter === 800 ? 3 : 0,
+        sectors: diameter === 400 || diameter === 800 ? 12 : 0,
+        frequencyGHz: 12.2,
+        collectorAngle: fd > 0.5 ? 20 : 25,
+      });
+// The ends of what the settings allow.
+[
+  { feedMode: 1, thickness: 1.6, rimDepth: 8, resolution: 10 },
+  { feedMode: 1, thickness: 6, rimDepth: 30, rimLip: 3 },
+  { feedMode: 1, fd: 0.25, thickness: 6, rearStyle: 1 },
+  { feedMode: 1, fd: 0.8, feedOuter: 60, phaseOffset: -150, bedX: 220, bedY: 220 },
+  { feedMode: 1, fd: 0.8, phaseOffset: 100 },
+  { feedMode: 1, diameter: 260, fd: 0.8, phaseUnits: 1, phaseOffset: -5, frequencyGHz: 10, feedOuter: 16 },
+  { feedMode: 1, feedCollar: 0, feedLegs: 4, bedX: 160, bedY: 160 },
+  { feedMode: 2, fd: 0.8, autoSecondary: 0, secondaryPosition: 0.85 },
+  { feedMode: 2, fd: 0.6, frequencyGHz: 20, sectors: 16 },
+  { feedMode: 3, collectorDiameter: 57, diameter: 500, frequencyGHz: 12.2 },
+  { feedMode: 3, collectorDiameter: 8, diameter: 300 },
+  { feedMode: 4, diameter: 1000, frequencyGHz: 12.2, feedOuter: 24, bedX: 220, bedY: 220, bedZ: 230 },
+].forEach((settings, i) => write(`edge-${i}`, settings));
+fs.writeFileSync(`${folder}/summary.json`, JSON.stringify(summary, null, 2));
+const count = (status) => summary.filter((x) => x.status === status).length;
+console.log('PASS', count('built'), 'built,', count('rejected'), 'refused because of their optics');

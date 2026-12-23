@@ -1,8 +1,8 @@
-"""Bundle the simple mount's blank print meshes for the app (dist/mount-meshes.js).
+"""Bundle the simple mount's blank print meshes for the app (src/mount/mount-meshes.js).
 Usage: python3 scripts/pack-mount.py [--export]
   --export  first re-run OpenSCAD on cad/simple-mount.scad: the complete default-size parts into cad/STL/simple-*.stl
             (print these directly) and the blanks, with every fastener hole left out, into cad/STL/blank/simple-*.stl
-The app bundles the blanks and cuts the holes for the selected bolt sizes (dist/mount-fasteners.js); the tests check
+The app bundles the blanks and cuts the holes for the selected bolt sizes (src/mount/mount-fasteners.js); the tests check
 that the default sizes reproduce the complete STLs.
 Each entry: {v, f, source_sha256, frame, toModel}. toModel (3 x 4) maps print coordinates to the part's
 assembly frame and is the inverse of the SCAD's own print transform (read via part = "matrices"):
@@ -103,8 +103,8 @@ def main():
     js = ('// Generated from cad/simple-mount.scad and cad/STL/blank/simple-*.stl by scripts/pack-mount.py; do not hand-edit.\n'
           'export const mountFrame=' + json.dumps(frame, separators=(',', ':')) + ';\n'
           'export const mountMeshes=' + json.dumps(parts, separators=(',', ':')) + ';\n')
-    (ROOT / 'dist/mount-meshes.js').write_text(js)
-    print(f'dist/mount-meshes.js: {len(js)/1024:.0f} KB, ' + ', '.join(f'{k} {len(v["f"])}' for k, v in parts.items()) + ' faces')
+    (ROOT / 'src/mount/mount-meshes.js').write_text(js)
+    print(f'src/mount/mount-meshes.js: {len(js)/1024:.0f} KB, ' + ', '.join(f'{k} {len(v["f"])}' for k, v in parts.items()) + ' faces')
 
 if __name__ == '__main__':
     main()

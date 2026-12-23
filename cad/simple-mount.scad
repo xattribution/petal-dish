@@ -22,8 +22,9 @@ sides = "right";      // [right, left, both]
 stand_holes = false;  // no base: 4 counterbored stand_m holes from the top of the yoke plate; assembly omits the base
 base_screws = true;   // base: 4 counterbored stand_m holes to a stand. The app's tripod base turns them off and adds leg sockets
 fasteners = true;     // false: every bolt hole, insert pilot and nut or head pocket left out. The app bundles these blanks
-                      // and cuts the holes for the selected sizes itself (dist/mount-fasteners.js mirrors the cuts below)
+                      // and cuts the holes for the selected sizes itself (src/mount/mount-fasteners.js mirrors the cuts below)
 head_pockets = true;  // false: plain holes in the cheek; the elevation (and arc lock) bolt heads sit on its inner face with a washer
+hub_nuts = true;      // pockets in the back of the cradle for the nuts of the four hub bolts; false: plain holes (a screwed hub)
 nut_pocket = true;    // false: plain azimuth hole in the base; the nut and a washer sit under the base
 stand_counterbore = true;   // false (no base): plain stand holes in the yoke plate; socket heads and washers on its top
 // Fastener sizes (metric): joint socket heads into inserts, the two clamp bolts, stand screws, hub-to-mount bolts
@@ -48,7 +49,7 @@ Z_el = yoke_z + yoke_t + H;         // 94
 L = 75;                             // hub rear face ahead of the elevation axis
 cap_r = 40;                         // upright cap radius around the elevation axis (holds the arc slot)
 cr_in = 26; cr_out = 40;            // cheek x 26..40 (clear of the hub M4 heads, inside the plate)
-ch_r = 32;                          // cheek clamp disc radius: about 8 N·m of hand-tight friction hold, several times a 400 mm dish's moment
+ch_r = 32;                          // cheek clamp disc radius: about 5 N·m of hand-tight friction hold
 up_in = 40; up_out = 60;            // upright x 40..60; clamp face at x = 40
 up_half = 44;                       // upright foot half-width (Y)
 foot_out = 76; foot_h = 14;         // outer foot flange x 60..76, 14 tall at its edge, 45° up into the upright
@@ -62,8 +63,8 @@ function cbd(m) = m == 3 ? 6.5 : m == 4 ? 8.0 : m == 5 ? 9.5 : 11.0;     // coun
 function cbh(m) = m == 3 ? 3.5 : m == 4 ? 4.5 : m == 5 ? 5.5 : 6.5;      // counterbore depth: head height + 0.5
 function insl(m) = m == 3 ? 4 : m == 4 ? 6 : 7;                            // short heat-set insert length
 function insd(m) = m == 3 ? 4.2 : m == 4 ? 5.6 : 6.4;
-function hexaf(m) = m == 6 ? 10.3 : m == 8 ? 13.3 : 16.3;
-function nuth(m) = m == 6 ? 5.4 : m == 8 ? 7 : 8.6;
+function hexaf(m) = m == 3 ? 5.8 : m == 4 ? 7.3 : m == 5 ? 8.3 : m == 6 ? 10.3 : m == 8 ? 13.3 : 16.3;
+function nuth(m) = m == 3 ? 2.6 : m == 4 ? 3.4 : m == 5 ? 4.9 : m == 6 ? 5.4 : m == 8 ? 7 : 8.6;
 function headk(m) = m == 6 ? 4.2 : m == 8 ? 5.5 : 6.6;
 plate_t = 12; plate_r = 47; bcd_r = 30; port_d = 34; m4 = clr(hub_m);
 ch_z = 21;                          // cheek end face half-height: its corners (x 40, z ±21) sit inside the plate's flat rear face (r 45.5)
@@ -230,6 +231,7 @@ module cradle_core(dual) difference() {
   translate([0, L, 0]) rotate([90,0,0]) plate(plate_t) circle(r=plate_r, $fn=144);
   translate([0, L - plate_t - 1, 0]) rotate([-90,0,0]) cylinder(d=port_d, h=plate_t + 2, $fn=64);
   if (fasteners) for (a=[45:90:359]) translate([bcd_r*cos(a), L - plate_t - 1, bcd_r*sin(a)]) rotate([-90,0,0]) cylinder(d=m4, h=plate_t + 2, $fn=hfn);
+  if (fasteners && hub_nuts) for (a=[45:90:359]) translate([bcd_r*cos(a), L - plate_t - 1, bcd_r*sin(a)]) rotate([-90,0,0]) rotate(30) cylinder(r=hexaf(hub_m)/sqrt(3), h=nuth(hub_m) + 1, $fn=6);
   cradle_side_cuts();
   if (dual) mirror([1,0,0]) cradle_side_cuts();
 }

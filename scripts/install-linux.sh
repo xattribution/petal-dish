@@ -99,7 +99,7 @@ import hashlib,json,pathlib,sys,tarfile
 archive,dest=sys.argv[1:]; dest=pathlib.Path(dest);dest.mkdir()
 with tarfile.open(archive) as tar:
     manifests=[m for m in tar.getmembers() if m.name.endswith('/dist/BUILD.json') and m.isfile()]
-    if len(manifests)!=1: raise SystemExit('Selected ref lacks the new build manifest. While PR #3 is unmerged, use --ref codex/integral-flange-petals.')
+    if len(manifests)!=1: raise SystemExit('Selected ref lacks the build manifest.')
     member=manifests[0];prefix=member.name[:-len('BUILD.json')]
     data=tar.extractfile(member).read();meta=json.loads(data)
     if tuple(map(int,meta['version'].split('.'))) < (5,1): raise SystemExit('PETAL 5.1 or newer is required.')

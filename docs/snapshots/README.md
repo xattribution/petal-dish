@@ -1,17 +1,16 @@
-# PETAL 5.3 images
+# Images
 
-Every image is generated from the real app or its real triangles, not concept art.
+Every image is taken from the built app in headless Chromium, so each one shows real geometry. None is concept art.
 
-- `hero.png`: the README header, a 400 mm dish with snap clips, exploded and seen from the front.
-- `app.png`: the app in a browser, 400 mm dish with snap clips, a three-rod prime-focus support and the aiming mount, Connections tab open. `node scripts/render-app.mjs` (needs Playwright).
-- `assembly.png`: the same dish from the front at 30° elevation.
-- `rear.png`: the same assembly from behind.
-- `staggered.png`: 600 mm dish, two staggered rings, bolt-or-clip seams, four rods, mount at 20° elevation; the rear view shows the three-panel ring joints.
-- `exploded.png`: the 400 mm dish and mount with separated parts. Separation is illustrative, not an assembly path.
-- `clip.png`: one clip in its exported broad-side print orientation.
-- `collector.png`: 400 mm dish with the Gregorian collector (bowl, mast and insert cup) on the tripod base, with legs at the computed minimum length, 35° elevation.
-- `plates.png`: the default dish in the Plates view: five nested petals on the first 220 mm bed, the sixth petal and the hub on the second, and the empty slot for a new bed. Rendered by `node scripts/render-app.mjs`.
+- `hero.png`: the 500 mm dish with the turning polarizer disc on the geared mount.
+- `app.png`: the app on the Feed step.
+- `mount.png`: the app on the Mount step, seen from the side.
+- `plates.png`: the print plates of the 500 mm kit.
+- `phone.png`: the Mount step on a phone.
+- `exploded.png`: every part of the 500 mm kit, pulled apart. The separation is illustrative, not an order of assembly.
+- `rear.png`: the 500 mm dish from behind.
+- `collector.png`: a 400 mm dish with the collector bowl, mast and cup, on three legs.
 
-Orange parts are installed seam clips, blue is the mount, gold is the hub and green parts hold the aluminum rods. Spare clips, metal fasteners, the RF feed and your stand are omitted.
+Metal fasteners, the RF feed and your stand are left out. Geometry is not a load rating or a print qualification.
 
-Regenerate the renders with `node scripts/render-system.mjs && python3 scripts/render-system.py` (NumPy and Matplotlib; name cases to render only those). Numerical geometry is not a load rating or a print qualification.
+To take them again, build the app and run `node scripts/render-app.mjs`. Name pictures to take only those.

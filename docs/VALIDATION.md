@@ -1,4 +1,10 @@
-# PETAL 5.0 validation record
+# PETAL validation record
+
+Each section records the checks of one version, at the time they were made. Where two sections differ, the later one holds. The numbers come from generated geometry, from tests of the software and from a slicer, not from measurements.
+
+Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 14 has been printed yet, and the printed screws, the clamped hub, the legs over the rim, the geared drive, the polarizers, the feed collar, the collector and the tripod have never been printed.
+
+## 5.0 integral flanges
 
 Run on the integral-flange candidate. These checks establish numerical geometry and application behavior, not physical qualification.
 
@@ -48,18 +54,16 @@ Revision 12 makes these changes.
 - **Flat mating faces.** The alignment keys are gone; bolts or clips align the petals.
 - **Snap-clip seams (option).** Seams can use printed clips instead of bolts, or offer both at every station.
 
-  ![Section through a clip station, the station itself, and the clip as printed](seam-clip.png)
-
   - With clips, each flange wall is a uniform 5 mm (no pad blocks), so each petal presents one flat face.
   - The clip is a solid trapezoid block with a channel, 10 mm wide along the seam, printed standing on its wide base. It snaps straight up over both walls; the jaws taper from 4 mm at the channel floor to 2.5 mm at the top.
-  - Detent: each clip jaw carries a cylindrical bump (R 2.6 mm) straight across its full width, so the clip is a plain extruded profile. It clicks into a cylindrical groove across each wall, 0.1 mm deeper and 0.4 mm wider each side than the clip. Detent depth is a setting (0.3–2 mm, default 1 mm). The wall's bottom edge gets a lead-in chamfer.
+  - Detent: each clip jaw carries a cylindrical bump (R 2.6 mm) straight across its full width, so the clip is a plain extruded profile. It clicks into a cylindrical groove across each wall, 0.1 mm deeper and 0.4 mm wider each side than the clip. Detent depth is a setting (0.3–2 mm; the default was 1 mm then and is 0.3 mm now). The wall's bottom edge gets a lead-in chamfer.
   - Where the shell slopes across a seam (ring seams), the walls are made deeper so the full clip and, with both fasteners, the bolt seat stay on the wall.
   - Clip spots tilt to follow the shell along the seam, so the jaw tops sit 0.25 mm under the shell. Across ring seams the shell also slopes across the clip, so one side keeps a small gap there.
   - Two low vertical ridges (1 mm tall) on each wall either side of the clip stop it sliding along the seam or twisting.
   - At each clip station the 45° gusset is cut clean through over the clip and its ridges; the cut end is tilted to 45° or better in print. On radial seams, clips start past the gusset's inner ramp so the wall is full depth at every clip.
   - Where the shell slopes across a clip (toward the rim, and across ring seams), the station sits lower so the jaws clear the shell everywhere.
   - Clip stations are about 40 mm apart (the default dish gets three per seam). Short ring segments get one centered station so the clip stays clear of the corners.
-  - Tapered-cantilever estimate of peak jaw strain while a jaw rides over the bump: about 1.0% at 0.3 mm, 1.6% at 0.5 mm and 3.1% at the 1 mm default. Physical testing sets the final detent depth.
+  - Tapered-cantilever estimate of peak jaw strain while a jaw rides over the bump: about 1.0% at 0.3 mm, 1.6% at 0.5 mm and 3.1% at 1 mm, the default then. Physical testing sets the final detent depth.
   - The fit test includes clips at three squeeze settings.
 
 The tests check, in every structural configuration:
@@ -91,13 +95,13 @@ Independent trimesh reload of 36 structural binary STLs confirmed watertight, co
 - Canonical mount STL checks passed for manifoldness, interfaces, sampled angular motion and tool access. Exported mount parts and the side-oriented clip had no >45° downward regions or flat ceilings in the triangle-normal printability scan. Slicer toolpaths remain untested.
 - Clip tests cover the strain rejection threshold, broad-side print orientation, unique coupon names at tolerance limits, and installed/spare counts. The default detent is 0.3 mm; the user-entered 1.5% strain budget is not a certified material allowable.
 - Offline DOM checks exercise mount controls, clip validation, manual plates and exports. Three generated PDF fixtures and ZIP contents pass text/page bounds checks; assembly and part pages were rendered for visual inspection.
-- Reproducible CAD snapshots are in `docs/snapshots`: run `node scripts/render-system.mjs` then `python3 scripts/render-system.py`. These are exact generated triangles with stock rod cylinders; fasteners and stand are omitted.
+- The pictures in `docs/snapshots` are taken from the built app with `node scripts/render-app.mjs`, so they show exact generated triangles with stock rod cylinders; fasteners and stand are omitted.
 - No physical prints, WebGL rendering test, RF measurement, load rating or warm-creep qualification is claimed. Follow `TEST_ARTICLE.md` before a full assembly.
 
 ## Seam levers and M4 seam bolts
 
-- **Seam bolt size.** M3 keeps the revision 12 geometry (Ø3.4 bores, Ø10 seats). M4 cuts Ø4.5 bores with Ø11 seats and, with bolts only, 13 × 11 mm pads. Structural tests check open bores, a clear washer and nut envelope, and flat seat area for M4 with bolts only and with Both.
-- **Seam levers.** These use the Both station geometry. The bundled lever, draw bar, keeper and spring meshes come straight from `cad/seam-lever.scad` (`scripts/pack-lever.py`), for M3 and M4 holes. Tests on the 400 mm default and on a 600 mm two-ring staggered M4 dish check three things:
+- **Seam bolt size.** M3 keeps the revision 12 geometry (Ø3.4 bores, Ø10 seats). M4 cuts Ø4.5 bores with Ø11 seats and, with bolts only, 13 × 11 mm pads. Structural tests check open bores, a clear washer and nut envelope, and flat seat area for M4 with bolts only and with bolts and clips together.
+- **Seam levers.** These use the same stations as bolts and clips together. The bundled lever, draw bar, keeper and spring meshes come straight from `cad/seam-lever.scad` (`scripts/pack-lever.py`), for M3 and M4 holes. Tests on the 400 mm default and on a 600 mm two-ring staggered M4 dish check three things:
   - every installed set clears the assembled dish;
   - the lever bears on its flange when pushed 0.5 mm toward the wall, and the spring bears on the far flange;
   - TPU springs never share a plate with rigid parts.
@@ -223,7 +227,7 @@ from the outer edges; the clearance bore follows the actual stem back datum.
 Independent tests now guard both defects. The expanded sweep builds 40 of 57
 cases, with 17 explicit limit rejections, and checks 80 fitting print meshes.
 Six views per part/interface and an additional representative full orbit are
-recorded in [the geometry review](FEED-GEOMETRY-REVIEW.md).
+recorded in a geometry review that is no longer kept here.
 
 ## Performance, export and editor review — 2026-10-04
 
@@ -372,12 +376,14 @@ With the mount fitted on a 220 mm bed, two or three plates are refused with the 
 
 ## Configuration codes and automatic rod count (2026-10-09)
 
-**Configuration codes.** `dist/config.js` turns a design into a code (`P1.` and deflated JSON in URL-safe base64) and an 8-character ID. The code holds every setting that differs from a frozen P1 baseline, joint overrides, accessories left off the plates and any hand arrangement of the plates. `tests/config.test.mjs` checks:
+**Configuration codes.** `src/core/config.js` turns a design into a code (`P1.` and deflated JSON in URL-safe base64) and an 8-character ID. The code holds every setting that differs from a frozen P1 baseline, joint overrides, accessories left off the plates and any hand arrangement of the plates. `tests/config.test.mjs` checks:
 
 - Exact round trips for plain settings, joint overrides, print selection and a hand-moved hub, through a real build: the rebuilt model gives the same code, rows and positions within 1e-6 mm.
 - Key order and float noise do not change the code or the ID, and 72 different settings give 72 different IDs.
 - Links, codes split over lines with text around them, saved files and kit `parameters.json` (with a code, or an older kit's parameters only) all load. Unknown settings are reported and skipped; out-of-range settings, damaged codes and codes from a newer format are refused with a reason.
 - A frozen fixture code made today still loads as the same design and ID.
+
+Since December 2026 the ID leaves out where the dish points and which signal the polarizer is set for (`azimuth`, `elevation`, `polarization`, `feedSkew`), because the printed parts are the same. The code still carries them. A design saved with another aim shows a different ID than before; its code loads as before.
 
 Typical lengths: the defaults are 11 characters, a 600 mm CORE One L dish 18, a 1000 mm dish with feed and U mount 49, and a 600 mm kit with a hand-moved hub 218. The UI test covers the header ID, copy, save, load from a code, the saved list, a file and a link, plus refusals. A Chromium run checked the clipboard, a link opened in a new tab (same ID), a reload keeping the design, and the header at 360, 390 and 1440 px wide with no horizontal scroll. The PDF check finds the ID on every page and the full code on the build record page.
 
@@ -385,7 +391,7 @@ Typical lengths: the defaults are 11 characters, a 600 mm CORE One L dish 18, a 
 
 ## Rim band and underside ribs (2026-10-09)
 
-A first ASA petal flexed at its free rim edge each time the nozzle reached the end of a layer and turned around. Each outer petal now has a **rim band** by default: a 3 mm wall behind the rim, 14 mm deep, so every print layer ends in a hook. U (a round bend toward the hub with a 2 mm lip) and triangle (a 45° brace back to the shell) are options, as are **diamond-grid ribs** on the underside. Geometry: `dist/stiffeners.js`; the print-layer sections and a rear view are in PRINTING-LARGE-PETALS.md.
+A first ASA petal flexed at its free rim edge each time the nozzle reached the end of a layer and turned around. Each outer petal now has a **rim band** by default: a 3 mm wall behind the rim, 14 mm deep, so every print layer ends in a hook. U (a round bend toward the hub with a 2 mm lip) and triangle (a 45° brace back to the shell) are options, as are **diamond-grid ribs** on the underside. Geometry: `src/dish/stiffeners.js`; the print-layer sections and a rear view are in PRINTING-LARGE-PETALS.md.
 
 `tests/stiffeners.test.mjs` checks nine designs: L, U and triangle on 400 and 600 mm dishes with 6 and 8 petals, deep (f/D 0.25) and shallow (0.8) dishes, 6 and 30 mm depths, the faceted rear, two staggered rings with levers, and a prime-focus feed with clips and ribs. For every petal:
 
@@ -414,3 +420,77 @@ The structure tests run with the L band (now the default) in every case and add 
 **Lip rib support shape (2026-10-10).** The rim support gains a second shape: a rib along the rim's front edge, square to it, supportWall thick, 6–12 mm deep at the bed and 4 mm at the top, its inner side kept to 45°. Default 400 mm dish: 6.7 cm³ per petal (30 cm³ for the wall and ribs) and three 220 mm plates instead of four. The rim support tests add two lip-rib cases (6 and 8 petals) with the same checks; the wall stays the default.
 
 **Stronger tines (2026-10-10).** Printed petals showed the support letting go at about 85–90% of the height with the first tines (0.6 mm wide, 0.3 mm tall, every 4 mm of height, 0.2 mm gap): near the top the rim leans over, so 4 mm of height was up to 8 mm of rim between tines. Tines are now spaced along the rim, 1.0 mm wide at the rim (1.6 mm at the wall), 0.5 mm tall (new Tine height setting) and at most 2 mm apart, and bite 0.5 mm into the rim; the default gap is 0.2 mm. The default 400 mm petal goes from 44 to 104 tines, about six times the connecting section. The rim support test checks each tine's overlap with the rim against its set width and height.
+
+## Revision 13 (December 2026)
+
+Revision 13 moved the seam faces and the bolts of a petal, measures the shell square to its surface and picks 8 petals for the default dish. [DESIGN-REVIEW.md](DESIGN-REVIEW.md) has the reasons. These numbers were read from builds with bolts and otherwise default settings:
+
+| Dish, bed | Petals | Largest petal with its breakaway wall | Plates | Seam bolts | Plastic, all parts |
+|---|---|---|---|---|---|
+| 400 mm, 220 mm | 8 | 166 × 92 × 141 mm | 4 | 24 | 804 cm³ |
+| 500 mm, 220 mm | 6 | 187 × 168 × 217 mm | 7 | 24 | 1126 cm³ |
+| 600 mm, CORE One L | 8 | 266 × 124 × 212 mm | 3 | 40 | 1448 cm³ |
+| 1000 mm, H2D | 10 in 2 rings | 287 × 144 × 294 mm | 5 | 130 | 3775 cm³ |
+| 1200 mm, H2D | 12 in 2 rings | 297 × 228 × 300 mm | 8 | 168 | 5164 cm³ |
+
+- **Overhangs, bolts.** `scripts/check-printability.py` finds no face steeper than 45° on the default petal or on 8-petal dishes of 500 and 600 mm. With 6 petals the inner face of the rim band leans up to 60.3° from vertical at 500 and 600 mm, inside the check's limit of 61°. A 1200 mm dish of two rings with 10 petals each has faces of 480 to 570 mm² between 45° and 61° on each petal.
+- **Overhangs, clips and wedge keys.** The default dish with clips has 40 mm² of steeper faces on each petal, around the clip windows. With wedge keys it has none, only first-layer ledges of 73 mm².
+- **Wedge keys.** The default dish takes 24 sets, a 600 mm dish of two rings with 8 petals each takes 48 sets and 8 thumb screws, and an 800 mm dish of two rings with 16 petals each takes 112 sets and 16 thumb screws. No two installed keys, wedges, keepers or thumb nuts overlap in these three.
+- **Mount.** By calculation the gear holds 8.6 N·m in a gust and 5.7 N·m for good.
+
+## Revision 14: printed screws, clamped hub (2026-12-23)
+
+Nothing below was printed, loaded or measured. Read from builds with default settings:
+
+| Dish, bed | Petals | Largest petal with its breakaway wall | Plates | Printed screws, spares included | Plastic, all parts | Bought pieces |
+|---|---|---|---|---|---|---|
+| 400 mm, 220 mm | 8 | 170 × 92 × 141 mm | 4 | 18 | 855 cm³ | 12 |
+| 500 mm, 220 mm | 8 | 184 × 162 × 177 mm | 8 | 18 | 1148 cm³ | 12 |
+| 500 mm, 325 mm | 8 | 220 × 108 × 177 mm | 2 | 18 | 1148 cm³ | 12 |
+| 600 mm, CORE One L | 8 | 270 × 124 × 212 mm | 3 | 27 | 1524 cm³ | 12 |
+| 1000 mm, H2D | 10 in 2 rings | 287 × 150 × 294 mm | 5 | 77 | 4204 cm³ | 12 |
+| 1200 mm, H2D | 12 in 2 rings | 297 × 228 × 300 mm | 8 | 93 | 5700 cm³ | 12 |
+
+The bought pieces are the four mount bolts with their nuts and washers. Revision 13 needed 136 to 724.
+
+- **Screws.** `tests/seam-screw.test.mjs` puts every screw of 16 dishes in its place: 6 to 16 petals, one to three rings, f/D 0.25 to 0.8, 350 to 1200 mm. Each sits without cutting into a petal, bites when it is driven further, comes out by turning back, and has a free way in past ribs, bosses and the other flange. Layouts where it has none are refused, with a change that works. An M4 bolt with the two bushes fits every seam.
+- **Key.** The same test slides the printed key onto each of these screws, swings its lever as far as the dish allows and takes it off again: 90° at least, where 60° bring the next of its six positions. Turned by 10° against the knob it bites. It stays on by itself while one finger pushes the lever, by the same model that let an earlier key tip off.
+- **Hub.** The cap touches every petal alike and a tenth of a millimeter further presses on all of them, for 6 to 16 petals and M3, M4 and M5 bolts. One petal comes out when the cap is 4 mm up. The nuts lie flush in the plate (M5 stands out 1.2 mm) and in the back of the cradle, and cannot turn.
+- **Overhangs.** Petal, plate, cap, cradle and screw pass `scripts/check-printability.py`. The ceilings over the bolt seats of the cap are bridges of at most 2.8 mm. With 14 and 16 petals two slivers of 0.1 mm² on each petal are not supported.
+- **Slicer.** PrusaSlicer 2.7.2 slices the four plates of the 500 mm kit with turning disc and geared mount without a warning.
+- **Not checked:** how a printed thread turns, wears and creeps; the hold of the noses after a summer; Bambu Studio and OrcaSlicer.
+
+## As printed: from the slicer's beads
+
+A slicer's file says where every bead lies and how wide it is. The parts were rebuilt from that and put together in the computer, with every wall of both parts made fatter by the same amount until they touched. That stands for too much plastic, holes that close and first layers that spread. OrcaSlicer 2.3.2 with Arachne walls (Prusa CORE One, ASA) and with the classic walls of Bambu's 0.20 mm profile, PrusaSlicer 2.7.2 for the first screw. Calculated from toolpaths; no plastic was printed.
+
+| Fit | Every wall may be too fat by |
+|---|---|
+| Seam screw in the petal's thread, 0.4 mm clearance | 0.15 mm (0.1 mm with the 0.3 mm of before) |
+| Screw's cone on its way into the seat | 0.2 mm |
+| Key on the knob | 0.14 mm |
+| Cap on the crown of the feed's legs | 0.1 to 0.15 mm |
+| Leg in two pieces: the sleeve over the outer piece | 0.12 mm (0.05 mm before its narrow half got its own clearance) |
+| Leg tips in the crown's slots | not repeated: 0.1 mm before, and the slots are 0.2 mm wider now, 6.4 mm in the toolpaths for a leg of 6 mm |
+| Worm in its housing | 0.15 mm (0.1 mm before its bores were opened by 0.2 mm) |
+| Worm and gear, petal noses in the hub, turning disc on its plate | more than 0.25 mm |
+
+- **Nothing begins in mid-air.** Two tests cut every part and test piece of a 500 mm kit with disc and mount, and the petals and fit strips of twelve other designs from 6 to 16 petals, into 0.2 mm layers. They fail on a ledge over 1 mm that is held on one side only, a point that hangs for more than 0.5 mm before anything holds it, a ceiling whose hole has nothing under its edge, and a bridge over 10.5 mm. The same check finds eleven such places in three kits of the version before.
+- **Its limit.** Spots under 0.5 mm², about one millimeter of one line, are not reported. Some bolted petals keep one or two.
+- **Read by two reviewers.** One went through each part's layers like a maker, the other tried to break the change; every finding was repeated by a third and a fourth. All twelve held. Eleven are fixed; of the twelfth, a brim for the thin parts of the legs, only the sleeve got one.
+- **Not covered:** warping, sag of a bridge, blobs at the seam, shrinkage that bends a part.
+
+## Feed on printed legs (2026-12-23, accessory revision 9)
+
+Nothing below was printed, loaded or measured.
+
+- **Petals.** Every ring has one kind of petal, and its mesh is the same with and without a feed, vertex by vertex. Rays along the axis onto the petals of a one-ring and a two-ring dish find the paraboloid everywhere inside the front lip, so no hole is left in the reflecting face. The gap in the lip ends at the face.
+- **Fit.** `tests/feed-legs.test.mjs` places every feed part of 12 designs on the finished dish: 260 to 1200 mm, f/D 0.3, 0.42 and 0.6, 6, 8, 12 and 16 petals, one to three rings, all four layouts, legs in one, two and three pieces. No two parts share 0.3 mm³. `npm run test:feed-envelope` does the same for 76 designs with another reader, from f/D 0.25 to 0.8 and at the ends of the settings: 0.17 mm³ at most. Another 16 are refused because their optics do not work at that size.
+- **Parts.** Each of the 393 print files of that sweep is one closed body and passes `scripts/check-printability.py` without support. Screws, washers, nuts and the cable pass through crown, cap, disc and mast.
+- **The hook goes on.** A search over tilt and position in the leg's plane finds a way from the seat to the outside, within 15° of tilt, for 260 mm at f/D 0.25, 500 mm at 0.42, 1200 mm at 0.6, and 800 mm at 0.8 with the thickest shell and the deepest rim wall, with 0.15 mm of give on both outlines. With the lowest rim wall that is accepted, 8 mm, it takes up to 20°, and up to 30° at f/D 0.25.
+- **Putting it together.** A sleeve goes onto its piece from the joint, far enough to press the pieces together, and comes back over both without contact, then wedges after 3.3 mm: six designs, legs in two, three and four pieces, as printed and as seated. The mast passes over the heads and washers of M3, M4 and M5 bolts, turns, and stops on their shanks with at least 60% of each washer on its foot.
+- **Mount.** At every 5° from 0 to 90° no leg touches a part of the mount, for 260 to 1000 mm dishes. The ground clearance and the tripod's leg length count the legs.
+- **Printers.** Leg, crown and mast can be made for every size from 260 to 1200 mm on beds of 220, 256, 300 and 325 mm, whole or cut.
+- **Masts.** 14 masts, whole and in up to five pieces: one body each, no support, free for cable, feed, mount nuts and set screw, inside the dark cone of the disc or bowl.
+- **Legs' shade and stiffness** are calculated; see [FEED-OPTICS.md](FEED-OPTICS.md#mechanical-and-rf-screening).
+- **Not checked:** the thread's fit in plastic, creep of the hook and the band, how the foot feels in the hand, wind, wet legs.

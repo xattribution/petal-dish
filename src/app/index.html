@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="description" content="Design a segmented parabolic dish, its feed and its mount for an ordinary 3D printer. Export packed plates, STL files, an assembly manual and a shopping list.">
+<title>Makani Specter</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='11' fill='%231f6feb'/%3E%3Cpath d='M9 15q15 30 30 0M24 29v10M16 39h16M14 22l10-12 10 12' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav id="tabs" class="rail" role="tablist" aria-label="Design steps" aria-orientation="vertical"></nav>
+<form id="parameters" class="design" aria-label="Design settings" autocomplete="off">
+<div class="scroller"><div id="form-root"></div></div>
+<div id="error" class="error" role="alert" hidden></div>
+</form>
+<main class="stage" aria-label="Preview">
+<div class="bar top">
+<button type="button" id="undo" class="icon" aria-label="Undo" title="Undo (Ctrl+Z)" disabled></button>
+<button type="button" id="redo" class="icon" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" disabled></button>
+<div class="segments views" role="group" aria-label="View"><button type="button" data-view="assembled" aria-pressed="true">Assembled</button><button type="button" data-view="exploded" aria-pressed="false">Exploded</button><button type="button" data-view="layout" aria-pressed="false">Plates</button></div>
+<span class="gap"></span>
+<button type="button" id="share-open" class="id" aria-haspopup="dialog" title="Share, save or load this design" disabled>Share<code id="design-id" class="wide">····-····</code></button>
+<button type="button" id="help-open" aria-haspopup="dialog">Help</button>
+<button type="button" id="parts-open" class="parts-open" aria-controls="parts-panel" aria-expanded="false">Parts</button>
+</div>
+<div class="readout">
+<h1 id="model-title">Loading</h1>
+<p id="state" class="state" role="status" aria-live="polite"></p>
+<dl id="readout"></dl>
+</div>
+<div class="view">
+<canvas id="canvas" tabindex="0" aria-label="3D preview. Drag to turn it, scroll or pinch to zoom, hold Shift to move it. Arrow keys turn it and plus and minus zoom."></canvas>
+<div id="scene-notes" class="scene-notes" aria-hidden="true"></div>
+<div id="plate-labels" class="plate-labels" aria-hidden="true"></div>
+<div id="view-error" class="view-error" role="alert" hidden></div>
+<p id="first-load" class="first-load">Building the dish</p>
+<p id="view-flash" class="view-flash" role="status" aria-live="polite"></p>
+</div>
+<div id="aim" class="bar aim" hidden>
+<label data-key="elevation"><span>Elevation</span><input type="range" id="elevation-range" min="0" max="90" step="0.5" aria-label="Elevation"><span class="number"><input type="number" id="elevation" min="0" max="90" step="0.5"><span class="unit">°</span></span><output id="knob-turns"></output></label>
+<label data-key="azimuth"><span>Azimuth</span><input type="range" id="azimuth-range" min="-180" max="180" step="1" aria-label="Azimuth"><span class="number"><input type="number" id="azimuth" min="-180" max="180" step="1"><span class="unit">°</span></span></label>
+</div>
+<div class="bar bottom">
+<div class="segments looks" role="group" aria-label="Look from"><button type="button" data-look="front">Front</button><button type="button" data-look="side">Side</button><button type="button" data-look="rear">Rear</button></div>
+<label id="explosion-control" class="explosion" hidden><span>Apart</span><input id="explosion" type="range" min="0" max="1.5" step="0.05" value="0.65"></label>
+<span class="gap"></span>
+<button type="button" id="show-size" aria-pressed="false">Dimensions</button>
+<button type="button" id="show-signal" aria-pressed="false">Signal</button>
+<button type="button" id="show-edges" aria-pressed="false">Edges</button>
+<button type="button" id="pan" class="wide" aria-pressed="false">Move</button>
+<button type="button" id="home">Fit</button>
+</div>
+</main>
+<aside id="parts-panel" class="parts" aria-label="Parts, hardware and downloads">
+<div class="scroller">
+<div class="panel-head"><h2>Print</h2><button type="button" id="parts-close" class="icon close" aria-label="Close">×</button></div>
+<div id="parts" class="part-list"></div>
+<div class="panel-head"><h2>Buy</h2></div>
+<div id="hardware" class="group-body"></div>
+</div>
+<div class="exports">
+<button type="button" id="export-all" class="primary" disabled><b>Download print kit</b><small>plates, STL, manual, lists</small></button>
+<div class="buttons"><button type="button" id="export-pdf" disabled>Manual (PDF)</button><button type="button" id="export-scad" disabled>OpenSCAD</button></div>
+<p id="export-status" class="status" role="status" aria-live="polite"></p>
+</div>
+</aside>
+<button type="button" id="shade" class="shade" hidden tabindex="-1" aria-label="Close the parts panel"></button>
+
+<dialog id="share" aria-labelledby="share-title">
+<div class="dialog-head"><h2 id="share-title">Share and save</h2><button type="button" class="icon close" data-close aria-label="Close">×</button></div>
+<div class="dialog-body">
+<div class="id-row"><code id="config-id"></code><span class="tip" tabindex="0" role="img" data-tip="Two designs with the same ID print the same parts. The aim is not part of it. Load the code or the link to get the same design on another screen."></span><span id="config-app"></span></div>
+<label>Code<textarea id="config-code" rows="2" readonly spellcheck="false"></textarea></label>
+<div class="buttons"><button type="button" id="copy-link">Copy link</button><button type="button" id="copy-code">Copy code</button><button type="button" id="export-config">Save file</button></div>
+<label>Load a design<textarea id="config-input" rows="2" spellcheck="false" placeholder="Paste a code or a link"></textarea></label>
+<div class="buttons"><button type="button" id="load-config">Load</button><button type="button" id="import-config">Open file</button><input type="file" id="config-file" accept=".json,application/json" hidden></div>
+<h3>On this device</h3>
+<div class="save-row"><input id="config-name" type="text" maxlength="60" placeholder="Name" aria-label="Name for this design"><button type="button" id="save-config">Save</button></div>
+<ul id="config-list" class="saved" aria-label="Saved designs"></ul>
+<p id="config-status" class="status" role="status" aria-live="polite"></p>
+</div>
+</dialog>
+
+<dialog id="joints-dialog" aria-labelledby="joints-title">
+<div class="dialog-head"><h2 id="joints-title">One joint at a time</h2><button type="button" id="joints-close" class="icon close" aria-label="Close">×</button></div>
+<div class="dialog-body">
+<label class="field row"><span class="name">Change</span><select id="connection-scope"><option value="radial">Every petal seam</option><option value="ring">Every seam between rings</option><option value="root">Every petal at the hub</option><option value="mount">Every mount screw</option><option value="specific">One joint</option></select></label>
+<label id="specific-choice" class="field row" hidden><span class="name">Joint</span><select id="connection-joint"></select></label>
+<div id="connection-cards" class="cards" role="radiogroup" aria-label="How it is fastened"></div>
+<label id="connection-size-label" class="field row"><span class="name">Bolt size</span><select id="connection-size"><option value="3">M3</option><option value="4">M4</option></select></label>
+<p id="connection-summary" class="status" aria-live="polite"></p>
+<div class="buttons"><button type="button" id="connection-preview">Show in the model</button><button type="button" id="connection-inherit">Same as the others</button><button type="button" id="connection-clear">Reset all joints</button></div>
+</div>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+<div class="dialog-head"><h2 id="help-title">From here to a working dish</h2><button type="button" class="icon close" data-close aria-label="Close">×</button></div>
+<div class="dialog-body">
+<ol>
+<li><b>Work through the tabs in order.</b> Choose your printer first. Every other setting has a sound default.</li>
+<li><b>Print the fit pieces before the rest.</b> They are real slices of your parts. The README in the folder FIT_TEST says how each one should fit.</li>
+<li><b>Print the parts as they lie on the plates.</b> Petals stand on their flat seam. The 3MF files carry the settings for each part.</li>
+<li><b>Cover the front with foil tape or conductive paint.</b> Plastic alone does not reflect.</li>
+<li><b>Follow the manual.</b> It is made for these exact settings, with the hardware list and the assembly steps.</li>
+</ol>
+<h3>Keys</h3>
+<dl class="facts"><div><dt>Undo, redo</dt><dd><kbd>Ctrl</kbd> <kbd>Z</kbd>, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>Z</kbd></dd></div><div><dt>Turn, zoom the model</dt><dd>arrow keys, <kbd>+</kbd> <kbd>−</kbd></dd></div></dl>
+<div class="buttons"><button type="button" id="help-pdf">Manual (PDF)</button><a class="button" href="{{OFFLINE_FILE}}" download>Offline app</a></div>
+<p class="status" id="build-info"></p>
+</div>
+</dialog>
+<script src="app.bundle.js"></script>
+</body>
+</html>
