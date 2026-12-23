@@ -10,14 +10,17 @@
 //     stock      the size of bought rod or tube: entered in mm or inches
 //     show(p)    hides the setting although it applies
 //   slot:   an empty place the page fills: results, buttons
-import { seamIcon, feedIcon, baseIcon, driveIcon } from './icons.js';
+import { seamIcon, hubClampIcon, feedIcon, baseIcon, driveIcon } from './icons.js';
 const M = (...sizes) => sizes.map((s) => [s, 'M' + s]);
 const HEADS = [
   [0, 'Recessed'],
   [1, 'Flat'],
 ];
-// The ways to join a seam, by the value of seamJoint.
-export const SEAM_JOINTS = ['Bolts'];
+// The ways to join a seam; value: of seamJoint.
+export const SEAM_JOINTS = [
+  { value: 5, name: 'Printed screws', title: 'Fat screws that thread straight into the petals. Nothing to buy.' },
+  { value: 0, name: 'Bolts', title: 'M3 or M4 bolts with nuts and washers.' },
+];
 const twoReflectors = (p) => p.feedMode === 2 || p.feedMode === 3;
 export const TABS = [
   {
@@ -169,21 +172,30 @@ export const TABS = [
           {
             key: 'seamJoint',
             as: 'cards',
-            options: SEAM_JOINTS.map((name, value) => ({
-              value,
-              name,
-              icon: seamIcon(value),
-              title: ['M3 or M4 bolts and nuts clamp both flanges.'][value],
-            })),
+            options: SEAM_JOINTS.map((way) => ({ ...way, icon: seamIcon(way.value) })),
           },
           { slot: 'seam-overrides' },
           { key: 'seamBolt', as: 'segments', options: M(3, 4) },
           { slot: 'seam-facts' },
+          { print: 'screw', name: 'Print the screws' },
         ],
       },
       {
         title: 'Petal to hub',
         fields: [
+          {
+            key: 'hubClamp',
+            as: 'cards',
+            options: [
+              {
+                value: 1,
+                name: 'Clamped',
+                icon: hubClampIcon(1),
+                title: 'A plate and a cap hold all petals at once. The four mount bolts draw them together.',
+              },
+              { value: 0, name: 'Screwed', icon: hubClampIcon(0), title: 'One screw for each petal.' },
+            ],
+          },
           {
             key: 'rootThrough',
             as: 'segments',
@@ -194,7 +206,7 @@ export const TABS = [
             ],
             tip: 'Heat-set inserts keep the reflecting face closed. Through bolts sit in seats on the front.',
           },
-          { key: 'rootBolt', as: 'segments', name: 'Screw size', options: M(3, 4, 5) },
+          { key: 'rootBolt', as: 'segments', name: 'Screw size', options: M(3, 4, 5), show: (p) => !p.hubClamp },
           {
             key: 'rootSeat',
             as: 'segments',
@@ -218,13 +230,18 @@ export const TABS = [
             tip: 'Four screws on a 60 mm circle around the 30 mm opening. Through bolts take washers and nuts in the hub front.',
           },
           { key: 'mountBolt', as: 'segments', name: 'Screw size', options: M(3, 4, 5) },
-          { key: 'mountSeat', as: 'segments', name: 'Nuts', options: HEADS },
+          { key: 'mountSeat', as: 'segments', name: 'Seats in front', options: HEADS },
         ],
       },
       {
         title: 'Fits',
         closed: true,
         fields: [
+          {
+            key: 'screwPlay',
+            step: 0.05,
+            tip: 'Room between the screw and the thread in the petal. The fit test prints three screws. If another one than the middle one fits best, enter its number and print new screws. The petals stay as they are.',
+          },
           {
             key: 'insertDiameter',
             step: 0.1,

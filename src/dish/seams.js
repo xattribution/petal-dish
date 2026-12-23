@@ -76,7 +76,8 @@ export function fitSeams(m, add) {
         screwPrint,
       );
     Object.assign(part, { installed: screwed.length, spares });
-    for (const { ins, f, k } of screwed) instances.push({ part, a: ins.a, matrix: affine(screwPlace(f, k)) });
+    for (const { ins, f, k } of screwed)
+      instances.push({ part, a: ins.a, row: ins.part.row, matrix: affine(screwPlace(f, k)) });
   }
   m.seams = fitted;
   // metal screws in the dish itself: the seams', and one for each petal at the hub

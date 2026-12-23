@@ -78,7 +78,6 @@ export function createJoints({ form, changed, getModel, showJoint }) {
       which = hub ? family + screw : 'seam';
     $('specific-choice').hidden = scope !== 'specific';
     $('connection-preview').hidden = scope !== 'specific';
-    $('connection-size-label').hidden = hub;
     // a whole hub family has no default above it: its choice is the default
     $('connection-inherit').hidden = hub && scope !== 'specific';
     $('connection-inherit').disabled = !isOwn(now);
@@ -86,16 +85,21 @@ export function createJoints({ form, changed, getModel, showJoint }) {
       drawn = which;
       fill(
         cards,
-        (hub ? [`${screw} insert`, `${screw} through bolt`] : SEAM_JOINTS).map((name, i) => {
-          const b = el('button', { type: 'button', role: 'radio', innerHTML: hub ? hubIcon(i) : seamIcon(i) });
+        (hub
+          ? [`${screw} insert`, `${screw} through bolt`].map((name, value) => ({ name, value, icon: hubIcon(value) }))
+          : SEAM_JOINTS.map((way) => ({ ...way, icon: seamIcon(way.value) }))
+        ).map(({ name, value, icon }) => {
+          const b = el('button', { type: 'button', role: 'radio', 'data-value': value, innerHTML: icon });
           b.append(el('span', {}, name));
-          b.onclick = () => commit(i, Number($('connection-size').value));
+          b.onclick = () => commit(value, Number($('connection-size').value));
           return b;
         }),
       );
     }
     const on = method(now);
-    [...cards.children].forEach((b, i) => b.setAttribute('aria-checked', String(i === on)));
+    // a printed screw has one size
+    $('connection-size-label').hidden = hub || on === 5;
+    [...cards.children].forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.value) === on)));
     rove(cards);
     if (!hub)
       $('connection-size').value = String(
@@ -226,9 +230,17 @@ export function createJoints({ form, changed, getModel, showJoint }) {
         catalog.map((j) => el('option', { value: j.id }, j.label)),
       );
       if (ids.has(old)) select.value = old;
-      const ring = $('connection-scope').querySelector('[value=ring]');
-      ring.hidden = ring.disabled = m.layout.rows < 2;
-      if (ring.hidden && $('connection-scope').value === 'ring') $('connection-scope').value = 'radial';
+      // a dish with one ring has no seams between rings, and a clamped hub nothing to choose
+      const scope = $('connection-scope');
+      for (const [family, there] of [
+        ['ring', m.layout.rows > 1],
+        ['root', !m.p.hubClamp],
+        ['mount', !m.p.hubClamp],
+      ]) {
+        const option = scope.querySelector(`[value=${family}]`);
+        option.hidden = option.disabled = !there;
+        if (!there && scope.value === family) scope.value = 'radial';
+      }
       draw();
       return dropped;
     },

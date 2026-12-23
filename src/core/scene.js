@@ -78,10 +78,11 @@ export function explodeOffset(m, i) {
     s = m.p.diameter * 0.16,
     delta =
       p.kind === 'hub'
-        ? [0, 0, -s]
+        ? // the cap of a clamped hub comes off in front, everything else of it behind
+          [0, 0, p.id === 'hub-cap' ? 0.45 * s : -s]
         : p.kind === 'feed'
           ? [0, 0, s]
-          : [Math.cos(a) * s, Math.sin(a) * s, s * 0.3 * (Math.max(0, p.row) + 1)],
+          : [Math.cos(a) * s, Math.sin(a) * s, s * 0.3 * (Math.max(0, i.row ?? p.row) + 1)],
     o = dishPoint(m, [0, 0, 0]);
   // on a mount the whole dish moves forward, so that the hub stays in front of the cradle
   if (m.p.mountMode) delta[2] += DISH_FORWARD + s;
