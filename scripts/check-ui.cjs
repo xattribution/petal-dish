@@ -534,6 +534,29 @@ const SECTIONS = {
     await p.settle();
     p.valid();
     assert.equal(p.$('rimBand').value, '3');
+    // a feed length in wavelengths is the same length: 60 mm at 12.2 GHz are 2.44 of them. Without a frequency there are none
+    const wavelengths = () => [...p.$('phaseUnits').options].find((o) => o.value === '1');
+    assert(wavelengths().disabled);
+    await p.set('frequencyGHz', 12.2);
+    await p.set('phaseOffset', 60);
+    p.valid();
+    const long = p.text('feed-facts');
+    assert(!wavelengths().disabled);
+    await p.set('phaseUnits', 1);
+    p.valid();
+    assert.equal(p.$('phaseOffset').value, '2.44169');
+    assert.equal(p.text('feed-facts'), long);
+    await p.set('phaseUnits', 0);
+    p.valid();
+    assert.equal(p.$('phaseOffset').value, '60');
+    // the frequency goes while the length is given in wavelengths: the way out does not call it that many millimeters
+    await p.set('phaseUnits', 1);
+    await p.set('frequencyGHz', 0);
+    assert.match(p.problem(), /Enter a frequency/);
+    p.d.querySelector('.field-error button').click();
+    await p.settle();
+    p.valid();
+    assert.deepEqual([p.$('phaseUnits').value, p.$('phaseOffset').value], ['0', '0']);
     // stock sizes in inches or millimeters are the same leg of a tripod
     const stand = async (i) => {
       p.$('mount-cards').children[i].click();

@@ -8,8 +8,11 @@
 //     options    [value, text] pairs; for cards {value or set, name, icon}. `set` holds several settings at once
 //     name, tip  the label if not the table's, and what the (i) says
 //     stock      the size of bought rod or tube: entered in mm or inches
+//     units      [setting, [value, text] pairs, size(p)]: a setting that says what the number is in, 0 for mm. size is the
+//                other unit in mm, or 0 while it is not known: then it cannot be chosen
 //     show(p)    hides the setting although it applies
 //   slot:   an empty place the page fills: results, buttons
+import { wavelength } from '../feed/optics.js';
 import { seamIcon, hubClampIcon, feedIcon, baseIcon, driveIcon } from './icons.js';
 const M = (...sizes) => sizes.map((s) => [s, 'M' + s]);
 const HEADS = [
@@ -369,6 +372,7 @@ export const TABS = [
                 [0, 'mm'],
                 [1, 'λ'],
               ],
+              (p) => (p.frequencyGHz > 0 ? wavelength(p.frequencyGHz) : 0),
             ],
           },
         ],

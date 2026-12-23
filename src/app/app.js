@@ -359,7 +359,7 @@ function fixFor(suggestion, field) {
   return {
     label: 'Set ' + entries.map(([k, v]) => `${form.nameOf(k).toLowerCase()} to ${form.describe(k, v)}`).join(' and '),
     run(e) {
-      for (const [k, v] of entries) form.put(k, v);
+      for (const [k, v] of entries) form.change(k, v);
       form.refresh();
       edited(null, true);
       generate();
