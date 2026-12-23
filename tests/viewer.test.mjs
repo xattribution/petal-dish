@@ -104,6 +104,31 @@ assert.equal(viewer.yaw, 0.5);
   viewer.labelLayer = null;
   viewer.model = {};
 }
+// The scale of the floor stands in the corner below, wherever the dish and the floor are, and not when seen from below.
+{
+  const layer = window.document.createElement('div');
+  viewer.noteLayer = layer;
+  viewer.model = {};
+  viewer.notes = [
+    { at: [0, 0, 0], text: 'Focus' },
+    { floor: true, text: '100 mm squares' },
+  ];
+  for (const [yaw, zoom] of [
+    [0, 1],
+    [2.5, 1],
+    [2.5, 30],
+  ]) {
+    Object.assign(viewer, { yaw, zoom, pitch: 0.9, pan: [0, 0] });
+    viewer.captions();
+    const [focus, floor] = layer.children;
+    assert.deepEqual([focus.style.left, focus.style.top], ['400px', '300px']);
+    assert.deepEqual([floor.hidden, floor.style.left, floor.style.top], [false, '4px', '588px']);
+  }
+  viewer.pitch = 2;
+  viewer.captions();
+  assert(layer.children[1].hidden && !layer.children[0].hidden);
+  viewer.noteLayer = null;
+}
 console.log(
   'PASS viewport orbit, middle/keyboard pan, pinch, expanded zoom, independent depth range, reset, refit and plate labels. WebGL calls mocked.',
 );

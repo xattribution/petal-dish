@@ -18,28 +18,33 @@ export const localPoint = (i, q) => rz(apply(i.matrix, q), i.a || 0);
 const MOUNT_EXPLODE = {
   base: { z: -60 },
   yoke: { z: -30 },
-  'azimuth-knob': { z: 12 },
-  upright: { x: 40 },
-  housing: { x: 40, y: -45 },
-  worm: { x: 40, y: -45, z: 65 },
+  'azimuth-knob': { z: -10 },
+  upright: { x: 45 },
+  housing: { y: -45 },
+  worm: { y: -45, z: 65 },
   cheek: {},
   cradle: { forward: 30 },
 };
 const DISH_FORWARD = 60;
-// The same for the feed's parts, in the dish's frame, by how far each comes off along the axis: the legs also move out from
-// the rim, the way they are fitted.
-const FEED_EXPLODE = [
-  [/^feed-cap/, 1.6],
-  [/^feed-crown/, 1.25],
-  [/^feed-(index-plate|bowl)|^secondary/, 1],
-  [/^feed-disc/, 0.8],
-  [/^feed-(pointer|index-ring|cartridge)/, 0.75],
-  [/^feed-mast/, 0.35],
+// The same for the dish and its feed, in the dish's frame, as shares of the distance s in explodeOffset(). Petals move out
+// and forward, each ring further than the one inside it, or its screws would stand in the petals of the next. The legs move
+// further out than the petals, because that is how they come off the rim. Everything else moves along the axis, each part
+// further than the one behind it. tests/exploded.test.mjs checks that no part ends up inside another.
+const RING_OUT = 0.6,
+  RING_FORWARD = 0.3,
+  LEG_OUT = 0.8;
+const AXIAL = [
+  [/^hub-cap/, 0.45], // the cap of a clamped hub comes off in front, everything else of the hub behind
+  [/^hub/, -1],
+  [/^feed-mast-cup/, 1.1],
+  [/^feed-mast-middle/, 0.95],
+  [/^feed-mast/, 0.8],
+  [/^feed-(pointer|index-ring|cartridge)/, 1.2],
+  [/^feed-disc/, 1.25],
+  [/^feed-(index-plate|bowl)|^secondary/, 1.45],
+  [/^feed-crown/, 1.7],
+  [/^feed-cap/, 2.3],
 ];
-const feedExplode = (id, a, s) =>
-  /^feed-leg/.test(id)
-    ? [Math.cos(a) * s, Math.sin(a) * s, 0.9 * s]
-    : [0, 0, s * (FEED_EXPLODE.find(([name]) => name.test(id))?.[1] ?? 1)];
 export function dishPoint(m, q) {
   if (!m.p.mountMode) return q;
   const offset = 75 + 16 - 45 ** 2 / (4 * m.focal);
@@ -83,20 +88,19 @@ export function explodeOffset(m, i) {
     const name = p.id.replace(/^mount-|-left$/g, ''),
       { x = 0, y = 0, z = 0, forward = 0 } = MOUNT_EXPLODE[name] || {},
       side = p.id.endsWith('-left') || m.p.mountSides === 1 ? -1 : 1,
-      // with one arm its base and yoke stay under the upright
-      carried = m.p.mountSides !== 2 && ['base', 'yoke', 'azimuth-knob'].includes(name) ? MOUNT_EXPLODE.upright.x : 0,
       f = rx([0, forward, 0], rad(m.p.elevation));
-    return rz([side * (x + carried), y + f[1], z + f[2]], rad(-m.p.azimuth));
+    return rz([side * x, y + f[1], z + f[2]], rad(-m.p.azimuth));
   }
   const a = i.a ?? 0,
     s = m.p.diameter * 0.16,
+    leg = /^feed-leg/.test(p.id),
+    // a leg stands on the outermost ring; a seam's screw goes with the petal its head sits in
+    row = leg ? m.layout.rows - 1 : Math.max(0, i.row ?? p.row),
+    out = s * (1 + RING_OUT * row + (leg ? LEG_OUT : 0)),
     delta =
-      p.kind === 'hub'
-        ? // the cap of a clamped hub comes off in front, everything else of it behind
-          [0, 0, p.id === 'hub-cap' ? 0.45 * s : -s]
-        : p.kind === 'feed'
-          ? feedExplode(p.id, a, s)
-          : [Math.cos(a) * s, Math.sin(a) * s, s * 0.3 * (Math.max(0, i.row ?? p.row) + 1)],
+      p.kind === 'hub' || (p.kind === 'feed' && !leg)
+        ? [0, 0, s * (AXIAL.find(([name]) => name.test(p.id))?.[1] ?? 1)]
+        : [Math.cos(a) * out, Math.sin(a) * out, s * RING_FORWARD * (row + 1)],
     o = dishPoint(m, [0, 0, 0]);
   // on a mount the whole dish moves forward, so that the hub stays in front of the cradle
   if (m.p.mountMode) delta[2] += DISH_FORWARD + s;

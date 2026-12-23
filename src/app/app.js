@@ -3,7 +3,17 @@
 import { VERSION, BUILD_ID } from '../core/version.js';
 import { PARAMS, defaults, limits, isAllowed, validate } from '../core/params.js';
 import { binarySTL, plateRows, manualPlates } from '../core/mesh.js';
-import { modelConfig, configId, encodeConfig, isBaseline, readConfig, resolveConfig, OLD_RIM } from '../core/config.js';
+import {
+  modelConfig,
+  configId,
+  encodeConfig,
+  isBaseline,
+  readConfig,
+  resolveConfig,
+  hadRods,
+  BOLTED,
+  OLD_RIM,
+} from '../core/config.js';
 import { rfSummary } from '../feed/rf.js';
 import { $, el, fill, facts, cautions, plural, download, inSight } from './dom.js';
 import { setupTips } from './tips.js';
@@ -359,7 +369,7 @@ function fixFor(suggestion, field) {
   return {
     label: 'Set ' + entries.map(([k, v]) => `${form.nameOf(k).toLowerCase()} to ${form.describe(k, v)}`).join(' and '),
     run(e) {
-      for (const [k, v] of entries) form.put(k, v);
+      for (const [k, v] of entries) form.change(k, v);
       form.refresh();
       edited(null, true);
       generate();
@@ -572,16 +582,34 @@ function prepare(text) {
   return { cfg, ...resolveConfig(cfg) };
 }
 async function load({ cfg, params, rows, unknown, replaced }) {
-  fillForm({ params, rows });
-  edited(null);
-  const m = await generate();
-  if (!m) throw Error(problem?.text || 'This design does not build.');
+  const put = (design, joins = false) => {
+    fillForm(design);
+    edited(null, joins);
+    return generate();
+  };
+  const seams = replaced.filter((x) => x !== OLD_RIM),
+    rim = replaced.includes(OLD_RIM);
+  let m = await put({ params, rows }),
+    bolted = false;
+  // Petals can be too narrow for the printed screws that took the place of an old joint. Then bolts work.
+  if (!m && seams.length) {
+    m = await put(resolveConfig(cfg, BOLTED), true);
+    bolted = Boolean(m);
+    if (!m) await put({ params, rows }, true);
+  }
+  const old = [];
+  if (seams.length)
+    old.push(
+      `Its ${seams.join(' and ')} became ${bolted ? 'bolts: its petals are too narrow for printed screws' : 'printed screws: this version no longer has them'}.`,
+    );
+  if (rim || hadRods(cfg))
+    old.push(
+      `Its feed now has printed legs${params.feedMode > 2 ? ' and a printed mast' : ''} instead of metal ones${rim ? ', and its rim got a frame band and a front lip for the legs' : ''}.`,
+    );
+  if (!m) throw Error([problem?.text || 'This design does not build.', ...old].join(' '));
   const text = [`Loaded ${shown.id}.`];
   if (unknown.length) text.push(`Left out ${unknown.join(', ')}, which this version does not have.`);
-  const seams = replaced.filter((x) => x !== OLD_RIM);
-  if (seams.length) text.push(`Its ${seams.join(' and ')} became printed screws: this version no longer has them.`);
-  if (replaced.includes(OLD_RIM))
-    text.push('Its rim got a frame band and a front lip: the legs that now carry the feed hook over them.');
+  text.push(...old);
   if (cfg.noArrangement || (rows && !m.manualPacking)) text.push('The plates were packed again.');
   if (configId(cfg) !== shown.id) text.push(`Its ID was ${configId(cfg)} where the code was made.`);
   text.push(start.printerDifference(params));

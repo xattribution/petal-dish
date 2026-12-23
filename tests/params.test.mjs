@@ -180,6 +180,13 @@ assert(same(DISH_IGNORES, defaults, { printSelection: { feed: false } }));
   assert(!('connections' in settled({ ...p, connections: { roots: { 0: 1 } } })), 'nothing is left of the hub');
   assert.deepEqual(connections.roots, { 0: 1 }, 'what was given is not changed');
 }
+// Behind the hub nothing printed holds the feed: its length and its turn do nothing there, so they are not offered.
+for (const k of ['phaseOffset', 'phaseUnits', 'feedSkew', 'feedCollar'])
+  assert.deepEqual(
+    [0, 1, 2, 3, 4].filter((feedMode) => applies(k, { ...defaults, feedMode })),
+    [1, 3, 4],
+    k,
+  );
 // Joints that are gone cannot be set: their numbers are refused, one by one too.
 for (const seamJoint of [1, 2, 3, 4]) {
   assert.equal(refusal({ ...defaults, seamJoint })?.field, 'seamJoint');

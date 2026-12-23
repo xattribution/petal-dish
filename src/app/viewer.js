@@ -731,7 +731,7 @@ export class Viewer {
         grid = [];
       for (let v = -r; v <= r; v += FLOOR_STEP) grid.push(-r, v, floor, r, v, floor, v, -r, floor, v, r, floor);
       this.add(this.overlays, new Float32Array(grid), { base: [0.15, 0.15, 0.17], grid: true });
-      this.notes.push({ floor: r, z: floor, text: `${FLOOR_STEP} mm squares` });
+      this.notes.push({ floor: true, text: `${FLOOR_STEP} mm squares` });
     }
     const inDish = (points) => new Float32Array(points.flatMap((q) => dishPoint(m, q)));
     if (this.focus && whole) {
@@ -938,7 +938,8 @@ export class Viewer {
     this.labels();
     this.captions();
   }
-  // Short captions over the assembly (dimensions, focus, floor scale), kept inside the view.
+  // Short captions over the assembly (dimensions, focus), kept inside the view. The scale of the floor stands in the corner
+  // below, like that of a map: on the floor itself it came to lie in front of the dish.
   captions() {
     const layer = this.noteLayer;
     if (!layer) return;
@@ -951,23 +952,22 @@ export class Viewer {
     while (layer.children.length < notes.length) layer.append(doc.createElement('span'));
     notes.forEach((note, i) => {
       const el = layer.children[i],
-        // the floor's caption stands at the visible corner nearest to the viewer
-        at = note.at ? [note.at] : [-1, 1].flatMap((a) => [-1, 1].map((b) => [a * note.floor, b * note.floor, note.z])),
-        spots = at
-          .map((q) => cam.toView(...q))
-          .map((v) => [
-            (((v[0] + this.pan[0]) / ((scale * width) / height) + 1) / 2) * width,
-            ((1 - (v[1] + this.pan[1]) / scale) / 2) * height,
-          ])
-          .filter(([x, y]) => x > 0 && y > 0 && x < width - 60 && y < height),
-        [x, y] = spots.reduce((a, b) => (b[1] > a[1] ? b : a), spots[0] || [0, 0]);
+        v = note.at && cam.toView(...note.at),
+        [x, y] = v
+          ? [
+              (((v[0] + this.pan[0]) / ((scale * width) / height) + 1) / 2) * width,
+              ((1 - (v[1] + this.pan[1]) / scale) / 2) * height,
+            ]
+          : [4, height],
+        // the style puts it 8 px to the right of its spot and centers it on the height; the floor's stands 12 px from both
+        // sides, where a message over the model covers it whole
+        margin = v ? 0 : 12;
       el.className = 'scene-note' + (note.floor ? ' floor' : '');
       el.textContent = note.text;
-      el.hidden = !spots.length || (note.floor && Math.cos(this.pitch) < 0.05);
-      // the style puts it 8 px to the right of its spot and centers it on the height
+      el.hidden = v ? !(x > 0 && y > 0 && x < width - 60 && y < height) : Math.cos(this.pitch) < 0.05;
       const half = el.offsetHeight / 2;
       el.style.left = Math.max(0, Math.min(x, width - el.offsetWidth - 8)).toFixed(1) + 'px';
-      el.style.top = Math.max(half, Math.min(y, height - half)).toFixed(1) + 'px';
+      el.style.top = Math.max(half, Math.min(y, height - half - margin)).toFixed(1) + 'px';
     });
   }
   // Plate numbers (and part names on single beds) as HTML over the layout view, each under its bed's nearest corner on screen.

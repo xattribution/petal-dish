@@ -1,5 +1,5 @@
 // Joints set one at a time: the choices that differ from the form's defaults, and the dialog that edits them.
-import { connectionCatalog } from '../core/connections.js';
+import { connectionCatalog, ownChoices, sameSeam } from '../core/connections.js';
 import { SEAM_JOINTS } from './form-layout.js';
 import { seamIcon, hubIcon } from './icons.js';
 import { $, el, plural, rove, arrowKeys, fill } from './dom.js';
@@ -15,7 +15,18 @@ export function createJoints({ form, changed, getModel, showJoint }) {
   const tidy = () => {
     for (const k of Object.keys(set)) if (!Object.keys(set[k]).length) delete set[k];
   };
-  const count = () => Object.values(set).reduce((n, v) => n + Object.keys(v).length, 0);
+  const GENERAL = ['seamJoint', 'seamBolt', 'rootThrough', 'mountThrough'],
+    general = () => Object.fromEntries(GENERAL.map((k) => [k, form.value(k)]));
+  // Whether a joint of the catalog is fastened another way than the form says for all of its kind. Choosing the same by
+  // hand is no difference.
+  const differs = (j, all = general()) =>
+    j.family === 'root'
+      ? (set.roots?.[j.index] ?? all.rootThrough) !== all.rootThrough
+      : j.family === 'mount'
+        ? (set.mounts?.[j.index] ?? all.mountThrough) !== all.mountThrough
+        : !sameSeam({ ...all, ...set.families?.[j.family], ...set.joints?.[j.id] }, all);
+  const differingFamilies = (all = general()) =>
+    Object.keys(set.families ?? {}).filter((f) => !sameSeam({ ...all, ...set.families[f] }, all));
 
   function current() {
     const scope = $('connection-scope').value,
@@ -59,15 +70,14 @@ export function createJoints({ form, changed, getModel, showJoint }) {
     changed(key);
     draw();
   }
-  const isOwn = ({ scope, j, family }) =>
-    scope === 'specific'
-      ? Boolean(
-          j &&
-          (hubFamily(family)
-            ? set[family === 'root' ? 'roots' : 'mounts']?.[j.index] !== undefined
-            : set.joints?.[j.id]),
-        )
-      : !hubFamily(family) && Boolean(set.families?.[family]);
+  // Whether "Same as the others" would change something.
+  function isOwn({ scope, j, family }) {
+    const all = general();
+    if (scope !== 'specific') return differingFamilies(all).includes(family);
+    if (!j || hubFamily(family)) return Boolean(j) && differs(j, all);
+    const others = { ...all, ...set.families?.[family] };
+    return !sameSeam({ ...others, ...set.joints?.[j.id] }, others);
+  }
 
   let drawn = '';
   function draw() {
@@ -91,7 +101,8 @@ export function createJoints({ form, changed, getModel, showJoint }) {
         ).map(({ name, value, icon }) => {
           const b = el('button', { type: 'button', role: 'radio', 'data-value': value, innerHTML: icon });
           b.append(el('span', {}, name));
-          b.onclick = () => commit(value, Number($('connection-size').value));
+          // a printed screw keeps the general bolt size, so that it is the same joint as every other one
+          b.onclick = () => commit(value, value === 5 ? form.value('seamBolt') : Number($('connection-size').value));
           return b;
         }),
       );
@@ -115,9 +126,10 @@ export function createJoints({ form, changed, getModel, showJoint }) {
   }
   // Under the seam cards: how many seams do not follow them. In the last section: all joints.
   function overview(catalog = catalogOf()) {
-    const seams = catalog.filter((j) => !hubFamily(j.family)),
-      own = seams.filter((j) => set.families?.[j.family] || set.joints?.[j.id]).length,
-      families = Object.keys(set.families || {}).map((f) => NAMES[f]);
+    const all = general(),
+      other = catalog.filter((j) => differs(j, all)),
+      own = other.filter((j) => !hubFamily(j.family)).length,
+      families = differingFamilies(all).map((f) => NAMES[f]);
     const place = form.slots['seam-overrides'];
     fill(
       place,
@@ -134,7 +146,7 @@ export function createJoints({ form, changed, getModel, showJoint }) {
           el('button', { type: 'button', id: 'seam-overrides-clear', onclick: clearSeams }, 'Clear'),
         ),
     );
-    const n = count();
+    const n = other.length;
     fill(
       form.slots['joint-overview'],
       el(
@@ -152,7 +164,7 @@ export function createJoints({ form, changed, getModel, showJoint }) {
     );
   }
   const seamScope = () => {
-    const f = Object.keys(set.families || {});
+    const f = differingFamilies();
     return f.includes('radial') ? 'radial' : f.includes('ring') ? 'ring' : 'specific';
   };
   function clearSeams() {
@@ -194,13 +206,16 @@ export function createJoints({ form, changed, getModel, showJoint }) {
     cards.querySelector('[tabindex="0"]')?.focus();
   };
   $('connection-clear').onclick = () => {
-    if (!count()) return;
+    if (!Object.keys(set).length) return;
     set = {};
     changed(null);
     draw();
   };
   return {
-    settings: () => (count() ? { connections: structuredClone(set) } : {}),
+    settings() {
+      const connections = ownChoices(set, general());
+      return connections ? { connections: structuredClone(connections) } : {};
+    },
     restore(connections) {
       set = structuredClone(connections || {});
       tidy();

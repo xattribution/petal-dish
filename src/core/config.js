@@ -6,6 +6,7 @@
 // off); a setting missing from BASE is always carried in the code. A new dictionary needs a new tag (P2). Pure (no DOM, no geometry kernel): the page, the engine and Node all use it.
 import { deflateSync, inflateSync } from 'fflate';
 import { defaults, validate } from './params.js';
+import { ownChoices, sameSeam } from './connections.js';
 import { rimForLegs } from '../feed/leg-size.js';
 import { VERSION } from './version.js';
 export const TAG = 'P1.';
@@ -129,6 +130,8 @@ export const OLD_SEAMS = Object.freeze({
   4: 'wedge keys',
 });
 const NEW_SEAM = 5;
+// What they get instead where the petals are too narrow for a printed screw.
+export const BOLTED = 0;
 // In `replaced`, for a design with a feed whose rim had no hold for the printed legs and was changed for them.
 export const OLD_RIM = 'rim';
 // Preset deflate dictionary: the text codes are made of, most common last. It roughly halves a typical code.
@@ -320,9 +323,17 @@ export function readConfig(input) {
   if (/\bP1(\.|$)/i.test(text)) throw damaged();
   throw Error('Paste a PETAL code, a link with one, or a configuration file.');
 }
+// Whether a design is from when the feed hung on aluminum rods and stood on a metal tube. Its code does not say so: the
+// version in it is 6.0 before and after. A clamped hub, a printed screw and its clearance came with the printed legs, so a
+// design with a feed and none of these counts as old, even a new one with a screwed hub and bolts at every seam.
+export const hadRods = ({ p, c }) =>
+  p.feedMode > 0 &&
+  !('hubClamp' in p || 'screwPlay' in p) &&
+  ![p, ...Object.values(c?.families ?? {}), ...Object.values(c?.joints ?? {})].some((x) => x.seamJoint === NEW_SEAM);
 // Settings to build from a configuration (validated), its hand arrangement, any settings this version lacks, and what this
-// version put in the place of something else (`replaced`): the names of seam methods that are gone, and OLD_RIM.
-export function resolveConfig(cfg) {
+// version put in the place of something else (`replaced`): the names of seam methods that are gone, and OLD_RIM. `seam` is
+// what takes the place of those methods.
+export function resolveConfig(cfg, seam = NEW_SEAM) {
   const params = { ...defaults };
   for (const k in BASE) if (k in defaults) params[k] = BASE[k];
   const unknown = [],
@@ -331,15 +342,16 @@ export function resolveConfig(cfg) {
     if (k in defaults) params[k] = v;
     else if (!RETIRED.includes(k)) unknown.push(k);
   if (cfg.c) params.connections = structuredClone(cfg.c);
-  for (const seam of [
+  for (const choice of [
     params,
     ...Object.values(params.connections?.families ?? {}),
     ...Object.values(params.connections?.joints ?? {}),
   ])
-    if (OLD_SEAMS[seam.seamJoint]) {
-      replaced.add(OLD_SEAMS[seam.seamJoint]);
-      seam.seamJoint = NEW_SEAM;
+    if (OLD_SEAMS[choice.seamJoint]) {
+      replaced.add(OLD_SEAMS[choice.seamJoint]);
+      choice.seamJoint = seam;
     }
+  const anew = replaced.size > 0;
   // The feed hangs on legs that hook over the rim. Earlier designs held it with rods and could have any rim.
   const rim = params.feedMode ? rimForLegs(params) : null;
   if (rim) {
@@ -348,9 +360,15 @@ export function resolveConfig(cfg) {
   }
   params.printSelection = Object.fromEntries(PRINT_KEYS.map((k) => [k, !(cfg.s || []).includes(k)]));
   validate(params);
+  // A choice for single seams that only repeats the general one is none, so its petals are not variants. An old joint can
+  // have become that. With none left, a petal placed by hand goes by its plain name.
+  const own = ownChoices(params.connections, params, anew ? sameSeam : undefined),
+    name = params.connections && !own ? (copy) => copy.replace(/^(petal-\d+)-variant-1:/, '$1:') : (copy) => copy;
+  delete params.connections;
+  if (own) params.connections = own;
   return {
     params,
-    rows: cfg.pl ? cfg.pl.map(([copy, plate, x, y, yaw]) => ({ copy, plate, x, y, yaw })) : null,
+    rows: cfg.pl ? cfg.pl.map(([copy, plate, x, y, yaw]) => ({ copy: name(copy), plate, x, y, yaw })) : null,
     unknown,
     replaced: [...replaced],
   };

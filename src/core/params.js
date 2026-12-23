@@ -30,6 +30,8 @@ const anyThrough = (all, single) => all === 1 || Object.values(single || {}).inc
 const anyInsert = (all, single) => all === 0 || Object.values(single || {}).includes(0);
 const always = () => true;
 const feed = (p) => p.feedMode > 0;
+// Behind the hub nothing printed holds the feed, so its length and its turn reach no part and no text.
+const heldFeed = (p) => p.feedMode > 0 && p.feedMode !== 2;
 const collector = (p) => p.feedMode === 3;
 // The quarter-wave insert for a feed's throat goes with the layouts that hold the feed by its outside.
 const cartridge = (p) => p.polarizer > 0 && (p.feedMode === 1 || p.feedMode === 3);
@@ -179,7 +181,7 @@ export const PARAMS = {
     def: 0,
     values: [0, 1],
     affects: ['feed'],
-    when: feed,
+    when: heldFeed,
     label: 'Phase center units',
     tab: 'feed',
   },
@@ -206,7 +208,7 @@ export const PARAMS = {
     min: -150,
     max: 150,
     affects: ['feed'],
-    when: feed,
+    when: heldFeed,
     label: 'Feed length',
     tab: 'feed',
   },
@@ -638,7 +640,7 @@ export const PARAMS = {
     min: -90,
     max: 90,
     affects: ['pose'],
-    when: (p) => p.feedMode > 0 && !p.polarization,
+    when: (p) => heldFeed(p) && !p.polarization,
     label: 'Polarization angle',
     unit: '°',
     tab: 'feed',
@@ -647,7 +649,7 @@ export const PARAMS = {
     def: 1,
     values: [0, 1],
     affects: ['feed'],
-    when: (p) => p.feedMode > 0 && p.feedMode !== 2,
+    when: heldFeed,
     label: 'Feed collar',
     tab: 'feed',
   },

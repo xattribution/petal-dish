@@ -176,12 +176,14 @@ export const plateRowsFor = (m) =>
     const e = m.estimate?.plates?.[i],
       kinds = new Map();
     for (const q of plate.placements) {
-      const one = { panel: 'petal', mount: 'mount part', feed: 'feed part', hub: 'hub' }[q.part.kind] ?? 'small part';
+      const hub = q.part.id === 'hub-cap' ? 'hub cap' : m.p.hubClamp ? 'hub plate' : 'hub',
+        one = { panel: 'petal', mount: 'mount part', feed: 'feed part', hub }[q.part.kind] ?? 'small part';
       kinds.set(one, (kinds.get(one) || 0) + 1);
     }
     return {
       name: 'Plate ' + (i + 1),
-      parts: [...kinds].map(([one, n]) => (one === 'hub' && n === 1 ? 'hub' : plural(n, one))).join(', '),
+      // there is one hub, so its parts are not counted
+      parts: [...kinds].map(([one, n]) => (/^hub/.test(one) ? one : plural(n, one))).join(', '),
       count: plate.placements.length,
       filament: ownFilament(plate, m.p),
       grams: e?.grams,

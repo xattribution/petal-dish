@@ -222,7 +222,8 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
             'aria-label': name,
           }),
       );
-      if (f.units) places[f.units[0]] = { field: { key: f.units[0], name }, box, tab, group };
+      if (f.units)
+        places[f.units[0]] = { field: { key: f.units[0], name, unitOf: key, size: f.units[2] }, box, tab, group };
     }
     box.dataset.key = key;
     places[key] = { field: f, box, tab, group, draw };
@@ -303,6 +304,17 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     return places[key]?.field.stock ? rounded(v) : v;
   };
   const values = () => Object.fromEntries(Object.keys(defaults).map((k) => [k, value(k)]));
+  // The unit of a number changes to `to`: the length stays, so the number changes with it. While the size of the other unit
+  // is not known the number says nothing, and the field goes back to its default.
+  function convert(key, to) {
+    const { unitOf, size } = places[key].field,
+      node = $(unitOf);
+    if (to === settings[key] || node.value.trim() === '') return;
+    const mm = size(values()),
+      v = Number(node.value);
+    node.value = mm ? Number((to ? v / mm : v * mm).toFixed(to ? 5 : 2)) : defaults[unitOf];
+  }
+  // Show a value, as it is.
   function put(key, v, p) {
     const node = $(key),
       f = places[key]?.field ?? {};
@@ -331,6 +343,7 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
       const range = $(key + '-range');
       if (range) range.disabled = !on;
       visible.set(at.box, visible.get(at.box) || on);
+      if (at.field.unitOf) for (const o of $(key).options) o.disabled = o.value !== '0' && !at.field.size(p);
       at.draw?.();
     }
     for (const [box, on] of visible) box.hidden = !on;
@@ -357,7 +370,10 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
       range = $(key + '-range'),
       units = $(key + '-units'),
       auto = $(key + '-auto');
-    node.addEventListener('input', () => input(key));
+    node.addEventListener('input', () => {
+      if (places[key]?.field.unitOf) convert(key, value(key));
+      input(key);
+    });
     if (node.type === 'number')
       node.addEventListener('change', () => {
         if (!isAllowed(key, value(key))) settled(key);
@@ -422,6 +438,11 @@ export function createForm({ root, nav, changed, typing, settled, tabShown }) {
     values,
     value,
     put,
+    // The page changes a setting for the person, as they would do it by hand.
+    change(key, v) {
+      if (places[key]?.field.unitOf) convert(key, v);
+      put(key, v);
+    },
     refresh,
     offered,
     clearError,

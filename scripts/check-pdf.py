@@ -10,6 +10,8 @@ for name in sys.argv[1:] or ['default','custom','secondary','collector','mixed',
     # The configuration ID is on every page and the full code (wrapped) on the build record page.
     assert f"configuration {meta['config']['id']}" in text and text.count(meta['config']['id'])>=len(reader.pages),(name,'configuration id')
     assert meta['config']['code'] in ''.join(text.split()),(name,'configuration code')
+    # **bold** in the texts is set in bold.
+    assert '**' not in text,(name,'asterisks')
     for p in meta['parts']:
         if p.get('printIncluded') is False:assert 'Reuse compatible existing parts' in text;continue
         assert f"{p['id']}_qty-{p['qty']}.stl" in text,(name,p)

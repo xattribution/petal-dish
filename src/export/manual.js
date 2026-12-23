@@ -33,6 +33,43 @@ const clean = (s) =>
     .replace(/→/g, ' -> ')
     .replace(/[≤≥]/g, (c) => (c === '≤' ? '<=' : '>='))
     .replace(/[^\x20-\x7e\n]/g, ' ');
+// Text in lines of at most `width`, each a list of runs [text, bold]: **words** between double asterisks are bold.
+function linesOf(doc, s, width) {
+  if (!s.includes('**')) return doc.splitTextToSize(s, width).map((line) => [[line, false]]);
+  const measure = (text, bold) => {
+    doc.setFont('helvetica', bold ? 'bold' : 'normal');
+    return doc.getTextWidth(text);
+  };
+  return s.split('\n').flatMap((part) => {
+    // a word is a list of runs too: in "**LH**: left" the first one is half bold
+    const words = [[]];
+    part.split('**').forEach((run, i) =>
+      run.split(' ').forEach((text, k) => {
+        if (k) words.push([]);
+        if (text) words.at(-1).push([text, i % 2 === 1]);
+      }),
+    );
+    const lines = [[]];
+    let at = 0;
+    for (const word of words.filter((w) => w.length)) {
+      const long = word.reduce((sum, [text, bold]) => sum + measure(text, bold), 0),
+        space = at ? measure(' ', false) : 0;
+      if (at && at + space + long > width) {
+        lines.push([]);
+        at = 0;
+      }
+      word.forEach(([text, bold], k) => {
+        const line = lines.at(-1),
+          last = line.at(-1),
+          piece = (at && !k ? ' ' : '') + text;
+        if (last?.[1] === bold) last[0] += piece;
+        else line.push([piece, bold]);
+        at += measure(piece, bold);
+      });
+    }
+    return lines;
+  });
+}
 const hull = (pts) => {
   const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (p.length < 3) return p;
@@ -237,21 +274,27 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     header(title);
   };
   const text = (s, size = 10.5) => {
-    doc.setFont('helvetica', 'normal');
-    doc.setFontSize(size);
-    doc.setTextColor(40, 53, 62);
-    const lines = doc.splitTextToSize(clean(s), R - L),
-      step = size * 1.4;
-    for (const line of lines) {
-      if (y + step > B) {
-        page(section + ' - continued');
+    const step = size * 1.4,
+      style = () => {
         doc.setFont('helvetica', 'normal');
         doc.setFontSize(size);
         doc.setTextColor(40, 53, 62);
+      };
+    style();
+    for (const line of linesOf(doc, clean(s), R - L)) {
+      if (y + step > B) {
+        page(section + ' - continued');
+        style();
       }
-      doc.text(line, L, y);
+      let x = L;
+      for (const [run, bold] of line) {
+        doc.setFont('helvetica', bold ? 'bold' : 'normal');
+        doc.text(run, x, y);
+        x += doc.getTextWidth(run);
+      }
       y += step;
     }
+    doc.setFont('helvetica', 'normal');
     y += 8;
   };
   const heading = (s) => {
@@ -518,7 +561,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
   text(
     `Keep this manual and parameters.json with the matching kit. Interface ${INTERFACE_REVISION}. Do not mix regenerated parts with changed dimensions or clearances.`,
   );
-  text('Configuration code. Paste it into PETAL (Configuration, Load) to rebuild this exact kit:', 10);
+  text('Configuration code. Paste it into PETAL under Share, Load a design, to rebuild this exact kit:', 10);
   doc.setFont('courier', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(40, 53, 62);

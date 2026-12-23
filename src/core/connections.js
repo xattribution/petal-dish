@@ -28,6 +28,29 @@ export function seamChoice(p, frame, start, end, angle = 0) {
 }
 export const rootChoice = (p, index) => p.connections?.roots?.[index] ?? p.rootThrough;
 export const mountChoice = (p, index) => p.connections?.mounts?.[index] ?? p.mountThrough;
+// Whether two choices for a seam say the same. A printed screw has one size, so the bolt size beside it says nothing.
+export const sameSeam = (a, b) => a.seamJoint === b.seamJoint && (a.seamJoint === 5 || a.seamBolt === b.seamBolt);
+// The choices of `config` (p.connections) that differ from the design's own settings p, or undefined when none does.
+// `same` compares two seams, to the last number unless told otherwise. A joint's ID does not say which family it belongs
+// to, so single joints are left alone while a family differs.
+export function ownChoices(config, p, same = (a, b) => a.seamJoint === b.seamJoint && a.seamBolt === b.seamBolt) {
+  const seam = ({ seamJoint, seamBolt } = {}) => ({
+      seamJoint: seamJoint ?? p.seamJoint,
+      seamBolt: seamBolt ?? p.seamBolt,
+    }),
+    differing = (group, differs) =>
+      Object.fromEntries(Object.entries(group ?? {}).filter(([, choice]) => differs(choice))),
+    other = (choice) => !same(seam(choice), seam()),
+    families = differing(config?.families, other),
+    own = {
+      families,
+      joints: differing(config?.joints, Object.keys(families).length ? () => true : other),
+      roots: differing(config?.roots, (v) => v !== p.rootThrough),
+      mounts: differing(config?.mounts, (v) => v !== p.mountThrough),
+    },
+    left = Object.entries(own).filter(([, group]) => Object.keys(group).length);
+  return left.length ? Object.fromEntries(left) : undefined;
+}
 // Joint choices have no field of their own in the form, so these errors name none.
 export function validateConnections(config) {
   if (config === undefined) return;

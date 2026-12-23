@@ -204,6 +204,13 @@ const OLD = {
     'P1.gwib6RnAhKFpxjsvPwnsFeSsAvQ3RACciwz0gNKgQHAGZthEkOegweBSlFkGCYeizFwnYIEDjn0g2wcYslDh4NKCgvwioClALlK6APOQSkgQH6ISnFcM9IDhDhUIykwCxhdCQXhiDkiDnrkOcso10gMGcklmXqpHamZ6BtjVUIGAzJJkYNYAGgjihWemgDKKYW0tAA',
   levers:
     'P1.gwib6RnAhKFpxjsvPwnsFbxWoHoO7FdQqDgDc3AiyLfQcHEpyiyDBExRZq4TsAQCJwcg2wcY1FDh4NKCgvwiYNIAcpESCjjZIBWZIFmISnDmMdADRgRUICgzCRiBCAXhiTkgDXrmOshJ2UgPGOolmXmpHqmZ6RlAGwxgAgGZJcnAvAI0EMQLz0wB5RzD2loA',
+  // levers in the petals' seams, snap clips between the rings
+  mixed: 'P1.gwib6RkAhTHjERoPuGLRsLYW1SVGpmYwl8CYQJeAmWhBggg8oJGQNAUMUiSzwTZBE51FbS0A',
+  // snap clips and sixteen petals too narrow for a printed screw; levers in petals too large for the printer
+  narrow:
+    'P1.gwib6RnAhKFpxjsvPwnNK8amQANBnnYGZtBEkGeg3nYpyiyD-LsoM9cJWMCAYxvI9gGGJFQ4uLSgIL8IGPMgLjgJARlICQLMg6YxQzMQB6mcBElC9INzjIEeMPShAkGZSVCzIPzwxByQBj1zHeT0a6QHDOqSzLxUj9TM9AygdQYwgYDMkmRgBgEaCOKFZ6aAsothbS0A',
+  tooLarge:
+    'P1.gwib6RnAhKFpxjsvPwnNK5Ygs0GedgZm0ESQZ6DedinKLIP4uygz1wlYwIBjG8j2AYYkVDi4tKAgvwgY8yAuOAkBGUgJApw8oGnMDMRGKiZBKiHawRnGQA8Y-FCBoMwkqFEQfnhiDkiDnrkOcvI10gOGdElmXqpHamZ6BtA2A5hAQGZJMjB_AA0E8cIzU0C5xbC2FgA',
   oneSeam:
     'P1.VVRBDoIwEPwQrVAQ0KN6MNGD0QNnUKKbKJAGvfXvzrYl0Ft32m67Mzvr4FzGgK2OszDMzVYkZbqJRJGrlViXKhIqS0Jhs0DY1Jjpc777Tl3fWFKYrz28XTMPnrGDpp-jTNNnh9lkGwXrM0Tw8O07DL1GboTB-OTY7VkjxRKieOBKDWqYD1T1my_IIlq2tZJQYKSuPbb0fOGFeAIuNN7hGyTkqKIHuygx5g8',
 };
@@ -493,6 +500,28 @@ const SECTIONS = {
     assert.equal(p.text('seam-overrides'), '');
     assert.match(p.message(), /1 choice for single joints was dropped/);
     assert.equal(await resolved(p, 'connections'), undefined);
+    // every seam between two rings: the notice and the line below count the same joints
+    await p.set('diameter', 600);
+    await p.set('sectors', 8);
+    p.valid();
+    await open('ring');
+    await pick(0);
+    p.click('joints-close');
+    p.valid();
+    assert.match(p.text('seam-overrides'), /^16 seams are set differently \(every seam between rings\)\./);
+    assert.match(p.text('joint-count'), /^16 of 32 joints set by hand$/);
+    const variants = () => p.all('#parts .part-row').filter((b) => b.dataset.id.includes('variant')).length;
+    assert(variants() > 0);
+    // once every other seam is bolted too, none is different, and no petal is a variant
+    await p.pick('seamJoint', 0);
+    p.valid();
+    assert.equal(p.text('seam-overrides'), '');
+    assert.match(p.text('joint-count'), /all as above$/);
+    assert.equal(variants(), 0);
+    assert.equal(await resolved(p, 'connections'), undefined);
+    await open('ring');
+    assert(p.$('connection-inherit').disabled);
+    p.click('joints-close');
   },
   async feed(p) {
     await p.set('feedMode', 1);
@@ -510,6 +539,29 @@ const SECTIONS = {
     await p.settle();
     p.valid();
     assert.equal(p.$('rimBand').value, '3');
+    // a feed length in wavelengths is the same length: 60 mm at 12.2 GHz are 2.44 of them. Without a frequency there are none
+    const wavelengths = () => [...p.$('phaseUnits').options].find((o) => o.value === '1');
+    assert(wavelengths().disabled);
+    await p.set('frequencyGHz', 12.2);
+    await p.set('phaseOffset', 60);
+    p.valid();
+    const long = p.text('feed-facts');
+    assert(!wavelengths().disabled);
+    await p.set('phaseUnits', 1);
+    p.valid();
+    assert.equal(p.$('phaseOffset').value, '2.44169');
+    assert.equal(p.text('feed-facts'), long);
+    await p.set('phaseUnits', 0);
+    p.valid();
+    assert.equal(p.$('phaseOffset').value, '60');
+    // the frequency goes while the length is given in wavelengths: the way out does not call it that many millimeters
+    await p.set('phaseUnits', 1);
+    await p.set('frequencyGHz', 0);
+    assert.match(p.problem(), /Enter a frequency/);
+    p.d.querySelector('.field-error button').click();
+    await p.settle();
+    p.valid();
+    assert.deepEqual([p.$('phaseUnits').value, p.$('phaseOffset').value], ['0', '0']);
     // stock sizes in inches or millimeters are the same leg of a tripod
     const stand = async (i) => {
       p.$('mount-cards').children[i].click();
@@ -576,9 +628,24 @@ const SECTIONS = {
     p.w.location.hash = '#' + encodeConfig({ p: { feedMode: 1, rodDiameter: 8 } });
     await p.settle();
     p.valid();
-    assert.match(p.message(), /Its rim got a frame band and a front lip/);
+    assert.match(
+      p.message(),
+      /Its feed now has printed legs instead of metal ones, and its rim got a frame band and a front lip for the legs\./,
+    );
     assert(!/Left out/.test(p.message()), p.message());
     assert.equal(p.$('rimBand').value, '3');
+    // with the rim it needs and a mast; a design of today says nothing of the kind
+    p.w.location.hash =
+      '#' + encodeConfig({ p: { feedMode: 4, frequencyGHz: 12.2, diameter: 500, rimBand: 3, rimLip: 1 } });
+    await p.settle();
+    p.valid();
+    assert.match(p.message(), /Its feed now has printed legs and a printed mast instead of metal ones\./);
+    await p.start('dish');
+    p.w.location.hash =
+      '#' + encodeConfig({ p: { hubClamp: 1, feedMode: 4, frequencyGHz: 12.2, diameter: 500, rimBand: 3, rimLip: 1 } });
+    await p.settle();
+    p.valid();
+    assert.doesNotMatch(p.message(), /printed legs/);
   },
   // Left-hand, linear and right-hand: the page says which mark to set.
   async polarization(p) {
@@ -900,6 +967,7 @@ const SECTIONS = {
     for (const [old, says, one] of [
       [OLD.clips, /Its snap clips became printed screws: this version no longer has them\./, false],
       [OLD.levers, /Its seam levers became printed screws/, false],
+      [OLD.mixed, /Its seam levers and snap clips became printed screws/, false],
       [OLD.oneSeam, /Its seam levers became printed screws/, true],
     ]) {
       p.w.location.hash = '#' + old;
@@ -912,6 +980,11 @@ const SECTIONS = {
       assert.equal(p.$('seamJoint').value, one ? '0' : '5');
       assert(p.has('seam-screw') && p.has('hub') && !p.has('hub-cap'));
       assert.equal(p.text('seam-overrides') !== '', one);
+      assert.equal(/all as above$/.test(p.text('joint-count')), !one);
+      assert.equal(
+        p.all('#parts .part-row').some((b) => b.dataset.id.includes('variant')),
+        one,
+      );
       // what is shared from here on is the design as it is now
       p.click('share-open');
       assert.notEqual(p.$('config-code').value, old);
@@ -920,6 +993,26 @@ const SECTIONS = {
       await p.choose('bedPreset', '220,220,250'); // one of them was for another printer
       assert.equal(p.id(), base);
     }
+    // where the petals are too narrow for printed screws, the old joints become bolts; that is one step to undo
+    p.w.location.hash = '#' + OLD.narrow;
+    await wait(20);
+    await p.settle();
+    p.valid();
+    assert.match(p.message(), /Its snap clips became bolts: its petals are too narrow for printed screws\./);
+    assert.deepEqual([p.$('seamJoint').value, p.text('model-title')], ['0', '350 mm, 16 petals']);
+    await p.press('undo');
+    await p.settle();
+    p.valid();
+    assert.equal(p.id(), base);
+    // and a design that is refused all the same says what became of its joints too
+    p.w.location.hash = '#' + OLD.tooLarge;
+    await wait(20);
+    await p.settle();
+    assert.match(p.message(), /a seam is 405 mm long.* Its seam levers became printed screws: this version no longer/);
+    assert.match(p.problem(), /a seam is 405 mm long/);
+    assert.equal(p.$('seamJoint').value, '5');
+    await p.start('dish');
+    assert.equal(p.id(), base);
     const second = open('#P1.AAAA%');
     await second.ready();
     assert.match(second.message(), /incomplete or damaged/);

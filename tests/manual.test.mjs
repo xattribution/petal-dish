@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { inflateSync } from 'node:zlib';
 import { build, defaults } from '../src/dish/geometry.js';
 import { assemblyPDF, kit } from '../src/export/exports.js';
 import { BUILD_ID } from '../src/core/version.js';
@@ -50,11 +51,34 @@ const cases = [
   ],
   ['rings', { diameter: 600, rows: 2 }],
 ];
+// The strings of a PDF, page after page, without where they stand.
+const strings = (pdf) =>
+  [
+    ...Buffer.from(pdf)
+      .toString('latin1')
+      .matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g),
+  ]
+    .map(([, stream]) => inflateSync(Buffer.from(stream, 'latin1')).toString('latin1'))
+    .flatMap((page) =>
+      [...page.matchAll(/\(((?:\\.|[^\\)])*)\) Tj/g)].map(([, words]) => words.replace(/\\(.)/g, '$1')),
+    );
 for (const [name, changes] of cases) {
   if (process.argv[2] && process.argv[2] !== name) continue;
   const m = build({ ...defaults, ...changes }),
     pdf = assemblyPDF(m);
   assert.equal(new TextDecoder().decode(pdf.slice(0, 5)), '%PDF-');
+  // **bold** in the texts is set in bold, and what the manual sends the person to is on the page
+  const text = strings(pdf);
+  assert(text.length > 300 && text.includes('Print / fit / assembly'), name);
+  assert.deepEqual(
+    text.filter((x) => x.includes('**') || /Configuration, Load/.test(x)),
+    [],
+    name,
+  );
+  assert(
+    text.some((x) => /^To change one petal,$/.test(x)),
+    `${name}: bold words are a run of their own`,
+  );
   fs.writeFileSync(`tmp/pdfs/${name}.pdf`, Buffer.from(pdf));
   fs.writeFileSync(
     `tmp/pdfs/${name}.json`,
