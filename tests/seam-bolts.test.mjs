@@ -1,9 +1,10 @@
 // Bolted seams: stations close enough together and close to the rim, room for a washer, a nut and a nut driver at every
 // one in the assembled dish, seam faces that touch over their whole area without overlapping, and a chamfered front edge.
 import assert from 'node:assert/strict';
-import { build, boltY, defaults, rearDrop, seamBolt, stationFrame, zAt } from '../src/dish/geometry.js';
+import { build, defaults, rearDrop, seamBolt, stationFrame, zAt } from '../src/dish/geometry.js';
 import { connectionCoupon } from '../src/dish/coupons.js';
 import { solid, solidScope, cylinder } from '../src/core/solid.js';
+import { SCREW } from '../src/dish/seam-screw.js';
 import { RIM, rimReach } from '../src/dish/stiffeners.js';
 const rotate = (a) => (q) => [Math.cos(a) * q[0] - Math.sin(a) * q[1], Math.sin(a) * q[0] + Math.cos(a) * q[1], q[2]];
 // Area of a petal's face in its seam plane; side 1 is the seam at +h, -1 the one at -h.
@@ -38,13 +39,12 @@ for (const c of [
   { diameter: 500, sectors: 8, rows: 3, seamBolt: 4 },
   { diameter: 500, sectors: 8, rows: 3, staggerRings: 0 },
 ]) {
-  const m = build({ ...defaults, packPlates: 0, rimSupport: 0, ...c }),
+  const m = build({ ...defaults, seamJoint: 0, seamBolt: 3, packPlates: 0, rimSupport: 0, ...c }),
     p = m.p,
     { n, rows } = m.layout,
     h = Math.PI / n,
     R = p.diameter / 2,
     big = p.seamBolt === 4,
-    y = boltY(p),
     label = JSON.stringify(c),
     panels = m.parts.filter((x) => x.kind === 'panel');
   let stations = 0,
@@ -63,18 +63,27 @@ for (const c of [
         const radial = Math.hypot(...f.frame.o) < 1;
         if (radial) {
           const gaps = f.stations.slice(1).map((s, k) => s - f.stations[k]);
-          assert(Math.max(...gaps) <= 60.001, `${name}: bolts ${Math.max(...gaps).toFixed(1)} mm apart`);
-          assert(Math.max(...gaps) - Math.min(...gaps) < 1e-6, name + ': evenly spaced');
-          assert(Math.min(...gaps) >= (big ? 11 : 9), `${name}: bolts only ${Math.min(...gaps).toFixed(1)} mm apart`);
-          const first = f.stations[0] - f.start;
+          // what the hub or a ring seam holds counts as fastened: no stretch between is longer than 92 mm, and no more
+          // bolts than that takes
+          const from = part.row ? f.start : 54, // the root boss
+            free = [f.stations[0] - from, ...gaps, ...(outer ? [] : [f.end - f.stations.at(-1)])],
+            longest = Math.max(...free),
+            all = (outer ? f.stations.at(-1) : f.end) - from,
+            first = f.stations[0] - f.start;
+          assert(longest <= SCREW.span + 1e-6, `${name}: ${longest.toFixed(1)} mm without a bolt`);
+          assert.equal(
+            free.length,
+            Math.max(outer ? 1 : 2, Math.ceil(all / SCREW.span - 1e-6)),
+            name + ': as few as it takes',
+          );
+          // 20 mm in at least, or as far as the upper flange of an outer ring needs to get deep enough for the washer
+          assert(first > 19.99, `${name}: first bolt ${first.toFixed(1)} mm in`);
+          assert(
+            f.end - f.stations.at(-1) >= 11.99,
+            `${name}: a bolt ${(f.end - f.stations.at(-1)).toFixed(1)} mm from the end`,
+          );
           if (gaps.length)
-            // 20 mm in, or as far as the upper flange of an outer ring needs to get deep enough for the washer
-            assert(first > 19.99 && first < (n > 8 ? 34 : 22), `${name}: first bolt ${first.toFixed(1)} mm in`);
-          else {
-            // one bolt, only where two washers and a nut driver do not fit side by side, and about as far from both ends
-            assert(f.end - f.start < (big ? 62 : 60), `${name}: one bolt on ${(f.end - f.start).toFixed(1)} mm`);
-            assert(first > 19.8 && f.end - f.stations[0] > 21.8, `${name}: only bolt ${first.toFixed(1)} mm in`);
-          }
+            assert(Math.min(...gaps) >= (big ? 11 : 9), `${name}: bolts only ${Math.min(...gaps).toFixed(1)} mm apart`);
           if (outer) {
             toRim = R - f.stations.at(-1);
             assert(
@@ -85,7 +94,7 @@ for (const c of [
         }
         for (const k of f.stations.keys()) {
           const F = stationFrame(f, k),
-            pt = (t) => at(F(t, y, 0)),
+            pt = (t) => at(F(t, 0, 0)),
             hits = (r, a, b) => dish.intersect(cylinder(pt(a), pt(b), r, 32)).raw.volume();
           stations++;
           assert(hits(seamBolt(p).holeR - 0.2, 0, 5.5) < 0.001, name + ': bore open');
@@ -133,17 +142,21 @@ for (const c of [
 }
 // A seam with a single bolt still gets a strip to test it with.
 {
-  const [strip] = connectionCoupon(build({ ...defaults, diameter: 500, sectors: 6, rows: 3, packPlates: 0 }));
+  const [strip] = connectionCoupon(
+    build({ ...defaults, seamJoint: 0, diameter: 500, sectors: 6, rows: 3, packPlates: 0 }),
+  );
   assert(strip.mesh.f.length > 100, `fit strip of a one-bolt seam: ${strip.mesh.f.length} triangles`);
 }
 // Strips for joints that differ from the rest are single pieces and stand flat on the bed, on the petal's own flange.
 for (const o of [
   { diameter: 500, sectors: 6, rows: 3, seamBolt: 4, connections: { families: { radial: { seamBolt: 3 } } } },
-  { diameter: 500, sectors: 8, rows: 2, connections: { families: { radial: { seamBolt: 4 } } } },
-  { diameter: 500, connections: { families: { radial: { seamBolt: 4 } } } },
-  { diameter: 600, rows: 2, connections: { families: { ring: { seamJoint: 1 } } } },
+  { diameter: 500, sectors: 8, rows: 2, seamBolt: 3, connections: { families: { radial: { seamBolt: 4 } } } },
+  { diameter: 500, seamBolt: 3, connections: { families: { radial: { seamBolt: 4 } } } },
+  { diameter: 600, rows: 2, connections: { families: { ring: { seamJoint: 5 } } } },
+  { diameter: 600, rows: 2, seamJoint: 5 },
+  { diameter: 600, rows: 2, seamJoint: 5, connections: { families: { ring: { seamJoint: 0 } } } },
 ]) {
-  const m = build({ ...defaults, bedX: 350, bedY: 350, bedZ: 350, packPlates: 0, resolution: 10, ...o }),
+  const m = build({ ...defaults, bedX: 350, bedY: 350, bedZ: 350, seamJoint: 0, packPlates: 0, resolution: 10, ...o }),
     strips = connectionCoupon(m).filter((c) => /strip/.test(c.id));
   assert(strips.length >= 2, JSON.stringify(o));
   for (const { id, output } of strips)

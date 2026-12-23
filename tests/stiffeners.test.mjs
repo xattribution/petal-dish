@@ -68,13 +68,13 @@ const cases = [
   {},
   { rimLip: 0, ribs: 2 },
   { rimBand: 2, ribs: 1, rimLip: 3 },
-  { rimBand: 3, ribs: 3, seamJoint: 1 },
+  { rimBand: 3, ribs: 3, seamJoint: 0 },
   { rimBand: 2, fd: 0.25, rimDepth: 30 },
   { rimBand: 3, fd: 0.25, rimDepth: 6 },
   { rimBand: 2, fd: 0.8, ribs: 1, rearStyle: 1 },
   { rimBand: 2, ribs: 1, diameter: 600, sectors: 8, bedX: 300, bedY: 300, bedZ: 330 },
-  { rimBand: 3, ribs: 1, diameter: 600, sectors: 8, rows: 2, seamJoint: 3 },
-  { rimBand: 1, ribs: 3, feedMode: 1, seamJoint: 2, mountMode: 1 },
+  { rimBand: 3, ribs: 1, diameter: 600, sectors: 8, rows: 2, seamJoint: 5 },
+  { rimBand: 1, ribs: 3, feedMode: 1, hubClamp: 0, mountMode: 1 },
 ];
 for (const c of cases) {
   const m = build({ ...defaults, ...c }),

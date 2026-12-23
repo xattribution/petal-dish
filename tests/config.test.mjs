@@ -18,7 +18,7 @@ import {
 } from '../src/core/config.js';
 import { VERSION } from '../src/core/version.js';
 const ID = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/,
-  ALL = { feed: true, mount: true, clip: true, lever: true, wedge: true };
+  ALL = { feed: true, mount: true, screw: true };
 const roundTrip = (cfg) => readConfig(encodeConfig(cfg));
 
 // Defaults are the baseline: an empty code whose ID is fixed.
@@ -53,8 +53,8 @@ const cases = [
     mountMode: 1,
     mountBase: 2,
     legDiameter: 19.05,
-    seamJoint: 3,
-    connections: { families: { ring: { seamJoint: 0, seamBolt: 4 } } },
+    seamJoint: 0,
+    connections: { families: { ring: { seamJoint: 5, seamBolt: 4 } } },
     printSelection: { ...ALL, mount: false },
   },
 ];
@@ -64,7 +64,8 @@ for (const c of cases) {
     cfg = configOf(p),
     code = encodeConfig(cfg),
     back = roundTrip(cfg);
-  assert(code.startsWith('P1.') && code.length < 250, code);
+  // short enough to paste into a chat; the longest carries 26 settings
+  assert(code.startsWith('P1.') && code.length < 270, `${code.length}: ${code}`);
   assert.equal(back.app, VERSION);
   assert.equal(configId(back), configId(cfg));
   assert.equal(encodeConfig(back), code);
@@ -239,6 +240,8 @@ for (const [text, message] of [
     sectors: 0,
     rows: 0,
     seamJoint: 0,
+    seamBolt: 3,
+    hubClamp: 0,
     packPlates: 1,
     rimBand: 0,
     ribs: 0,

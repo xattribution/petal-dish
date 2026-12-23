@@ -1,7 +1,17 @@
 // The settings table (PARAMS): every entry is complete, what is derived from it agrees with it, and validate() names the
 // setting, says the range in plain words and suggests a value that works.
 import assert from 'node:assert/strict';
-import { PARAMS, defaults, limits, isAllowed, allowedText, applies, reaches, validate } from '../src/core/params.js';
+import {
+  PARAMS,
+  defaults,
+  limits,
+  isAllowed,
+  allowedText,
+  applies,
+  reaches,
+  settled,
+  validate,
+} from '../src/core/params.js';
 import { BASE, AIM } from '../src/core/config.js';
 import { memoKey, DISH_IGNORES, FEED_IGNORES, MOUNT_MESH_IGNORES } from '../src/core/memo-keys.js';
 import { SettingError, errorToData, errorFromData } from '../src/core/setting-error.js';
@@ -69,8 +79,8 @@ for (const [change, field] of [
   [{ feedMode: 1, sectors: 8, feedLegs: 3 }, 'feedLegs'],
   [{ mountMode: 1, mountDrive: 1, elevation: 95 }, 'elevation'],
   [{ mountMode: 1, mountDrive: 1, elevation: -5 }, 'elevation'],
-  [{ mountMode: 1, mountDrive: 0, seamJoint: 1, elevation: -10 }, 'elevation'],
-  [{ seamJoint: 1, clipDetent: 2 }, 'clipDetent'],
+  [{ mountMode: 1, mountDrive: 0, elevation: -12 }, 'elevation'],
+  [{ seamJoint: 3 }, 'seamJoint'],
 ]) {
   const p = { ...defaults, ...change },
     e = refusal(p);
@@ -83,7 +93,6 @@ for (const [mount, elevation, stop] of [
   [{ mountDrive: 1 }, 200, 90],
   [{ mountDrive: 1 }, 95, 90],
   [{ mountDrive: 1 }, -50, 0],
-  [{ mountDrive: 0, seamJoint: 1 }, -50, -7.5],
   [{ mountDrive: 0 }, -50, -10],
   [{ mountDrive: 0 }, 200, 100],
 ]) {
@@ -132,7 +141,7 @@ for (const [ignored, mesh] of [
       );
 const same = (ignored, p, change) => memoKey(p, ignored) === memoKey({ ...p, ...change }, ignored);
 // what must not cost a rebuild
-assert(same(DISH_IGNORES, defaults, { rodDiameter: 8, frequencyGHz: 10, ribHeight: 4, clipMaterial: 1 }));
+assert(same(DISH_IGNORES, defaults, { rodDiameter: 8, frequencyGHz: 10, ribHeight: 4, screwPlay: 0.4 }));
 assert(same(DISH_IGNORES, FEED, { frequencyGHz: 10, feedPayload: 300, mountSides: 1, elevation: 60 }));
 assert(same(DISH_IGNORES, { ...defaults, segmentGoal: 0 }, { plateGap: 12 }));
 assert(same(FEED_IGNORES, FEED, { ribs: 3, plateGap: 12, bedX: 300 }));
@@ -141,7 +150,35 @@ assert(same(MOUNT_MESH_IGNORES, FEED, { feedMode: 0, sectors: 8, elevation: 60, 
 assert(!same(DISH_IGNORES, { ...defaults, segmentGoal: 1 }, { plateGap: 12 }), 'the packer picks the segmentation');
 assert(!same(DISH_IGNORES, { ...defaults, ribs: 1 }, { ribHeight: 4 }));
 assert(!same(DISH_IGNORES, { ...FEED, rodDiameter: 0 }, { feedPayload: 300 }), 'the payload picks the rods');
-assert(!same(DISH_IGNORES, defaults, { connections: { families: { ring: { seamJoint: 1 } } } }));
+assert(!same(DISH_IGNORES, defaults, { connections: { families: { ring: { seamJoint: 0 } } } }));
 assert(!same(DISH_IGNORES, defaults, { aSettingNobodyListed: 1 }), 'unknown settings count');
+// A clamped hub leaves its screws' settings out of the keys; with a screwed one they are in.
+const screwed = { ...defaults, hubClamp: 0 };
+for (const change of [{ hubFloat: 0.3 }, { rootThrough: 1 }, { mountThrough: 0 }, { hubFlat: 0 }])
+  assert(
+    same(DISH_IGNORES, defaults, change) && !same(DISH_IGNORES, screwed, change),
+    `${Object.keys(change)} belongs to the screwed hub`,
+  );
+assert(!same(DISH_IGNORES, defaults, { hubClamp: 0 }) && !same(FEED_IGNORES, FEED, { hubClamp: 0 }));
 assert(same(DISH_IGNORES, defaults, { printSelection: { feed: false } }));
+// A clamped hub decides these for itself, whatever a design says about them; a screwed one leaves them alone.
+{
+  const own = { rootThrough: 1, mountThrough: 0, hubFlat: 0, hubFloat: 0.2, rootSeat: 1 },
+    connections = { families: { ring: { seamJoint: 0 } }, roots: { 0: 1 }, mounts: { 1: 0 } },
+    p = { ...defaults, ...own, connections };
+  assert.equal(settled({ ...p, hubClamp: 0 }).connections, connections);
+  const q = settled(p);
+  assert.deepEqual(
+    Object.keys(own).map((k) => q[k]),
+    [0, 1, 1, 0, 0],
+  );
+  assert.deepEqual(q.connections, { families: connections.families }, 'the choices for single seams stay');
+  assert(!('connections' in settled({ ...p, connections: { roots: { 0: 1 } } })), 'nothing is left of the hub');
+  assert.deepEqual(connections.roots, { 0: 1 }, 'what was given is not changed');
+}
+// Joints that are gone cannot be set: their numbers are refused, one by one too.
+for (const seamJoint of [1, 2, 3, 4]) {
+  assert.equal(refusal({ ...defaults, seamJoint })?.field, 'seamJoint');
+  assert(refusal({ ...defaults, connections: { families: { ring: { seamJoint } } } }));
+}
 console.log(`PASS ${Object.keys(PARAMS).length} settings`);

@@ -6,7 +6,7 @@ import { BUILD_ID } from '../src/core/version.js';
 import { configInfo } from '../src/core/config.js';
 fs.mkdirSync('tmp/pdfs', { recursive: true });
 const cases = [
-  ['default', { mountMode: 1, seamJoint: 1 }],
+  ['default', { mountMode: 1 }],
   [
     'custom',
     {
@@ -18,6 +18,8 @@ const cases = [
       feedLegs: 4,
       frequencyGHz: 10,
       rearStyle: 1,
+      hubClamp: 0,
+      seamJoint: 0,
       mountThrough: 1,
       rootThrough: 1,
       hubFlat: 0,
@@ -37,15 +39,16 @@ const cases = [
       bedZ: 300,
       rows: 2,
       sectors: 8,
+      hubClamp: 0,
       connections: {
-        families: { radial: { seamJoint: 2, seamBolt: 4 }, ring: { seamJoint: 1 } },
+        families: { radial: { seamJoint: 0, seamBolt: 4 }, ring: { seamJoint: 5 } },
         roots: { 0: 1 },
         mounts: { 1: 0 },
       },
-      printSelection: { clip: false },
+      printSelection: { screw: false },
     },
   ],
-  ['wedge', { seamJoint: 4, diameter: 600, rows: 2 }],
+  ['rings', { diameter: 600, rows: 2 }],
 ];
 for (const [name, changes] of cases) {
   if (process.argv[2] && process.argv[2] !== name) continue;

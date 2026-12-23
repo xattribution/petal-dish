@@ -177,27 +177,33 @@ const clamp = { ...defaults, mountDrive: 0 };
   );
   console.log('PASS mount holes follow the selected bolt sizes and seats');
 }
-import { build, defaults, connectionCoupon, clipStrain, hardwareSchedule, binarySTL } from '../src/dish/geometry.js';
+import { build, defaults, connectionCoupon, hardwareSchedule, binarySTL } from '../src/dish/geometry.js';
 import { bounds } from '../src/core/mesh.js';
 import { scenePoint, dishPoint, sceneBounds } from '../src/core/scene.js';
 import { manifest, guide, scadSource } from '../src/export/exports.js';
 import { mountHardware } from '../src/mount/mount.js';
 fs.mkdirSync('tmp/system-validation', { recursive: true });
+// `screwed`: the hub whose petals are screwed on one by one, with its options
+const screwed = { hubClamp: 0 };
 for (const cfg of [
-  { mountMode: 1, mountDrive: 0, rootThrough: 1 },
-  { mountMode: 1, mountDrive: 0, headSeat: 1, nutSeat: 1, mountArcLock: 1, rootThrough: 1, rootSeat: 1, mountSeat: 1 },
+  { ...screwed, mountMode: 1, mountDrive: 0, rootThrough: 1 },
+  {
+    ...screwed,
+    ...{ mountMode: 1, mountDrive: 0, headSeat: 1, nutSeat: 1, mountArcLock: 1 },
+    ...{ rootThrough: 1, rootSeat: 1, mountSeat: 1 },
+  },
+  { mountMode: 1, mountDrive: 0, headSeat: 1, nutSeat: 1, mountArcLock: 1, mountSeat: 1 },
   { mountMode: 1, mountDrive: 0, mountBase: 0, standSeat: 1, headSeat: 1 },
   { mountMode: 1, mountDrive: 0, mountBase: 2, nutSeat: 1 },
-  { mountMode: 1, mountDrive: 0, mountThrough: 0 },
+  { ...screwed, mountMode: 1, mountDrive: 0, mountThrough: 0 },
   { mountMode: 1, mountDrive: 0, mountBase: 0, mountArcLock: 1 },
   { mountMode: 1, mountDrive: 0, mountArcLock: 1, elevation: -10 },
   { mountMode: 1, mountDrive: 0, mountBase: 0, elevation: 100 },
-  { mountMode: 1, mountDrive: 0, seamJoint: 1, elevation: -7.5 },
-  { mountMode: 1, mountDrive: 0, seamJoint: 3, elevation: -7.5, mountArcLock: 1 },
+  { mountMode: 1, mountDrive: 0, seamJoint: 0, elevation: -7.5 },
+  { ...screwed, mountMode: 1, mountDrive: 0, elevation: -10, mountArcLock: 1 },
   {
     mountMode: 1,
     mountDrive: 0,
-    seamJoint: 2,
     diameter: 600,
     bedX: 300,
     bedY: 300,
@@ -230,7 +236,7 @@ for (const cfg of [
     bedX: 300,
     bedY: 300,
     bedZ: 300,
-    seamJoint: 1,
+    seamJoint: 0,
     elevation: 10,
   },
 ]) {
@@ -282,6 +288,13 @@ for (const cfg of [
   assert.equal(manifest(m).mount.elevation, m.p.elevation);
   assert(mountHardware(m).length > 0);
   if (m.p.rootThrough && m.p.mountThrough) assert(!guide(m).includes('No heat-set inserts are needed.'));
+  // what holds the petals to the hub, and the hub to the mount
+  const list = manifest(m).hardware,
+    total = (item) => list.filter((x) => x.item === item).reduce((sum, x) => sum + x.quantity, 0);
+  assert.deepEqual(
+    ['external mount screw', 'external mount nut', 'external mount washer', 'root screw'].map(total),
+    m.p.hubClamp ? [4, 8, 8, 0] : [4, m.p.mountThrough ? 4 : 0, m.p.mountThrough ? 8 : 4, m.layout.n],
+  );
   if (!m.p.mountThrough) {
     const washer = manifest(m).hardware.find((x) => x.item === 'external mount washer');
     assert.equal(washer.quantity, 4);
@@ -300,17 +313,14 @@ for (const cfg of [
     if (part.kind === 'mount')
       fs.writeFileSync('tmp/system-validation/' + part.id + '.stl', Buffer.from(binarySTL(part.output)));
   }
-  if (m.p.seamJoint === 3)
-    for (const p of m.parts.filter((p) => p.kind === 'lever')) {
-      assert.equal(m.instances.filter((i) => i.part === p).length, p.installed);
-      assert.equal(p.qty, p.installed + p.spares);
-    }
-  if (m.p.seamJoint === 1 || m.p.seamJoint === 2) {
-    const p = m.parts.find((p) => p.kind === 'clip');
-    assert.equal(m.instances.filter((i) => i.part === p).length, p.installed);
-    assert.equal(p.qty, p.installed + p.spares);
-    assert(Math.abs(p.dim[2] - 10) < 0.001);
-    fs.writeFileSync('tmp/system-validation/clip.stl', Buffer.from(binarySTL(p.output)));
+  const screw = m.parts.find((p) => p.kind === 'screw');
+  assert.equal(Boolean(screw), m.p.seamJoint === 5);
+  if (screw) {
+    assert.equal(m.instances.filter((i) => i.part === screw).length, screw.installed);
+    assert.equal(screw.qty, screw.installed + screw.spares);
+    // on its flat: 27 mm long and 11.8 mm high
+    assert(Math.abs(Math.max(screw.dim[0], screw.dim[1]) - 27) < 0.01 && Math.abs(screw.dim[2] - 11.84) < 0.01);
+    fs.writeFileSync('tmp/system-validation/screw.stl', Buffer.from(binarySTL(screw.output)));
   }
   const snap = scadSource(m);
   assert(snap.includes('multmatrix'));
@@ -321,16 +331,20 @@ for (const cfg of [
     !!base,
   );
   assert.equal(manifest(m).mount.base, !!base);
-  console.log('PASS integrated mount, clips, source transforms, hardware and plates', cfg);
+  console.log('PASS integrated mount, seam screws, source transforms, hardware and plates', cfg);
 }
-for (const fit of [0, 0.05, 0.1]) {
-  const c = connectionCoupon(build({ seamJoint: 1, clipFit: fit }));
+// The fit test: every piece once, the screws lying on their flat, one for each clearance.
+for (const screwPlay of [0.2, 0.3, 0.45]) {
+  const c = connectionCoupon(build({ screwPlay, packPlates: 0 })),
+    tries = c.filter((x) => x.id.startsWith('seam-screw-play'));
   assert.equal(new Set(c.map((x) => x.id)).size, c.length);
-  assert(c.filter((x) => x.id.startsWith('seam-clip')).every((x) => Math.abs(bounds(x.output).size[2] - 10) < 0.001));
+  assert.equal(tries.length, 3);
+  assert(tries.every((x) => Math.abs(bounds(x.output).size[2] - 11.84) < 0.01));
+  assert(
+    tries.some((x) => x.id.endsWith(screwPlay.toFixed(2))),
+    'the set clearance is one of them',
+  );
 }
-assert.throws(() => build({ seamJoint: 1, clipDetent: 2 }), /strain/);
-assert.throws(() => build({ mountMode: 1, mountDrive: 0, seamJoint: 1, elevation: -10 }), /elevation/);
-assert(100 * clipStrain(defaults) < defaults.clipAllowableStrain);
 // Tripod: sockets fit the base for every leg size, bolts scale with the leg, and the leg length answers the dish.
 {
   const tri = (cfg) => build({ mountMode: 1, mountDrive: 0, mountBase: 2, ...cfg }).mount.tripod,
@@ -362,12 +376,12 @@ assert(100 * clipStrain(defaults) < defaults.clipAllowableStrain);
   assert(guide(build({ mountMode: 1, mountDrive: 0, mountBase: 2 })).includes('Leg sockets'));
   console.log('PASS tripod sockets, bolt sizes, leg length and leg clearance');
 }
-console.log('PASS strain gate, unique coupons and clip orientation');
+console.log('PASS unique coupons and screw orientation');
 // Hub-to-mount through bolts: grip from the hub rear to the nut in the front seat, or on top of a mast foot.
 {
   const { mountScrew, mountGrip, hubMountGrip, rootBottom } = await import('../src/dish/geometry.js');
-  const plain = build({}),
-    collector = build({ feedMode: 3 }),
+  const plain = build({ hubClamp: 0 }),
+    collector = build({ hubClamp: 0, feedMode: 3 }),
     t = collector.feed.mast,
     row = (m) => hardwareSchedule(m).find((r) => r.item === 'external mount screw');
   assert.equal(mountGrip(plain), hubMountGrip(plain.p, plain.layout.n));
@@ -390,10 +404,32 @@ console.log('PASS strain gate, unique coupons and clip orientation');
       guide(collector).includes(`as ${mountScrew(collector)} mm plus`),
   );
   assert(
-    guide(build({ rootThrough: 1, mountThrough: 1, feedMode: 1 })).includes(
+    guide(build({ hubClamp: 0, rootThrough: 1, mountThrough: 1, feedMode: 1 })).includes(
       'The petal roots and hub mount need no heat-set inserts (the feed support has its own M3 inserts).',
     ),
   );
+  // A clamped hub: the bolt goes in from the front, through the foot of a mast, cap, plate and the 12 mm cradle, and takes
+  // a washer at each end and the outer nut.
+  for (const o of [
+    {},
+    { mountBolt: 3 },
+    { mountBolt: 5, mountSeat: 1 },
+    { feedMode: 3 },
+    { feedMode: 3, mountBolt: 5, mountMode: 1 },
+  ]) {
+    const m = build({ packPlates: 0, ...o }),
+      { p } = m,
+      front = bounds(m.parts.find((x) => x.id === 'hub-cap').mesh).max[2],
+      head = m.feed?.mast ? front + m.feed.mast.flange : front - (p.mountSeat ? 0 : 5),
+      [washer, nut] = { 3: [0.5, 2.4], 4: [0.8, 3.2], 5: [1, 4.7] }[p.mountBolt],
+      need = head - (rootBottom(p) - 6) + 12 + 2 * washer + nut + 1.5,
+      length = Number(row(m).spec.match(/^M\d × (\d+)/)[1]);
+    assert(length >= need - 1e-6 && length < need + 6, `${JSON.stringify(o)}: ${length} mm for ${need.toFixed(1)} mm`);
+    assert(row(m).note.includes('hold the petals too') && row(m).quantity === 4);
+    const text = guide(m);
+    assert.equal(text.includes('the foot of the mast and the cap'), Boolean(m.feed?.mast), JSON.stringify(o));
+    assert(!/seats? in the hub front|heads? behind the adapter/.test(text), 'the heads are in front');
+  }
   // the arc lock with the largest clamp bolt: every mount part closed
   const arc = build({ mountMode: 1, mountDrive: 0, mountArcLock: 1, clampBolt: 10 });
   for (const part of arc.parts.filter((p) => p.kind === 'mount')) {
