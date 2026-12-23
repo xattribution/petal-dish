@@ -2,7 +2,7 @@
 // the root and mount holes.
 import { mountChoice } from '../core/connections.js';
 import { patch, zAt } from '../core/mesh.js';
-import { solid, cylinder, prism } from '../core/solid.js';
+import { solid, cylinder, prism, hullPoints } from '../core/solid.js';
 import { rootHole, mountHole, rootBottom, hubFace, hubSeatFloor } from './datums.js';
 const PI = Math.PI,
   TAU = 2 * PI;
@@ -37,6 +37,10 @@ export function hubTop(p, n) {
     },
   };
 }
+// A small groove in the front, from beside a mast's foot out to the edge, along the dish's x axis: the direction that is
+// level on the mount. Legs, crown and angle scales are set by it. `z`: the height of the front's edge.
+export const frontNotch = (z) =>
+  hullPoints([38.5, 52].flatMap((x) => [[x, 0, z - 1], ...[-4, 4].map((y) => [x, y, z + 3])]));
 export function hubSolid(p, n) {
   const bottom = rootBottom(p) - 6,
     top = rootBottom(p),
@@ -72,7 +76,7 @@ export function hubSolid(p, n) {
     .subtract(cylinder([0, 0, bottom - 1], [0, 0, top + 1], 15, 96))
     .union(center);
   // every hole in one subtraction: the cuts are disjoint, so their union is cheap and the hub is cut once
-  const cuts = [];
+  const cuts = [frontNotch(zAt(45, p))];
   for (let i = 0; i < n; i++) {
     const a = (i * TAU) / n,
       x = 52.5 * Math.cos(a),

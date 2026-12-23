@@ -2,7 +2,7 @@
 // it. A round column on a foot with the hub's four mount holes; the cable runs inside. A mast taller than the printer is
 // cut into pieces that screw together with the same kind of round thread as the crown and its cap.
 // Heights are along the dish axis; the bodies stand in their own frame, the foot's lower face at z = 0.
-import { cylinder, hullPoints, revolve, subtractAll } from '../core/solid.js';
+import { cylinder, hullPoints, revolve, subtractAll, unionAll } from '../core/solid.js';
 import { FASTENER } from '../core/params.js';
 import { SettingError } from '../core/setting-error.js';
 import { rad, rz } from '../core/scene.js';
@@ -17,6 +17,7 @@ import { CUP_WALL } from './polarization.js';
 //   wall    around the cable, at least      coax   radius of the hole in the cup's floor, at most
 //   joint   how much wider the column is at a joint      stud   length of its thread
 //   spread  over what height a column widens below a slim cup, at most
+//   head    room around a bolt's washer in the round end of a keyhole
 export const MAST = {
   flange: 6,
   footRadius: 38,
@@ -27,7 +28,10 @@ export const MAST = {
   joint: 5,
   stud: 14,
   spread: 80,
+  head: 0.6,
 };
+// Above a bolt's head the short leg of its hex key needs this much room (mm), by screw size.
+const KEY = { 3: 16, 4: 18, 5: 23 };
 // Radius of the column and of its bore.
 const columnFor = (diameter) => (diameter >= 800 ? [20, 10] : [15, 7]);
 export const cupDepthFor = (feed) => Math.min(25, Math.max(8, 0.4 * feed));
@@ -48,12 +52,17 @@ export function mastGeometry(p, cupRim, feed, n, shadow = 14) {
       );
     };
   if (H < F + 8) refuse('would sit inside the hub');
-  // The cup widens at 45 degrees from the column. Over a low mast that cone comes down toward the four mount bolts. Above
-  // the flange each needs a washer, a nut and up to 6.5 mm of screw end.
+  // The cup widens at 45 degrees from the column. Over a low mast that cone comes down toward the four mount bolts, on a
+  // 60 mm circle. Above the flange each has a washer and, on a clamped hub, a head and the hex key that turns it, else a
+  // nut and up to 6.5 mm of screw end.
   const bolt = FASTENER[p.mountBolt],
-    boltAt = 30 - bolt.washer / 2; // the washer's edge toward the axis, on the 60 mm bolt circle
-  if (cupRadius > boltAt && H - (cupRadius - boltAt) < F + 1 + bolt.nutH + 6.5)
-    refuse('stands so close to the hub that its cup would cover the mount nuts');
+    under = (r) => H - Math.max(0, cupRadius - r); // free height at a radius
+  if (
+    p.hubClamp
+      ? under(30 - bolt.washer / 2) < F + 1.5 + bolt.capK || under(28) < F + 1 + bolt.capK + KEY[p.mountBolt]
+      : cupRadius > 30 - bolt.washer / 2 && under(30 - bolt.washer / 2) < F + 1 + bolt.nutH + 6.5
+  )
+    refuse('stands so close to the hub that its cup would cover the mount bolts');
   let [column, bore] = columnFor(p.diameter),
     spread = 0;
   if (cupRadius < column) {
@@ -127,6 +136,28 @@ function cupGrip(m, z0, rimZ) {
     ],
   };
 }
+// Angle between the two ends of a keyhole: at the narrow end the washer rests on the flange, all but half a millimeter.
+export const keyTurn = (p) => {
+  const washer = FASTENER[p.mountBolt].washer / 2;
+  return 2 * Math.asin((2 * washer + MAST.head - 0.5) / 60);
+};
+// A hole of the foot for the mount bolt that stands at angle `a`. On a clamped hub the bolts hold the petals before the mast
+// comes: each hole is a keyhole, wide enough for the head with its washer at one end. The foot goes over the loosened bolts
+// and is turned clockwise, seen from the front, until they stop it; that is also the way they turn when they are tightened.
+function footHole(p, a) {
+  const { clear, washer } = FASTENER[p.mountBolt],
+    through = (angle, r) => {
+      const [x, y] = rz([30, 0, 0], angle);
+      return cylinder([x, y, -1], [x, y, MAST.flange + 1], r, 48);
+    },
+    narrow = clear / 2 + 0.05;
+  if (!p.hubClamp) return through(a, narrow);
+  const steps = 6,
+    slot = Array.from({ length: steps }, (_, k) =>
+      [k, k + 1].map((q) => through(a - (keyTurn(p) * q) / steps, narrow)).reduce((x, y) => x.union(y).hull()),
+    );
+  return unionAll([...slot, through(a - keyTurn(p), washer / 2 + MAST.head)]);
+}
 // The thread of a joint, 4 mm inside the column's face.
 const jointThread = (m) => ({ ...THREAD, r: m.column - 4 });
 // The pieces of the mast from the foot up, each in the frame of the whole.
@@ -171,10 +202,7 @@ export function mastBodies(p, m) {
     cylinder([0, 0, H + MAST.floor], [0, 0, height + 1], m.cupBore, 96),
     ...(grip ? grip.cuts : []),
   ];
-  for (let i = 0; i < 4; i++) {
-    const at = rz([30, 0, 0], Math.PI / 4 + (i * Math.PI) / 2);
-    cuts.push(cylinder([at[0], at[1], -1], [at[0], at[1], F + 1], FASTENER[p.mountBolt].clear / 2 + 0.05, 32));
-  }
+  for (let i = 0; i < 4; i++) cuts.push(footHole(p, Math.PI / 4 + (i * Math.PI) / 2));
   s = subtractAll(s, cuts);
   const t = jointThread(m),
     // Turned tight, a loose thread has gone on by this much: the socket is made that far back, so that the marks of the

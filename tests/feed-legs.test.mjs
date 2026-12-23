@@ -2,14 +2,16 @@
 // the dish and on each other, each is one body that prints without support, the hook goes on, and nothing meets the mount.
 import assert from 'node:assert/strict';
 import { build } from '../src/build.js';
-import { defaults, validate } from '../src/core/params.js';
+import { defaults, validate, FASTENER } from '../src/core/params.js';
 import { bounds, volume, zAt } from '../src/core/mesh.js';
 import { SettingError } from '../src/core/setting-error.js';
-import { solid, solidScope, box } from '../src/core/solid.js';
+import { solid, solidScope, box, cylinder } from '../src/core/solid.js';
 import { localPoint, scenePoint, aimMotion } from '../src/core/scene.js';
 import { rimSection } from '../src/dish/stiffeners.js';
 import { feedGeometry } from '../src/feed/feed.js';
-import { legProfile } from '../src/feed/rim-leg.js';
+import { legProfile, legPieces, sleeveBody, sleevePlace, standing, JOINT } from '../src/feed/rim-leg.js';
+import { mastBodies, keyTurn, MAST } from '../src/feed/mast.js';
+import { guide } from '../src/export/guide.js';
 import { FOOT, legSize, legCount, LEG_RIM } from '../src/feed/leg-size.js';
 import { PRESETS } from '../src/app/presets.js';
 import { BASE, configOf, resolveConfig, RETIRED, OLD_RIM } from '../src/core/config.js';
@@ -414,3 +416,80 @@ validate({ ...defaults, rimBand: 0 });
   assert.deepEqual(resolveConfig(configOf({ ...defaults, feedMode: 1 })).replaced, []);
 }
 console.log('PASS rims the legs can hold on to, and designs from before them');
+
+// 9. Legs in pieces can be put together: each sleeve goes onto the outer piece of its joint from the joint's end, far
+// enough to hook the pieces together, comes back over both without touching, and wedges a few millimeters past its place.
+for (const settings of [
+  { feedMode: 1, phaseOffset: -85 },
+  { diameter: 500, feedMode: 4, frequencyGHz: 12.2, feedOuter: 40 },
+  { diameter: 500, feedMode: 3 },
+  { diameter: 400, fd: 0.8, feedMode: 1, phaseOffset: -85 },
+  { diameter: 1000, feedMode: 1, phaseOffset: -85 },
+  { diameter: 1200, feedMode: 3 },
+]) {
+  const p = validate({ ...quick, ...settings }),
+    { layout } = build({ ...p, resolution: 10 }),
+    g = feedGeometry(p, layout),
+    { places } = g.leg;
+  assert(places.length, JSON.stringify(settings) + ' cuts its legs');
+  for (const bent of [true, false])
+    solidScope(() => {
+      const profile = legProfile(p, g.crownFace, g.crownRadius, bent),
+        pieces = legPieces(profile, places).map((s) => s.transform(standing(profile.size))),
+        sleeve = sleeveBody(profile.size, places);
+      places.forEach((f, i) => {
+        const meets = (d, ...others) => {
+            const s = sleeve.transform(([x, y, z]) => [x, y, z + d]).transform(sleevePlace(profile, f));
+            return others.reduce((sum, q) => sum + s.intersect(q).raw.volume(), 0);
+          },
+          free = JOINT.sleeve / 2 + 14; // here it is clear of the hook
+        for (let d = -JOINT.sleeve / 2 - 1; d <= free; d += 2)
+          assert(meets(d, pieces[i + 1]) < 0.01, `${JSON.stringify(settings)} joint ${i + 1}: on, at ${d}`);
+        for (let d = free; d >= 0; d -= 2)
+          assert(
+            meets(d, pieces[i], pieces[i + 1]) < 0.01,
+            `${JSON.stringify(settings)} joint ${i + 1}: back, at ${d}`,
+          );
+        assert(meets(-5, pieces[i]) > 1, `${JSON.stringify(settings)} joint ${i + 1}: it wedges`);
+      });
+    });
+  console.log('PASS the sleeves of a leg in', places.length + 1, 'pieces go on', JSON.stringify(settings));
+}
+
+// 10. On a clamped hub the mast goes over the heads and washers of the four bolts, turns clockwise and stops on their
+// shanks, with the washers on its foot. The hub's front shows where the first leg and the zero of the scales belong.
+for (const mountBolt of [3, 4, 5])
+  solidScope(() => {
+    const p = validate({ ...quick, diameter: 500, feedMode: 4, frequencyGHz: 12.2, feedOuter: 40, mountBolt }),
+      m = build({ ...p, resolution: 10 }),
+      [foot] = mastBodies(p, feedGeometry(p, m.layout).mast),
+      { washer } = FASTENER[mountBolt],
+      turned = (a) =>
+        foot.transform(([x, y, z]) => [Math.cos(a) * x - Math.sin(a) * y, Math.sin(a) * x + Math.cos(a) * y, z]),
+      bolts = (r, z0, z1) =>
+        [1, 3, 5, 7].map((k) => {
+          const [x, y] = [30 * Math.cos((k * Math.PI) / 4), 30 * Math.sin((k * Math.PI) / 4)];
+          return cylinder([x, y, z0], [x, y, z1], r, 48);
+        }),
+      meets = (s, list) => list.reduce((sum, q) => sum + s.intersect(q).raw.volume(), 0),
+      whole = keyTurn(p),
+      high = MAST.flange + 6;
+    assert(meets(turned(whole), bolts(washer / 2 + 0.3, -1, high)) < 0.01, `M${mountBolt}: the heads pass`);
+    for (let a = whole; a >= 0; a -= whole / 12)
+      assert(meets(turned(a), bolts(mountBolt / 2, -1, high)) < 0.01, `M${mountBolt}: free to turn`);
+    assert(meets(turned(-0.05), bolts(mountBolt / 2, -1, high)) > 1, `M${mountBolt}: it stops`);
+    const under = meets(foot, bolts(washer / 2, MAST.flange - 0.1, MAST.flange)) / 0.1,
+      ring = 4 * Math.PI * ((washer / 2) ** 2 - (mountBolt / 2) ** 2);
+    assert(under > 0.6 * ring, `M${mountBolt}: the washers bear on ${((100 * under) / ring).toFixed(0)}%`);
+    const cap = m.parts.find((q) => q.id === 'hub-cap'),
+      top = bounds(cap.mesh).max[2],
+      at = ([x, y]) =>
+        solid(cap.mesh)
+          .intersect(box([x, y, top - 0.25], [0.5, 0.3, 0.2]))
+          .raw.volume();
+    assert(at([42, 0]) < 0.05 && at([0, 42]) > 0.2, 'one notch, along the x axis');
+    const text = guide(m);
+    assert.match(text, /first leg goes on the petal that the small notch in the front of the hub points at/);
+    assert.match(text, /turn the mast clockwise until the bolts stop it/);
+    console.log(`PASS the mast goes over M${mountBolt} bolts and turns to its stop`);
+  });

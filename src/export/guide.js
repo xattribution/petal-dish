@@ -23,7 +23,7 @@ const M = (sizes) => and(sizes.map((s) => 'M' + s));
 function seamFit(m, f, method) {
   if (method === 5) {
     const screw = m.parts.find((x) => x.id === 'seam-screw');
-    return `**Printed screws.** ${screw.installed} screws with a ${2 * SCREW.outer} mm thread turn straight into the petals; the kit has ${screw.spares} spare. A cone under the knob sits in a cone in the petal and lines the two up, so nothing has to be measured. Print the screws lying on their flat side, solid, in ${filamentOf(screw, m.p).name}: standing up they are half as strong. If they turn too hard or wobble, change **Screw clearance** and print new screws. The petals stay as they are. A plain M4 × ${BUSH.bolt} bolt fits the same holes with the two bushes from FIT_TEST, M4-bush-seat in the cone and M4-bush-boss on the threaded end.`;
+    return `**Printed screws.** ${screw.installed} screws with a ${2 * SCREW.outer} mm thread turn straight into the petals${screw.printIncluded === false ? '. They are left out of this kit: use the ones you have' : `; the kit has ${screw.spares} spare`}. A cone under the knob sits in a cone in the petal and lines the two up, so nothing has to be measured. Print the screws lying on their flat side, solid, in ${filamentOf(screw, m.p).name}: standing up they are half as strong. If they turn too hard or wobble, change **Screw clearance** and print new screws. The petals stay as they are. A plain M4 × ${BUSH.bolt} bolt fits the same holes with the two bushes from FIT_TEST, M4-bush-seat in the cone and M4-bush-boss on the threaded end.`;
   }
   const sizes = seamSizes(f, [method]);
   return `**Bolts.** ${bySize(sizes, (s, B) => B.screw)} screws with a washer under the head and under the nut. Each nut lies loose on a flat seat. Hold it with a ${bySize(sizes, (s, B) => B.driver + ' mm')} wrench or nut driver and turn the screw from the other side.`;
@@ -140,13 +140,13 @@ function assembly(m, f) {
     'Scrape the first-layer edge off the seam faces of every petal. The rest of the faces stays as printed.',
     ...(p.hubClamp
       ? [
-          `Push the four M${M} bolts with washers through ${mast ? 'the foot of the mast and ' : ''}the cap from the front. Stand the cap, front down, in the middle of a table on ${mast ? `two stacks of books about ${seat} mm tall, the foot of the mast between them` : `a jar or box about ${seat} mm tall`}.`,
+          `Push the four M${M} bolts with washers through the cap from the front. Stand the cap, front down, in the middle of a table on a jar or box about ${seat} mm tall.${mast ? ' The mast comes later.' : ''}`,
           `Lay the ${rings ? 'petals of the inner ring' : 'petals'} face down around it, each nose on the rim of the cap.${rings ? ' Prop up their outer ends.' : ' Their rims lie on the table.'}`,
           `Put the plate over the bolts, pockets up, and turn a nut onto each one until it drops into its pocket. Leave everything loose: the petals must still move.`,
         ]
       : [
-          `Lay the ${rings ? 'petals of the inner ring' : 'petals'} face down on a soft, flat table.`,
-          'Put the hub on them and start all root screws. Leave them loose: the petals must still move.',
+          `${f.roots.through ? 'Push the root screws with their washers through the petals from the front; a strip of tape holds each one. ' : ''}Lay the ${rings ? 'petals of the inner ring' : 'petals'} face down on a soft, flat table.`,
+          `Put the hub on them and start all root ${f.roots.through ? (f.roots.blind ? 'screws and nuts' : 'nuts') : 'screws'}. Leave them loose: the petals must still move.`,
         ]),
     [
       `At every seam ${rings ? 'of this ring ' : ''}start the fasteners by hand, the one at the outer end first.`,
@@ -165,14 +165,15 @@ function assembly(m, f) {
     p.hubClamp
       ? `Turn the dish over and tighten the four bolts from the front: snug, about 0.5 N·m. The nuts cannot turn in their pockets.`
       : `Tighten the root screws. ${rootAccess(p, f.roots).trim()}`,
+    ...(p.hubClamp && mast ? ['Put the mast on now: see The feed on its mast.'] : []),
     p.hubClamp
-      ? `Put the ends of the bolts through ${m.mount ? 'the cradle of the mount' : 'your mount'}, with a washer and a second nut on each. The dish stays together when you take it off again.`
+      ? `Put the ends of the bolts through ${m.mount ? 'the cradle of the mount' : 'your mount'}, with a washer and a second nut on each.${m.feed ? ' The small notch in the front of the hub points to the side, level.' : ''} The dish stays together when you take it off again.`
       : mountAccess(m, f.mounts).trim(),
     `After the first hot day tighten ${screws ? 'every screw' : 'everything'} once more. Printed plastic settles.`,
   ];
   return [
     steps.map((text, i) => `${i + 1}. ${text}`).join('\n'),
-    `**To change one petal,** ${p.hubClamp ? 'open the four bolts by 4 mm' : 'take out its root screw'}, take out the fasteners of its seams and slide it outward.`,
+    `**To change one petal,** ${m.feed ? 'take off the leg that stands on it, ' : ''}${p.hubClamp ? 'open the four bolts by 4 mm' : 'take out its root screw'}, take out the fasteners of its seams and slide it outward.${rings ? ' An inner petal comes out only after the petals in front of it.' : ''}`,
     '**If a seam stays open,** do not force it. Screws close a wedge of about half a millimeter at the rim and a slight bow. A petal that is bent more, or a ring that does not close, is a matter of the printer: see Petal Z scale and FIT_TEST/SECTOR-GAUGE.md. A band around the rim does not close the seams either; it presses only on the outer ends.',
   ].join('\n\n');
 }
@@ -237,7 +238,7 @@ export function guideSections(m) {
     },
     {
       title: 'Inspection before a full article',
-      body: 'Record seam steps and dish profile before tightening, after tightening, at several elevations, and after thermal settling. A joint that fits a coupon does not prove a full petal will stay true. Check screw bearing on the flat seats, flange-root cracking, seat flatness and tool access on the test parts. Test repeated assembly and mark screws to reveal movement. Wind, water, UV, creep and transport loads are not qualified. Keep a foil-covered dish away from direct sunlight during handling because it can concentrate heat.',
+      body: `Record seam steps and dish profile before tightening, after tightening, at several elevations, and after thermal settling. A joint that fits a coupon does not prove a full petal will stay true. ${f.methods.includes(5) ? 'Check the cone, the thread and the root of the flange for white marks and cracks, and that the hex key turns freely.' : 'Check screw bearing on the flat seats, flange-root cracking, seat flatness and tool access on the test parts.'} Test repeated assembly and mark screws to reveal movement. Wind, water, UV, creep and transport loads are not qualified. Keep a foil-covered dish away from direct sunlight during handling because it can concentrate heat.`,
     },
     ...(m.mount ? [{ title: 'Aiming mount', body: mountText(m) }] : []),
     ...(m.feed ? [{ title: 'Feed support', body: feedGuide(m) }] : []),

@@ -33,7 +33,9 @@ export const FOOT = {
   ease: 0.03,
 };
 // The drawn leg is bent so that its free tip stands above its seat, by this share of the blade's length: 8 mm at 500 mm.
-export const PRESET = 0.03;
+// Pressed down, the tips push the crown up; legs that lie flat hold it down poorly, so they are bent less where they would
+// lift it by more than "lift" (mm).
+export const PRESET = { share: 0.03, lift: 1 };
 // The blade's openings start this far from its root and end this far before its tip.
 export const OPEN = { root: 22, tip: 14 };
 // The crown. Radius: from `radius` up to `most` in steps of `step`, until a leg fits the printer in one piece.

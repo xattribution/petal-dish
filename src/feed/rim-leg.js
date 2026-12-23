@@ -50,6 +50,28 @@ function rounded(points) {
     ]);
   });
 }
+// How a leg gives, in N per mm, from a frame model with hinged feet on a rim whose own softness was calculated with finite
+// elements at 500, 800 and 1200 mm (petals taken as glued together). `along` its blade, with the rim; `bend`: a push across
+// the tip. E = 2000 MPa, PETG or ASA. Calculated, not measured.
+export function legSprings(p, size, length, angle) {
+  const { thick, chord, root, tip } = size,
+    // the rim's own stiffness where a leg stands, along the radius and along the axis
+    at = Math.min(2, Math.max(0, p.diameter <= 800 ? (p.diameter - 500) / 300 : 1 + (p.diameter - 800) / 400)),
+    rim = [
+      [88, 70, 60],
+      [19.6, 15, 12],
+    ].map((k) => k[Math.floor(at)] + (at % 1) * ((k[Math.floor(at) + 1] ?? 0) - k[Math.floor(at)])),
+    [c, s] = [Math.cos(angle), Math.sin(angle)],
+    E = 2000,
+    area = 2 * chord * thick,
+    deep = area * ((root + tip) / 4 - chord / 2) ** 2,
+    flat = (2 * chord * thick ** 3) / 12;
+  return {
+    along: 1 / ((c * c) / rim[0] + (s * s) / rim[1] + length / (E * area)),
+    bend: (3 * E * deep) / length ** 3,
+    buckling: (Math.PI ** 2 * E * flat) / length ** 2,
+  };
+}
 // The outline of a leg whose crown has its lower face at height `face` and the given radius. `bent`: as printed, the tip
 // PRESET above its seat; otherwise as it sits on the dish.
 export function legProfile(p, face, crownRadius = CROWN.radius, bent = false) {
@@ -79,7 +101,9 @@ export function legProfile(p, face, crownRadius = CROWN.radius, bent = false) {
     z += 0.7 * (jaw[1] + above - low[1] - ((jaw[0] - low[0]) * u[1]) / u[0]);
   }
   const root = [rootR, z],
-    preset = bent ? PRESET * length : 0,
+    k = legSprings(p, size, length, Math.atan2(u[1], -u[0])),
+    raised = Math.min(PRESET.share * length, (PRESET.lift * (u[1] ** 2 * k.along + k.bend)) / (k.bend * -u[0])),
+    preset = bent ? raised : 0,
     lift = (f) => (preset * f * f * (3 - f)) / 2,
     // a point of the blade: `f` of the way to its tip, `across` its center line
     at = (f, across) => add(add(root, u, f * length), w, across + lift(f)),
@@ -153,7 +177,7 @@ export function legProfile(p, face, crownRadius = CROWN.radius, bent = false) {
     length,
     u,
     w,
-    bent,
+    preset: raised,
     size,
     section: m,
     // height of the blade's lower edge at a radius, and how steeply the blade rises
@@ -168,15 +192,18 @@ export function legProfile(p, face, crownRadius = CROWN.radius, bent = false) {
   };
 }
 // Joint between two pieces of a leg that is too long for the printer: a block on the blade, a hook in its middle, and a
-// tapered sleeve that slides over it toward the rim until it is tight.
-//   half     length of the block on each side     taper   how much its depth falls from end to end
+// sleeve that slides over it toward the rim until it is tight. The sleeve goes onto the outer piece from its own end of the
+// joint, before the two are hooked together: there the block is no deeper than the narrow half of the sleeve. Only the
+// block on the rim's side gets deeper, and the wide half of the sleeve wedges on it.
+//   half     length of the block on each side     taper   how much its depth grows per mm, on the rim's side
 //   sleeve   its length    wall, fit   of the sleeve    gap   around the hook
-export const JOINT = { half: 22, taper: 2, sleeve: 36, wall: 2, fit: 0.15, side: 0.3, gap: 0.1 };
+export const JOINT = { half: 22, taper: 0.06, sleeve: 36, wall: 2, fit: 0.2, side: 0.3, gap: 0.1 };
 const hookOf = (thick) =>
   thick > 6 ? { neck: 4, start: 5, end: 11, head: 7.5 } : { neck: 2.6, start: 4, end: 9, head: 5 };
-const jointDepth = (size, places) =>
-  places.length ? size.root + (size.tip - size.root) * places[0] + JOINT.taper / 2 + 0.4 : 0;
-const depthAt = (depth, x) => depth - (JOINT.taper * x) / (2 * JOINT.half);
+// The depth of the block at the joint, for every joint of a leg the same, so that one kind of sleeve fits all.
+const jointDepth = (size, places) => (places.length ? size.root + (size.tip - size.root) * places[0] + 0.4 : 0);
+// The same at `x` along the blade, toward the tip.
+const depthAt = (depth, x) => depth + JOINT.taper * Math.max(0, -x);
 const hookPoints = (thick, gap) => {
   const h = hookOf(thick);
   return rounded([
@@ -200,12 +227,14 @@ function jointFrame(profile, f) {
     o = profile.at(f, 0);
   return ([s, t]) => [o[0] + s * x[0] + t * y[0], o[1] + s * x[1] + t * y[1]];
 }
-const blockPoints = (depth, over = 0) =>
+const blockPoints = (depth) =>
   [
-    [-JOINT.half - over, -1],
-    [JOINT.half + over, -1],
-    [JOINT.half + over, 1],
-    [-JOINT.half - over, 1],
+    [-JOINT.half, -1],
+    [0, -1],
+    [JOINT.half, -1],
+    [JOINT.half, 1],
+    [0, 1],
+    [-JOINT.half, 1],
   ].map(([x, side]) => [x, (side * depthAt(depth, x)) / 2]);
 // The pieces of a leg as point sets, for the size of the bed they need.
 function pieceOutlines(profile, places) {
@@ -405,7 +434,7 @@ export function sleeveBody(size, places) {
             [x, -y],
           ].map((q) => [...q, z]);
     };
-  return loft([ring(0, JOINT.wall), ring(L, JOINT.wall)]).subtract(loft([ring(-1, 0), ring(L + 1, 0)]));
+  return loft([0, L / 2, L].map((z) => ring(z, JOINT.wall))).subtract(loft([-1, L / 2, L + 1].map((z) => ring(z, 0))));
 }
 // Where that sleeve sits on a leg, as a map from its own frame to the leg's plane (x = r, y across, z along the axis).
 export function sleevePlace(profile, f) {

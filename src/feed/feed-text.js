@@ -363,7 +363,7 @@ This kit is drawn with ${q.mark} set.`,
 function scaleSection(m) {
   const c = m.feed.collar,
     level =
-      'On the PETAL mount the zero of the scale is level with the horizon when the dish points at it. Angles count counterclockwise as you look at the dish from in front, which is clockwise when you stand behind the dish and face the satellite.',
+      'Put the dish on its mount with the small notch in the front of the hub pointing to the side: the zero of the scale is then level with the horizon. Angles count counterclockwise as you look at the dish from in front, which is clockwise when you stand behind the dish and face the satellite.',
     error =
       'An error of 5° costs 0.03 dB and leaves the other direction 21 dB down. 10° costs 0.13 dB and leaves 15 dB.';
   if (!c) return '';
@@ -371,7 +371,7 @@ function scaleSection(m) {
   if (c.kind === 'cup')
     return `## Feed angle
 
-The cup has a mark every 5° around its rim, from -90 to 90. Draw a line on the feed at its probe. Turn the feed until the line stands at the angle you want, then tighten the set screw in the rib of the cup. Stand the mast so that the 0 ${m.feed.disc ? 'points the same way as the pointer on the crown' : 'is level'}.${m.feed.mast.joints.length ? ' If the 0 is a few degrees off once the joints of the mast are tight, read the angles from there.' : ''} ${level} ${error}${turn}`;
+The cup has a mark every 5° around its rim, from -90 to 90. Draw a line on the feed at its probe. Turn the feed until the line stands at the angle you want, then tighten the set screw in the rib of the cup. Stand the mast so that the 0 faces ${m.feed.zeroAzimuth ? 'away from' : 'the same way as'} the small notch in the front of the hub${m.feed.disc ? ', like the pointer on the crown' : ''}.${m.feed.mast.joints.length ? ' If the 0 is a few degrees off once the joints of the mast are tight, read the angles from there.' : ''} ${level} ${error}${turn}`;
   return `## Feed collar
 
 The collar is part of the crown and holds a round feed ${m.p.feedOuter} mm across outside.
@@ -385,37 +385,44 @@ ${level} For a horizontal signal set 0, for a vertical one 90, then correct for 
 }
 const extraSections = (m) => [cartridgeSection(m), scaleSection(m), rfSection(m)].filter(Boolean).join('\n\n');
 const COUNT = { 3: 'Three', 4: 'Four' };
+// Which way a scale's zero faces, told by the notch in the front of the hub.
+const fromNotch = (m) => (m.feed.zeroAzimuth ? 'away from that notch' : 'the same way as that notch');
 // Fitting the legs, the same in every layout. `hang`: the step that joins what hangs under the crown to it.
 function legSection(m, hang) {
   const g = m.feed,
-    every = m.layout.n / g.legCount,
-    which = every === 1 ? 'every petal' : `every ${every === 2 ? 'second' : every === 3 ? 'third' : 'fourth'} petal`,
+    every = { 2: 'second', 3: 'third', 4: 'fourth' }[m.layout.n / g.legCount],
+    first =
+      g.legs[0].angle < 1e-6
+        ? 'that the small notch in the front of the hub points at'
+        : 'next to the small notch in the front of the hub, on its counterclockwise side as you look at the dish from the front',
+    // what on the crown has to face a certain way
+    mark = g.disc ? 'the pointer on its stem' : g.collar?.kind === 'collar' ? 'the 0 of its scale' : null,
     cut = g.leg.pieces > 1,
     steps = [
       'Join the petals and lay the dish on its back, reflecting face up. On a mount, set the elevation to 90°.',
       ...hang,
       ...(cut
         ? [
-            `Put each leg together flat on a table. Slide ${g.leg.pieces > 2 ? 'a sleeve onto each piece but the one with the hook' : 'the sleeve onto the piece without the hook'}, wide end toward the joint. Press the pieces together, tongue into pocket. Slide the sleeve over the joint, toward the hook, until it is tight.`,
+            `Put each leg together flat on a table. Slide a sleeve over the end with the pocket, narrow end first, and on past the thick part of ${g.leg.pieces > 2 ? 'every piece that has one' : 'that piece'}. Press the pieces together, tongue into pocket. Pull the sleeve back over the joint, toward the hook at the rim, until it is tight.`,
           ]
         : []),
-      `Every petal has a gap in the middle of its front lip. The ${g.legCount} legs go on ${which}, one in each gap.`,
+      `Every outer petal has a gap in the middle of its front lip. The first leg goes on the petal ${first}, the others on every ${every} petal from there.`,
       'Take a leg by its blade and hold it outside the rim, leaning about 15° outward. Pass the tail under the edge of the dish and swing the leg in until its jaw drops into the gap. It now stands by itself. Fit all legs but one this way.',
-      `Bring in the crown from the open side. Press the tips of the legs into its slots, over the ribs. Each tip has to go down about ${Math.round(g.leg.preset)} mm: that pulls the hook tight. Then fit the last leg.`,
-      `${m.p.feedMode === 1 ? 'Lead the cable through the cap. ' : ''}Screw the cap on by hand until it is tight. It locks all legs at once.`,
+      `Bring in the crown from the open side and hold it up under the tips${mark ? `, turned so that ${mark} faces ${fromNotch(m)}` : ''}. Fit the last leg. Keep a hand under the crown: nothing holds it until the cap is on.`,
+      `${m.p.feedMode === 1 ? 'Lead the cable through the cap. ' : ''}Lay the cap on the tips and press it down, about ${Math.round(g.leg.preset)} mm, until every tip has dropped over the rib in its slot. That pulls the hooks tight. Screw the cap on by hand until it is tight. The gap below it is then half a millimeter all around; if it is wider, a tip still stands on its rib.`,
       'Mark each leg and its slot with a pen, so that each goes back to the same place.',
     ];
   return `## Fit the legs
 
 ${steps.map((x, i) => `${i + 1}. ${x}`).join('\n')}
 
-To take it apart, undo the cap, lift the tips out and swing the legs outward.`;
+To take it apart, hold the crown while you undo the cap, lift the tips out and swing the legs outward.`;
 }
 // What to print and how, for the parts every layout has.
 function legParts(m) {
   const g = m.feed,
     cut = g.leg.pieces > 1;
-  return `- ${g.legCount} legs, ${g.leg.thickness} mm thick, ${cut ? `each in ${g.leg.pieces} pieces with ${g.leg.pieces > 2 ? `${g.leg.pieces - 1} sleeves` : 'a sleeve'}, because a whole one does not fit this printer` : 'each in one piece'}. Print them flat, as exported, without support. Keep the openings: a leg printed solid would shade about four times as much. The free leg is bent on purpose; it straightens when its tip is pressed into the crown.
+  return `${g.polarizer?.kind === 'slab' || m.parts.some((q) => q.id === 'feed-cartridge') ? '- Polarizer cartridge and its index ring, printed standing, as exported.\n' : ''}- ${g.legCount} legs, ${g.leg.thickness} mm thick, ${cut ? `each in ${g.leg.pieces} pieces with ${g.leg.pieces > 2 ? `${g.leg.pieces - 1} sleeves` : 'a sleeve'}, because a whole one does not fit this printer` : 'each in one piece'}. Print them flat, as exported, without support. Keep the openings: a leg printed solid would shade about four times as much. The free leg is bent on purpose; it straightens when its tip is pressed into the crown.
 - ${g.stemHeight || m.feed.collar?.kind === 'collar' ? 'Crown. Print it upside down, as exported, without support.' : 'Crown. Print it on its floor, as exported, without support.'}
 - Cap. Print it head down.`;
 }
@@ -505,7 +512,7 @@ function feedLengthText(m) {
 // How the mast's foot is held. With a clamped hub its bolts are those that hold the petals, put in from the front.
 const footText = (m, t) =>
   m.p.hubClamp
-    ? `Put the foot of the mast on the front of the hub's cap before you clamp the petals: the four mount bolts go through it first, heads and washers on its ${t.flange} mm flange.`
+    ? `Put the dish together first, without the mast. Lay it on its back with the ends of the bolts hanging free. Open the four bolts of the hub from the front until the ${t.flange} mm foot of the mast fits under their washers. Set the foot over the heads, turn the mast clockwise until the bolts stop it, and tighten them again, about 0.5 N·m.`
     : `Bolt the foot of the mast to the hub front with the four mount bolts. Their nuts sit on its ${t.flange} mm flange.`;
 // The mast, for the disc and the bowl.
 function mastSteps(m, seat) {

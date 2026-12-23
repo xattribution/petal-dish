@@ -2,6 +2,7 @@
 // a hooked nose at its inner end; the cap's wedge rim presses the noses down on the plate and pulls them inward. No root
 // screws and no inserts. The plate still has the holes for M4 root screws and every petal the pilot for an insert, so a
 // clamp that disappoints costs no petal.
+import { frontNotch } from './hub.js';
 import { FASTENER } from '../core/params.js';
 import { zAt } from '../core/mesh.js';
 import { cylinder, hullPoints, loft, prism, subtractAll, unionAll } from '../core/solid.js';
@@ -93,7 +94,7 @@ export function clampCap(p, n) {
     });
   const all = (list) => Array.from({ length: n }, (_, i) => list.map((s) => s.transform(turned((TAU * i) / n)))).flat();
   cap = subtractAll(cap, all([room])).union(unionAll(all(ribs)));
-  const cuts = [cylinder([0, 0, z - 1], [0, 0, front + 1], 15, 96)];
+  const cuts = [cylinder([0, 0, z - 1], [0, 0, front + 1], 15, 96), frontNotch(front)];
   for (let i = 0; i < 4; i++) {
     const [x, y0] = boltAt(i);
     cap = cap.union(cylinder([x, y0, z + C.stop], [x, y0, z + C.air + 1], 7.5, 48));

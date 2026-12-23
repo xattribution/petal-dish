@@ -33,8 +33,8 @@ import {
 import { discStack, discStem, stripDiscBody, indexPlateBody } from './disc-solids.js';
 import { mastGeometry, mastBodies, cupDepthFor } from './mast.js';
 import { crownBody, capBody, capPlace, plainStem, stemFlare, hangScrew, POCKET } from './crown.js';
-import { planLeg, legProfile, legPieces, sleeveBody, sleevePlace, standing } from './rim-leg.js';
-import { legSize, legCount, legsFitPetals, CROWN, PRESET } from './leg-size.js';
+import { planLeg, legProfile, legPieces, legSprings, sleeveBody, sleevePlace, standing } from './rim-leg.js';
+import { legSize, legCount, legsFitPetals, CROWN } from './leg-size.js';
 export { FEED, mastGeometry, legCount, legsFitPetals };
 const FEED_TAU = 2 * Math.PI;
 const fz = (r, p) => (r * r) / (4 * p.diameter * p.fd);
@@ -327,29 +327,15 @@ function stemFor(p, { hung }, radius) {
 }
 const crownFaceFor = (p, ctx, radius) =>
   ctx.hung ? ctx.hung.backZ + stemFor(p, ctx, radius) : p.diameter * p.fd - ctx.offset;
-// How firmly the legs hold the crown, N per mm, and what one of them carries before it buckles. From a frame model with
-// hinged feet on a rim whose own softness was calculated with finite elements at 500 mm (petals taken as glued together)
-// and scaled to other sizes. E = 2000 MPa, PETG or ASA. Calculated, not measured.
+// How firmly the legs hold the crown, N per mm, and what one of them carries before it buckles. Calculated, not measured.
 function legStiffness(p, profile, count) {
-  const { thick, chord, root, tip } = profile.size,
-    // the rim's own stiffness where a leg stands, along the radius and along the axis: 500, 800 and 1200 mm
-    at = Math.min(2, Math.max(0, p.diameter <= 800 ? (p.diameter - 500) / 300 : 1 + (p.diameter - 800) / 400)),
-    rim = [
-      [88, 70, 60],
-      [19.6, 15, 12],
-    ].map((k) => k[Math.floor(at)] + (at % 1) * ((k[Math.floor(at) + 1] ?? 0) - k[Math.floor(at)])),
-    a = rad(profile.angle),
+  const a = rad(profile.angle),
     [c, s] = [Math.cos(a), Math.sin(a)],
-    L = profile.length,
-    E = 2000,
-    area = 2 * chord * thick,
-    deep = area * ((root + tip) / 4 - chord / 2) ** 2,
-    flat = (2 * chord * thick ** 3) / 12,
-    along = 1 / ((c * c) / rim[0] + (s * s) / rim[1] + L / (E * area));
+    { along, bend, buckling } = legSprings(p, profile.size, profile.length, a);
   return {
     side: 0.82 * (count / 2) * c * c * along,
-    axis: count * (s * s * along + (3 * E * deep) / L ** 3),
-    buckling: (Math.PI ** 2 * E * flat) / L ** 2,
+    axis: count * (s * s * along + bend),
+    buckling,
   };
 }
 export function feedGeometry(p, layout, settle = true) {
@@ -442,7 +428,7 @@ export function feedGeometry(p, layout, settle = true) {
       pieces: plan.places.length + 1,
       places: plan.places,
       turns: plan.turns.map((t) => t.turn),
-      preset: PRESET * profile.length,
+      preset: profile.preset,
     },
     crownFace: plan.face,
     crownRadius: plan.radius,
@@ -567,6 +553,8 @@ function describeFeed(p, g, hung) {
     collar,
     rf,
     feedMouth: hold?.mouthZ ?? null,
+    // where the scale of a collar and the pointer of a disc stand: 0, or 180 where a leg is in the way
+    zeroAzimuth: hold ? degrees(hold.zero) : 0,
     provisional: p.feedMode === 1 && g.offset === 0,
     warnings: [...rf.warnings, ...g.warnings, ...loose],
   };
