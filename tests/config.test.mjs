@@ -1,7 +1,7 @@
 // Configuration codes: exact round trips (settings, joint overrides, print selection, hand-placed plates), stable IDs,
 // every accepted input form, clear refusals, and a frozen fixture so P1 codes made today load the same design later.
 import assert from 'node:assert/strict';
-import { build, defaults } from '../src/dish/geometry.js';
+import { build, defaults, volume } from '../src/dish/geometry.js';
 import { movePlacement, manualPlates, plateRows } from '../src/core/mesh.js';
 import { manifest, scadSource } from '../src/export/exports.js';
 import {
@@ -253,6 +253,39 @@ for (const [text, message] of [
     assert.equal(params[k], v, k);
   assert(!('rimBand' in cfg.p) && !('rimLip' in cfg.p) && replaced.includes(OLD_RIM));
   assert.equal(resolveConfig({ ...cfg, p: { ...cfg.p, feedMode: 0 } }).params.rimBand, 0, 'without a feed as it was');
+}
+// A choice for single seams that only repeats the general one is dropped: the parts are the same without it, no petal is a
+// variant, and plates arranged by hand stay. The first code had levers, and snap clips between the rings.
+{
+  const old = 'P1.gwib6RkAhTHjERoPuGLRsLYW1SVGpmYwl8CYQJeAmWhBggg8oJGQNAUMUiSzwTZBE51FbS0A',
+    { params, replaced } = resolveConfig(readConfig(old));
+  assert.deepEqual(replaced.sort(), [OLD_RIM, 'seam levers', 'snap clips']);
+  assert(!('connections' in params), 'printed screws everywhere');
+  const now = { ...defaults, diameter: 600, rows: 2, sectors: 8, resolution: 10, printSelection: ALL },
+    load = (connections, pl) =>
+      resolveConfig(roundTrip({ ...configOf({ ...now, connections }), ...(pl ? { pl } : {}) }));
+  const { seamJoint, seamBolt, rootThrough } = now,
+    same = { seamJoint, seamBolt },
+    repeats = { families: { ring: same }, joints: { 'seam:0,0/1,1': same }, roots: { 0: rootThrough } };
+  const pl = [
+    ['petal-1-variant-1:2', 1, 0, 0, 0],
+    ['petal-2-variant-1:1', 2, 0, 0, 90],
+    ['hub:1', 2, 50, 0, 0],
+  ];
+  const plain = load(repeats, pl);
+  assert(!('connections' in plain.params));
+  assert.deepEqual(
+    plain.rows.map((r) => r.copy),
+    ['petal-1:2', 'petal-2:1', 'hub:1'],
+  );
+  // what does say something else stays, with the names of its petals
+  const bolts = { seamJoint: 0, seamBolt: 3 };
+  const mixed = load({ families: { ring: bolts, radial: same }, joints: { 'seam:0,0/1,1': same } }, pl);
+  assert.deepEqual(mixed.params.connections, { families: { ring: bolts }, joints: { 'seam:0,0/1,1': same } });
+  assert.equal(mixed.rows[0].copy, 'petal-1-variant-1:2');
+  // the same solids with and without it
+  const volumes = (connections) => build({ ...now, connections, packPlates: 0 }).parts.map((x) => volume(x.mesh));
+  assert.deepEqual(volumes({ families: { ring: same, radial: same } }), volumes());
 }
 // The app's defaults need no code in the address bar, and they include the rim band, so their code carries it.
 assert(isBaseline(configOf({ ...defaults, printSelection: ALL })));

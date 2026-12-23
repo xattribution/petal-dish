@@ -204,6 +204,8 @@ const OLD = {
     'P1.gwib6RnAhKFpxjsvPwnsFeSsAvQ3RACciwz0gNKgQHAGZthEkOegweBSlFkGCYeizFwnYIEDjn0g2wcYslDh4NKCgvwioClALlK6APOQSkgQH6ISnFcM9IDhDhUIykwCxhdCQXhiDkiDnrkOcso10gMGcklmXqpHamZ6BtjVUIGAzJJkYNYAGgjihWemgDKKYW0tAA',
   levers:
     'P1.gwib6RnAhKFpxjsvPwnsFbxWoHoO7FdQqDgDc3AiyLfQcHEpyiyDBExRZq4TsAQCJwcg2wcY1FDh4NKCgvwiYNIAcpESCjjZIBWZIFmISnDmMdADRgRUICgzCRiBCAXhiTkgDXrmOshJ2UgPGOolmXmpHqmZ6RlAGwxgAgGZJcnAvAI0EMQLz0wB5RzD2loA',
+  // levers in the petals' seams, snap clips between the rings
+  mixed: 'P1.gwib6RkAhTHjERoPuGLRsLYW1SVGpmYwl8CYQJeAmWhBggg8oJGQNAUMUiSzwTZBE51FbS0A',
   oneSeam:
     'P1.VVRBDoIwEPwQrVAQ0KN6MNGD0QNnUKKbKJAGvfXvzrYl0Ft32m67Mzvr4FzGgK2OszDMzVYkZbqJRJGrlViXKhIqS0Jhs0DY1Jjpc777Tl3fWFKYrz28XTMPnrGDpp-jTNNnh9lkGwXrM0Tw8O07DL1GboTB-OTY7VkjxRKieOBKDWqYD1T1my_IIlq2tZJQYKSuPbb0fOGFeAIuNN7hGyTkqKIHuygx5g8',
 };
@@ -493,6 +495,28 @@ const SECTIONS = {
     assert.equal(p.text('seam-overrides'), '');
     assert.match(p.message(), /1 choice for single joints was dropped/);
     assert.equal(await resolved(p, 'connections'), undefined);
+    // every seam between two rings: the notice and the line below count the same joints
+    await p.set('diameter', 600);
+    await p.set('sectors', 8);
+    p.valid();
+    await open('ring');
+    await pick(0);
+    p.click('joints-close');
+    p.valid();
+    assert.match(p.text('seam-overrides'), /^16 seams are set differently \(every seam between rings\)\./);
+    assert.match(p.text('joint-count'), /^16 of 32 joints set by hand$/);
+    const variants = () => p.all('#parts .part-row').filter((b) => b.dataset.id.includes('variant')).length;
+    assert(variants() > 0);
+    // once every other seam is bolted too, none is different, and no petal is a variant
+    await p.pick('seamJoint', 0);
+    p.valid();
+    assert.equal(p.text('seam-overrides'), '');
+    assert.match(p.text('joint-count'), /all as above$/);
+    assert.equal(variants(), 0);
+    assert.equal(await resolved(p, 'connections'), undefined);
+    await open('ring');
+    assert(p.$('connection-inherit').disabled);
+    p.click('joints-close');
   },
   async feed(p) {
     await p.set('feedMode', 1);
@@ -900,6 +924,7 @@ const SECTIONS = {
     for (const [old, says, one] of [
       [OLD.clips, /Its snap clips became printed screws: this version no longer has them\./, false],
       [OLD.levers, /Its seam levers became printed screws/, false],
+      [OLD.mixed, /Its seam levers and snap clips became printed screws/, false],
       [OLD.oneSeam, /Its seam levers became printed screws/, true],
     ]) {
       p.w.location.hash = '#' + old;
@@ -912,6 +937,11 @@ const SECTIONS = {
       assert.equal(p.$('seamJoint').value, one ? '0' : '5');
       assert(p.has('seam-screw') && p.has('hub') && !p.has('hub-cap'));
       assert.equal(p.text('seam-overrides') !== '', one);
+      assert.equal(/all as above$/.test(p.text('joint-count')), !one);
+      assert.equal(
+        p.all('#parts .part-row').some((b) => b.dataset.id.includes('variant')),
+        one,
+      );
       // what is shared from here on is the design as it is now
       p.click('share-open');
       assert.notEqual(p.$('config-code').value, old);

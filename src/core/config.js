@@ -6,6 +6,7 @@
 // off); a setting missing from BASE is always carried in the code. A new dictionary needs a new tag (P2). Pure (no DOM, no geometry kernel): the page, the engine and Node all use it.
 import { deflateSync, inflateSync } from 'fflate';
 import { defaults, validate } from './params.js';
+import { ownChoices, sameSeam } from './connections.js';
 import { rimForLegs } from '../feed/leg-size.js';
 import { VERSION } from './version.js';
 export const TAG = 'P1.';
@@ -340,6 +341,7 @@ export function resolveConfig(cfg) {
       replaced.add(OLD_SEAMS[seam.seamJoint]);
       seam.seamJoint = NEW_SEAM;
     }
+  const anew = replaced.size > 0;
   // The feed hangs on legs that hook over the rim. Earlier designs held it with rods and could have any rim.
   const rim = params.feedMode ? rimForLegs(params) : null;
   if (rim) {
@@ -348,9 +350,15 @@ export function resolveConfig(cfg) {
   }
   params.printSelection = Object.fromEntries(PRINT_KEYS.map((k) => [k, !(cfg.s || []).includes(k)]));
   validate(params);
+  // A choice for single seams that only repeats the general one is none, so its petals are not variants. An old joint can
+  // have become that. With none left, a petal placed by hand goes by its plain name.
+  const own = ownChoices(params.connections, params, anew ? sameSeam : undefined),
+    name = params.connections && !own ? (copy) => copy.replace(/^(petal-\d+)-variant-1:/, '$1:') : (copy) => copy;
+  delete params.connections;
+  if (own) params.connections = own;
   return {
     params,
-    rows: cfg.pl ? cfg.pl.map(([copy, plate, x, y, yaw]) => ({ copy, plate, x, y, yaw })) : null,
+    rows: cfg.pl ? cfg.pl.map(([copy, plate, x, y, yaw]) => ({ copy: name(copy), plate, x, y, yaw })) : null,
     unknown,
     replaced: [...replaced],
   };
