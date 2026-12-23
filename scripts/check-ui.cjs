@@ -466,6 +466,14 @@ const SECTIONS = {
     await p.settle();
     p.valid();
     assert.notEqual(p.text('figure-weight'), plates);
+    // a design from before the legs, with rods and no rim band, loads with the rim they need, and the page says so
+    const { encodeConfig } = await import('../src/core/config.js');
+    p.w.location.hash = '#' + encodeConfig({ p: { feedMode: 1, rodDiameter: 8 } });
+    await p.settle();
+    p.valid();
+    assert.match(p.message(), /Its rim got a frame band and a front lip/);
+    assert(!/Left out/.test(p.message()), p.message());
+    assert.equal(p.$('rimBand').value, '3');
   },
   // Left-hand, linear and right-hand: the page says which mark to set.
   async polarization(p) {

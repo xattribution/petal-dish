@@ -25,7 +25,7 @@ flowchart LR
 | Plan | `src/dish/plan.js` | Tries petal and ring counts, estimates plates from quick outlines, packs the best ones for real |
 | Petals, hub | `src/dish/petal.js`, `flange.js`, `hub.js`, `datums.js`, `stiffeners.js` | Solids. `datums.js` holds the heights and holes that parts share |
 | Joints | `src/core/connections.js`, `src/dish/seams.js` | Which joint each seam has. Every joint can be set on its own |
-| Feed | `src/feed/` | Optics, polarizers, holders |
+| Feed | `src/feed/` | Optics and polarizers; the legs that carry it (`rim-leg.js`), the crown they meet in (`crown.js`), the mast (`mast.js`). Sizes the page needs without the kernel are in `leg-size.js` |
 | Mount | `src/mount/` | Base, yoke, worm drive, tripod, loads |
 | Plates | `src/export/pack.js`, `src/core/mesh.js` | Nests parts by their outline in every 4 mm of height |
 | Kit | `src/export/` | `exports.js` writes the ZIP; `guide.js` the words; `manual.js` the PDF |
@@ -38,7 +38,7 @@ flowchart LR
 `build(settings)` returns `m`:
 
 - `m.p`: the settings, complete and validated. `m.layout`: `{n, rows}`: petals per ring and rings.
-- `m.parts`: one entry per different part: `id`, `name`, `kind` (`panel`, `hub`, `feed`, `mount`, …), `qty`, `mesh` (as assembled), `output` (as printed, with the breakaway wall), `print` (the same without it), `spec`.
+- `m.parts`: one entry per different part: `id`, `name`, `kind` (`panel`, `hub`, `feed`, `mount`, …), `qty`, `mesh` (as assembled), `output` (as printed, with the breakaway wall), `print` (the same without it), `spec`. A feed's leg prints bent and is drawn seated, so its `output` is not its `mesh` turned over.
 - A petal's `spec.flanges[]` says where its joints are: `frame` `{o, e, v}`, `start`, `end`, `stations` (mm along `e`), `levels` (z), `male`, `family` (`radial` or `ring`), `joint`, `bolt`.
 - `m.instances`: one entry per copy: `part` (the object, not its id), an angle `a` in radians about z, sometimes a `matrix` that is applied before it. Mount parts are in the mount's own frame. `scenePoint()` in `src/core/scene.js` gives the final place of a point of any part.
 - `m.plates`: `placements` with `part`, `copy`, `x`, `y`, and `yaw` in degrees.

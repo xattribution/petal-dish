@@ -145,7 +145,8 @@ function requireMastSeat(p) {
       throw new SettingError(
         'The feed mast bolts through the hub’s four mount holes. Set Hub to mount to through bolts.',
         'mountThrough',
-        p.mountThrough ? null : { mountThrough: 1 },
+        // no help where a single hole was set to an insert by hand
+        p.mountThrough || Object.values(p.connections?.mounts ?? {}).includes(0) ? null : { mountThrough: 1 },
       );
 }
 export function gregorianGeometry(p) {
