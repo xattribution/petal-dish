@@ -14,6 +14,7 @@
   --muted: #a3a3ab;
   --accent: #1f6feb;
   --accent-high: #3f86f3;
+  --accent-low: #1a5fd0; /* an accent fill under the mouse: darker, so the white on it stays readable */
   --accent-ink: #8db8ff;
   --on-accent: #ffffff;
   --warn: #ff8652;
@@ -41,6 +42,7 @@
   --title: 17px;
   --big: 22px;
   --control: 32px;
+  --tip-reach: 13px; /* how far a tap beside an (i) still counts */
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* ledger: the platform's own font, see above */
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -49,6 +51,7 @@
   :root {
     --control: 44px;
     --text: 15px;
+    --tip-reach: 15px;
   }
 }
 * {
@@ -107,6 +110,7 @@ small {
 /* ---- controls ---- */
 button,
 .button {
+  min-width: var(--control);
   min-height: var(--control);
   padding: 4px 12px;
   border: 0;
@@ -142,7 +146,7 @@ button[aria-pressed='true']:hover,
 button[aria-checked='true']:hover,
 button[aria-selected='true']:hover,
 button.primary:not(:disabled):hover {
-  background: var(--accent-high);
+  background: var(--accent-low);
 }
 button.primary:disabled {
   background: var(--fill);
@@ -279,6 +283,16 @@ input[role='switch']:checked::before {
   padding: 2px 10px;
   white-space: nowrap;
 }
+@media (pointer: coarse) {
+  .segments button {
+    min-height: var(--control);
+  }
+  /* as tall as a finger needs; the room above and below it is the gap that was there */
+  input[type='range'] {
+    height: var(--control);
+    margin: -8px 0;
+  }
+}
 .segments button:not([aria-pressed='true'], [aria-checked='true']):hover {
   background: var(--fill-high);
 }
@@ -347,7 +361,7 @@ input[role='switch']:checked::before {
 .tip::after {
   content: '';
   position: absolute;
-  inset: -13px;
+  inset: calc(-1 * var(--tip-reach));
 }
 .tip-bubble {
   position: fixed;
@@ -458,7 +472,8 @@ summary:hover {
 .group-body > :not([hidden], :empty) ~ :not([hidden], :empty) {
   border-top: 1px solid var(--line);
 }
-.group-body > .slot:empty {
+.group-body > .slot:empty,
+.group:has(.slot:only-child:empty) {
   display: none;
 }
 .field,
@@ -861,7 +876,6 @@ canvas:focus-visible {
   font-size: var(--small);
 }
 .scene-note.floor {
-  background: none;
   color: var(--muted);
 }
 .plate-label {
@@ -1031,7 +1045,7 @@ canvas:focus-visible {
   padding: 6px 10px;
   border-radius: var(--r-fill);
   background: transparent;
-  min-height: 40px;
+  min-height: max(40px, var(--control));
 }
 .part-row:not([aria-pressed='true']):hover {
   background: var(--fill);
@@ -1280,31 +1294,8 @@ kbd {
     padding: 4px 10px;
   }
 }
-/* ---- a phone: the model above, the open tab below it, the steps along the bottom ---- */
-@media (max-width: 600px) {
-  body {
-    grid-template: 'stage' minmax(0, 1fr) 'design' 54% 'rail' auto / minmax(0, 1fr);
-  }
-  body[data-folded] {
-    grid-template-rows: minmax(0, 1fr) 0 auto;
-  }
-  body[data-folded] .design {
-    display: none;
-  }
-  .rail {
-    flex-direction: row;
-    gap: 2px;
-    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
-    background: var(--section);
-  }
-  .rail button {
-    flex: 1;
-    min-height: 52px;
-    padding: 5px 0;
-  }
-  .scroller {
-    padding: 10px 10px 16px;
-  }
+/* ---- a phone, upright or on its side: one line each for the figures and the buttons ---- */
+@media (max-width: 600px), (max-width: 1000px) and (max-height: 500px) {
   .stage {
     padding: 8px 8px 4px;
     gap: 4px;
@@ -1338,9 +1329,98 @@ kbd {
   .bottom .gap {
     display: none;
   }
+  /* the bar scrolls sideways: what belongs to the view at hand comes first */
+  .bottom .explosion {
+    order: -1;
+    flex: none;
+  }
   .bottom button {
     white-space: nowrap;
     flex: none;
+  }
+}
+/* on its side with room for it: the figures between the buttons above, the two aims beside each other */
+@media (min-width: 900px) and (max-width: 1000px) and (max-height: 500px) {
+  .stage {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto auto / minmax(0, 1fr);
+  }
+  .top,
+  .readout {
+    grid-area: 1 / 1;
+  }
+  .readout {
+    display: grid;
+    justify-self: start;
+    align-content: center;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 10px;
+    max-width: calc(100% - 300px);
+    margin-left: 100px;
+    padding: 0;
+    line-height: 1.25;
+  }
+  .readout > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .readout dl {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+  }
+  .readout h1,
+  .readout dd {
+    font-size: var(--text);
+  }
+  .state {
+    font-size: var(--small);
+  }
+  .state.bad {
+    grid-column: 1 / -1;
+  }
+  .state.bad:not(:empty) + dl {
+    display: none;
+  }
+  .aim {
+    flex-flow: row wrap;
+  }
+  .aim label {
+    flex: 1 1 40%;
+  }
+  .aim output {
+    display: none;
+  }
+}
+@media (min-width: 601px) and (max-width: 899px) and (max-height: 500px) {
+  body:not([data-tab='mount']) .aim {
+    display: none;
+  }
+}
+/* upright: the model above, the open tab below it, the steps along the bottom */
+@media (max-width: 600px) {
+  body {
+    grid-template: 'stage' minmax(0, 1fr) 'design' 54% 'rail' auto / minmax(0, 1fr);
+  }
+  body[data-folded] {
+    grid-template-rows: minmax(0, 1fr) 0 auto;
+  }
+  body[data-folded] .design {
+    display: none;
+  }
+  .rail {
+    flex-direction: row;
+    gap: 2px;
+    padding: 6px 8px max(6px, env(safe-area-inset-bottom));
+    background: var(--section);
+  }
+  .rail button {
+    flex: 1;
+    min-height: 52px;
+    padding: 5px 0;
+  }
+  .scroller {
+    padding: 10px 10px 16px;
   }
   body[data-tab='mount']:not([data-folded]) {
     grid-template-rows: minmax(0, 1fr) 42% auto;
