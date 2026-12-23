@@ -8,6 +8,8 @@ Every strength, gain and polarization figure in this project comes from calculat
 
 | Test                  | How                                                                                                                                         | Settles                                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Printed seam screws   | Fit test: which clearance turns best, whether one screw closes a gap of 1 mm, and at what torque it breaks. Then one seam in the sun for a week                     | The 1 N·m the guide asks for, and whether two screws for each seam are enough |
+| Clamped hub           | One petal between plate and cap; pull and tilt it at the rim until it slips                                                                 | The 0.5 N·m for the mount bolts                                      |
 | Gear drive under load | Hang a weight on a 300 mm arm fixed to the cradle, at 0°. Add weight until a tooth yields. Repeat after 72 hours at a fixed load in the sun | The 5.7 N·m the drive is allowed for good, and the 8.6 N·m in a gust |
 | Drive play            | Dial gauge or a laser on the rim, push and pull at the rim with 5 N                                                                         | Whether the housing's slots are fine enough for a 3.5° beam            |
 | Surface error         | Straightedge and feeler gauge across the seams, or a photo of a grid reflected in the foil                                                  | The error budget: λ/40 is 0.6 mm at 12 GHz                         |
@@ -18,8 +20,6 @@ Every strength, gain and polarization figure in this project comes from calculat
 The sun-noise test is the best value. It needs only the receiver, and it checks the surface, the feed position and the feed pattern in one number.
 
 ## Next
-
-**One new joint between petals, and a feed support that leaves the petals alone.** Under way: see D-14 and D-15 in [DECISIONS.md](DECISIONS.md) and the newest entry in [WORKLOG.md](WORKLOG.md). Done when a 500 mm dish goes together without seam screws, every petal of a ring is the same part, and a printed fit test confirms it.
 
 **Fine azimuth.** Elevation now has a gear; azimuth is still turned by hand and clamped. A 500 mm dish at 12 GHz has a 3.5° beam and loses half a decibel at 0.7° off, which is about 3 mm at the rim. The same worm can drive a ring gear under the yoke, with a clutch so the dish can still be swung round quickly. Done when both axes can be set to 0.1° with one hand.
 
@@ -42,6 +42,5 @@ The sun-noise test is the best value. It needs only the receiver, and it checks 
 
 ## Code
 
-- **Seam fitting** exists twice: in `src/build.js` for a dish with one kind of seam, and in `src/dish/seams.js` for a dish that mixes them. One function should serve both.
 - **The feed carrier** still has a few small overhangs at its rod sockets and nut pockets, 50 to 70 mm² in all. They should print without supports but leave a rough patch; a 45° roof over each would remove them.
 - **The mount's blanks** still come from OpenSCAD while everything newer is built in JavaScript. Moving them over would remove a build step and a second set of dimensions.

@@ -1,41 +1,51 @@
 # Decisions
 
-Why things are the way they are, what else was considered, and how sure we are. Newest questions first, settled ones after. Add to it when you decide something; do not delete an entry when it is overturned, mark it and point to the new one.
+Why things are the way they are, what else was considered, and how sure we are. Newest first. Add to it when you decide something; do not delete an entry when it is overturned, mark it and point to the new one.
 
 **How sure:** *printed* means a person made it and reported. *Checked* means tests, a slicer or an independent calculation agree. *Calculated* means one calculation says so.
 
-## Open
-
-### D-14 One new joint between petals, with little or no hardware
-
-**Status:** being designed, December 2026. **Why:** see D-13. The owner ended up with "a ton of M4 bolts". Today's 500 mm dish with 8 petals takes 32 screws, 32 nuts and 64 washers along its seams (M3 by default, M4 optional).
-
-What the joint has to do:
-
-- **Pull, not snap.** Flattening a bow of 1 to 2 mm over 150 mm takes 50 to 240 N per edge and as much travel ([calculation](DESIGN-REVIEW.md#2-the-clip-cannot-draw-a-gap-closed)). A joint is sized so that one point alone can do it. Printed springs cannot store that (D-13). A taper, a wedge, a thread or a tight band can.
-- **Survive print error:** ±0.2 mm in size, a first layer squeezed out 0.1 to 0.3 mm wider (elephant foot), shrink of 0.3 to 0.8%.
-- **Leave the bed side of the petal flat** (see [how a petal prints](ARCHITECTURE.md#how-a-petal-prints)), and keep every petal the same part.
-- **Work on the seams between rings,** where outer petals slide in at an angle.
-- **Not creep open** in the sun: lock itself, or stay below about 8 to 10 MPa under constant load (ASA or PETG in the sun).
-- **Accept a plain M4 bolt at the same spot,** so a disappointing joint never costs a printed petal.
-
-Candidates, each worked out with real solids and print checks:
-
-| Candidate | Idea | First thoughts |
-|---|---|---|
-| Tapered key | One solid printed key per point, pushed in from the back into a pocket that both flanges form. The taper draws the petals together | One loose part, nothing flexes, works on ring seams too. The pocket needs an undercut that prints without support ([limits](ARCHITECTURE.md#how-a-petal-prints)) |
-| Rim band | Like a barrel hoop: one band around the rim with one tightener pulls all petals together | Least hardware of all. Pulls at the rim and does little for a bow in the middle of a seam |
-| Long pin | Tongues reach through the other flange, one rod per seam locks them | One part per seam. The seam is curved, and tongues hinder the slide of outer petals |
-| Seam bar | One printed bar per seam hooks over all points with one push | One part per seam. Shrink adds up along the bar, so not every point may clamp |
-| Something else | One designer is free to beat the four: overlapping petals, printed threads, a two-part hub that clamps all roots | Open |
-
-### D-15 Hold the feed or second reflector without holes in the petals
-
-**Status:** being designed, December 2026. **Today:** three or four aluminum rods go through angled holes in the reflecting face of every second petal (every third with 12, every fourth with 16), 20 mm in from the rim or further in on large dishes. That makes two kinds of petals, holes in the reflector, and rods to cut.
-
-Candidates: feet that clamp on the rim, probably at a seam, where they also tie two petals together; thin printed legs from the hub up to the disc or bowl, which hide in its shadow and need no rods. A feed at the focus itself looks down at the dish, so legs from the hub would stand in its beam; there the rim is the natural place. A third designer looks for a mix or something better.
-
 ## Settled
+
+### D-17 A plate and a cap clamp the petals at the hub
+
+**Status:** decided December 2026. **How sure:** *checked* on generated solids, *calculated* loads. **Was:** one screw and one heat-set insert for each petal.
+
+The four mount bolts pass through the hub anyway. Now they also hold the petals: each one ends in a hooked nose between a plate and a cap. That saves 8 screws, 8 washers and 8 inserts, and the roots stay free to slide until the seams are shut, which closes them better. The holes for root screws and the pilots for inserts stay in the parts as a reserve. Two of the five joint designs found this independently; it works with any joint.
+
+Watch: the cap creeps if the bolts get full torque. Therefore it meets the plate after a quarter of a millimeter, and the guide says 0.5 N·m.
+
+### D-16 Two fasteners for each seam instead of four
+
+**Status:** decided December 2026, replaces D-7. **How sure:** *calculated,* by one contact model that three people ran with their own cases, also on a finer mesh.
+
+A petal is stiff in its own surface. Two fasteners at 200 N leave 0.16 mm of a 0.5 mm wedge gap, four leave 0.14 mm. What two cannot close, four at 500 N hardly close either. What matters is that the last one sits close to the rim. So the rule is: the last one as close to the rim as it fits, further in one every 92 mm at most, one in the middle of each seam between rings. Bolted seams follow the same rule.
+
+### D-15 The feed or second reflector stands on legs that hook over the rim
+
+**Status:** decided December 2026, being built. **How sure:** *checked* on solids, *calculated* loads and signal. **Was:** three or four aluminum rods through holes in the reflecting face of every second petal.
+
+Flat printed legs hook over the rim band from outside, in the middle of a petal, meet in a slotted crown above the dish, and one printed cap locks them all. No rods, no cutting, no hole in the reflector, one kind of petal. It was the owner's idea to mount it on the outside of the dish.
+
+- **In the middle of a petal, not at a seam.** A foot at a seam needs a pocket in both flanges. The pocket takes away the very stiffness that makes the seam attractive, and it would tie the legs to the joint.
+- **The legs must be ladders.** A solid plastic blade, edge-on to the signal, delays the wave by nearly half a period and costs 0.9 dB with four legs. As a ladder it costs 0.24 dB, less than the four rods it replaces (0.31 dB).
+- **Considered: standing it on the hub.** Four thin ribs from the feed's mast to the disc have even fewer parts and never touch the petals. But they cross the signal close to the focus. Dry they cost 0.1 dB, with a film of rain about 1 dB. And a feed at the focus itself cannot be held that way. It stays an option for the disc.
+
+### D-14 Petals are joined by fat printed screws
+
+**Status:** decided December 2026. **How sure:** *checked* on solids for 6 to 16 petals, *calculated* loads. Not printed yet. The first thing to print is the fit test.
+
+One printed screw goes through a cone in one petal into a thread in the other. It pulls any gap, stops hard, cannot pop off, and everyone knows how to use it. 16 alike replace 128 bought pieces on a 500 mm dish. If it fits badly, a new screw takes minutes; the petal stays. A plain M4 bolt fits the same holes with two printed bushes. Details and numbers: [JOINTS.md](JOINTS.md).
+
+Five designs were worked out as solids, with print checks and loads. Two reviewers rebuilt the critical parts of the best ones with their own code and tried to break them. Both put this one first (8 of 10).
+
+| Design | Why not |
+|---|---|
+| **Push-in key:** one tapered C-shaped key at each point, from behind into an undercut pocket | Draws well and nothing flexes. But 32 loose keys instead of 32 bolts, 15% more plastic, 12 hours more printing. The flange splits at about two thirds of a bolt's pull. A key printed 0.3 mm too small bottoms out: it feels tight and holds nothing |
+| **Rod through each seam:** tongues through the other flange, a 4 mm fiberglass rod weaves through them and springs | Fewest parts. But the friction of all points adds up on one rod, about 350 N with a mallet. One tight hole jams it. A point that stays open cannot be tightened |
+| **Cord around the back:** petals as staves of a barrel, one cord, one windlass | A band at the rim, the obvious version, presses only the outer 50 mm and opens the rest. A cord at 0.8 of the radius works, but its tension fades unseen, and eight loose petals wait on a jar until it bites |
+| **Bar along each seam:** a ladder that hooks over all points with one push | One push cannot serve four points: ordinary print error spreads their clamp from 30 to 270 N, least at the rim. It cuts away half of the flange |
+
+What the reviewers added: 45° thread flanks and a thicker core, so the thread prints in the petal and the screw survives a strong hand; a foot under the threaded boss, which would otherwise split off; roofs over the threads of the seams between rings. Left out against one reviewer's advice: a ridge and groove along the seam. The cones line the petals up at each screw and the hub at the root, and flat faces are easy to clean.
 
 ### D-13 Snap clips, levers and T-key wedges are out
 
@@ -43,7 +53,7 @@ Candidates: feet that clamp on the rim, probably at a seam, where they also tie 
 
 Why snaps fail, by calculation: at the 1 to 2% strain printed plastic can take, a clip that size stores 20 to 40 N·mm. Holding 100 to 200 N over a 0.4 mm error band needs about 80 N·mm. A print error of 0.2 mm moves the clamp force between 0 and 32 N. No tuning fixes that. Bolts work because a thread draws the walls together by any distance and then stops hard; the bent petal itself is the spring.
 
-Old codes with these joints must still load and say what they became.
+Old codes with these joints still load, get printed screws and say so. The numbers 1 to 4 of `seamJoint` are never used again.
 
 ### D-12 A plate never mixes plastics
 
@@ -65,7 +75,7 @@ Turning a round dish about its axis changes nothing: it is the same from every s
 
 A petal with 8 to the ring leans 45° in print, needs no gusset and stands by itself. With 6 its center of mass is outside its foot. From 10 on, the upper flange needs a gusset and its bolt seats overhang. The planner weighs print plates against pieces: twice the pieces have to halve the plates. *Checked* with a slicer. Numbers: [DESIGN-REVIEW.md](DESIGN-REVIEW.md).
 
-### D-7 Bolts at most 60 mm apart, the last one close to the rim
+### D-7 Bolts at most 60 mm apart, the last one close to the rim (replaced by D-16)
 
 Two bolts per seam left the rim open, where angle errors and lifted corners show. *Calculated.*
 
@@ -73,9 +83,9 @@ Two bolts per seam left the rim open, where angle errors and lifted corners show
 
 The reflecting face prints as a smooth wall instead of stair steps, and petals nest on the plate. The price: a tall thin part that wants a brim and a breakaway wall at the rim, and an angle that depends on even shrinking in height and width. *Printed.* The alternative, flat on the back, needs supports under the whole petal and leaves steps on the reflector.
 
-### D-5 Nothing goes over the hub or the reflecting face
+### D-5 The reflecting face stays closed
 
-Petal roots sit on one hub plate and are screwed from behind into heat-set inserts, so the face stays closed. Through bolts are an option.
+Nothing goes through a petal's front. Petals are held from behind and at their inner ends (D-17). Through bolts at the roots remain an option of the screwed hub.
 
 ### D-4 Closed solids from one kernel
 

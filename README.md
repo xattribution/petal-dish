@@ -70,7 +70,7 @@ python3 -m http.server 56317 -d dist  # then open http://localhost:56317
 1. **Start from** a design: *Makani Specter, 500 mm* has the turning polarizer and the geared mount, *Dish only* is a bare 400 mm dish, and a third one stands on three legs. Pick your printer.
 2. Walk down the five steps: **Dish**, **Joints**, **Feed**, **Mount**, **Printing**. Every change rebuilds the model. A number that does not work says why under its field and offers the nearest one that does.
 3. **Download print kit.** The ZIP holds the plates as 3MF and STL, every part as STL in its print orientation, `ASSEMBLY.pdf`, `SHOPPING-LIST.csv` and the fit tests.
-4. **Print the fit tests first**, then one petal, then the rest. They take little plastic and tell you whether the screws, clips and gear fit before you spend days on the dish.
+4. **Print the fit tests first**, then one petal, then the rest. They take little plastic and tell you whether the screws and the gear fit before you spend days on the dish.
 
 | Printing: the plates, how long they take and how much they weigh | On a phone |
 |---|---|
@@ -107,8 +107,8 @@ The manual prints the code on each page, and `parameters.json` in the kit holds 
 | Choice | Options |
 |---|---|
 | **Dish** | 260 to 1200 mm, f/D as you need it, 1 to 8 rings of petals, or the largest dish that fits a number of plates |
-| **Petal seams** | M3 or M4 bolts · snap clips · bolts and clips together · [seam levers](docs/SEAM-LEVER.md) · [wedge keys](docs/WEDGE-KEY.md). All behind the reflecting face, and each joint can be set on its own |
-| **Petals to hub** | Heat-set inserts, keeping the face closed · through bolts. M3, M4 or M5 |
+| **Petal seams** | [Printed screws](docs/JOINTS.md), nothing to buy · M3 or M4 bolts. Behind the reflecting face, and each joint can be set on its own |
+| **Petals to hub** | [Clamped](docs/JOINTS.md#the-clamped-hub) by the four mount bolts · or one screw for each petal, into an insert or through |
 | **Stiffening** | A band behind the rim ([Wall, Hook or Frame](docs/PRINTING-LARGE-PETALS.md#rim-band-and-underside-ribs)) · ribs · a center ring |
 | **Rim support** | A [breakaway wall](docs/PRINTING-LARGE-PETALS.md#breakaway-rim-support) that holds the tall rim still while it prints |
 | **Feed** | None · prime focus · Cassegrain (experimental) · [Gregorian collector](docs/FEED-OPTICS.md#gregorian-collector) · turning polarizer disc. On aluminum rods with cut lengths, in mm or inches |
@@ -129,7 +129,7 @@ In the 3D view, drag to orbit, use the middle button or Shift to pan, and scroll
 - [Test article procedure](docs/TEST_ARTICLE.md): what to print and measure first
 - [Reflective surface](docs/REFLECTOR.md): foil tape and conductive coatings
 - [Feed optics and rod supports](docs/FEED-OPTICS.md)
-- [Aiming mount](docs/SIMPLE-MOUNT.md) · [Seam lever](docs/SEAM-LEVER.md) · [Wedge-key seams](docs/WEDGE-KEY.md)
+- [What holds the dish together](docs/JOINTS.md) · [Aiming mount](docs/SIMPLE-MOUNT.md)
 - [Roadmap](docs/ROADMAP.md) · [Design review](docs/DESIGN-REVIEW.md)
 - For people and AI agents who work on the code: [AGENTS.md](AGENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Work log](docs/WORKLOG.md)
 - [Engineering limits](docs/ENGINEERING.md) · [Validation record](docs/VALIDATION.md)
@@ -137,7 +137,7 @@ In the 3D view, drag to orbit, use the middle button or Shift to pan, and scroll
 
 ## Status and limits
 
-This is an **engineering prototype**. Every strength, gain and polarization figure is calculated, and nothing here is a load, weather or RF rating. Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 13 has been printed yet, and the geared drive, polarizers, feed collar, wedge keys, collector and tripod have never been printed. Printed plastic needs a conductive finish and a proper RF feed before it works as an antenna. Parts of interface revision 13 do not mate with older kits, so export and print the whole kit after changing settings. PETG is fine for indoor fit tests. Use ASA outdoors, printed in an enclosure.
+This is an **engineering prototype**. Every strength, gain and polarization figure is calculated, and nothing here is a load, weather or RF rating. Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 13 has been printed yet, and the printed screws, clamped hub, geared drive, polarizers, feed collar, collector and tripod have never been printed. Printed plastic needs a conductive finish and a proper RF feed before it works as an antenna. Parts of interface revision 13 do not mate with older kits, so export and print the whole kit after changing settings. PETG is fine for indoor fit tests. Use ASA outdoors, printed in an enclosure.
 
 ## Develop
 
@@ -165,4 +165,4 @@ The sources live in `src/`; `dist/` holds only build output.
 | `src/build.js` | Puts a whole kit together from one set of settings |
 | `src/app/` | The page, the 3D view and the worker that runs everything above off the page |
 
-The mount's blanks and the seam lever are OpenSCAD sources in `cad/`. After editing them, run `python3 scripts/pack-mount.py` or `python3 scripts/pack-lever.py` (needs OpenSCAD and `trimesh`). `npm run docs` regenerates the default guides in `docs/`, and `node scripts/render-app.mjs` the pictures on this page (needs Playwright).
+The mount's blanks are OpenSCAD sources in `cad/`. After editing them, run `python3 scripts/pack-mount.py` (needs OpenSCAD and `trimesh`). `npm run docs` regenerates the default guides in `docs/`, and `node scripts/render-app.mjs` the pictures on this page (needs Playwright).

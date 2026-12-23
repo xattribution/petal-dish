@@ -4,7 +4,7 @@ One page of starting settings. For long petals in ASA or fiber-filled filament, 
 
 ## Order
 
-1. **Fit strips** in `FIT_TEST`, with the real screws, clips or levers. `FIT_TEST/README.md` says what to look for.
+1. **Fit strips** in `FIT_TEST`, with the printed screws or your bolts. `FIT_TEST/README.md` says what to look for.
 2. **Sector gauge**, `FIT_TEST/sector-scale-gauge.stl`. Two caliper readings give the Petal Z scale. Enter it and build the kit again before you print any petal.
 3. **Drive test**, if the mount has the geared drive: `drive-gear-slice.stl` and `drive-worm-stub.stl`.
 4. **One petal alone.** Check that both ends of its foot stayed on the bed and that the breakaway support comes off.
@@ -20,10 +20,10 @@ Use one filament, one printer and one set of settings for all petals. A petal fr
 | --- | --- | --- | --- |
 | Petals | 6, more for a shell over 5 mm | 15% | up to 8 mm |
 | Hub and mount | 6 | 40% | only on tall narrow parts |
+| Seam screws | 6 | 100% | none |
 | Worm of the mount | 6 | 100% | none |
 | Feed support | 4 | 30% | none |
 | Polarizer disc and cartridge | 4 | 100% | none |
-| Clips, levers, wedge keys | 6 | 100% | none |
 
 - **Walls.** Six walls fill the shell and the seam flanges completely, so infill is left only in the bosses. Look at the preview: there should be no infill inside the shell.
 - **100% infill.** Choose a straight pattern such as rectilinear. Gyroid leaves gaps even at 100%.
@@ -44,16 +44,7 @@ Use one filament, one printer and one set of settings for all petals. A petal fr
 
 Take temperatures and speeds from the profile for your exact filament. PETG and PCTG can stick too well to a smooth sheet: use a textured one or a release layer. PLA softens in a warm car or in the sun, so do not leave a PLA dish outdoors.
 
-Some small parts have a plastic of their own:
-
-| Part | Filament |
-| --- | --- |
-| Clips | the **Clip material** you chose: PETG, ASA or your own |
-| Levers, draw bars, keepers | PETG, or PCTG with a PCTG dish |
-| Springs of the levers | TPU 95A |
-| Wedge keys | as the dish, but PETG with a PLA dish |
-
-A plate never mixes plastics. The kit's `README.md` names the filament of every part and every plate.
+Everything prints in the plastic of the dish, except that the seam screws of a PLA dish print in PETG: PLA screws would creep loose in the sun. A plate never mixes plastics. The kit's `README.md` names the filament of every part and every plate.
 
 ## What the 3MF plates carry
 

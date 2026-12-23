@@ -62,7 +62,7 @@ python3 scripts/check-printability.py tmp/print/petal-*.stl
 These come from real feedback. They outrank general advice.
 
 - **Less hardware is better.** Fewer bought parts, fewer kinds of parts, nothing fiddly. A joint has to pull parts together, not hope they fit.
-- **Clean and obvious in the hand.** The owner printed the snap clips and called them and the toggle levers janky. They are being removed; until that lands, this branch still contains them (`seamJoint` 1 to 4). Do not extend them or bring them back.
+- **Clean and obvious in the hand.** The owner printed the snap clips and called them and the toggle levers janky. They are gone. Do not bring them back, and read D-14 before you invent another joint.
 - **Every petal of a ring is the same part**, and nothing is drilled through the reflecting face.
 - **Show, do not tell.** The page has no explaining paragraphs. Help sits behind an (i). Results are drawings and numbers.
 - **Look:** selected things are filled solidly. Colors are CSS variables. No stripe along the left edge of a row or card, no gold or amber, no tinted half-selected states, no product name as a page heading, no wall of chips or cards. It must work on a folding phone, closed and open.

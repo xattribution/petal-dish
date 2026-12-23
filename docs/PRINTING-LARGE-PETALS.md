@@ -13,7 +13,7 @@ PETAL petals print standing on one radial flange. On a large dish that makes the
 | 1000 mm / H2D | 10 × 2 | 287 × 144 × 294 mm | 3,840 mm² | 237 mm |
 | 1200 mm / H2D | 12 × 2 | 297 × 228 × 300 mm | 4,640 mm² | 270 mm |
 
-These are the layouts that automatic sizing picks with bolts and otherwise default settings, taken from the generated parts. The size includes the breakaway wall in front of the rim, which adds about 18 mm to the depth of the first three and 6 mm to the width of the last. Contact and length are the petal's own.
+These are the layouts that automatic sizing picks with default settings, taken from the generated parts with bolted seams. Printed screws and the clamped hub add up to 5 mm. The size includes the breakaway wall in front of the rim, which adds about 18 mm to the depth of the first three and 6 mm to the width of the last. Contact and length are the petal's own.
 
 Three things follow from this shape:
 
@@ -62,7 +62,7 @@ Material is the petals and the hub, without the breakaway walls. Weight on the m
 - **Thickness does little for warping itself.** A thicker shell is stiffer, so it bends less once the part comes off the bed. It also has more material shrinking in each layer, so it pulls harder on the bed strip. On balance the two roughly cancel for bed lift.
 - **Where 2.8 mm pays off is stiffness in use.** 2.8 mm is 59% stiffer for 10% more filament and print time, and adds 10% to the weight on the mount. That matters most for the longest petals of a large dish, against wind and handling. 3.0 mm costs another 5% for less additional gain.
 - **Make the shell all walls.** With 0.45 mm lines, a 2.5 mm shell is five to six walls and a 2.8 mm shell six to seven. Set enough walls that the slicer preview shows only walls across the shell, with no gap fill or infill inside it.
-- **Do not use 100% infill.** Infill only fills the thicker parts: the root boss, the bolt pads and the clip walls. Denser infill raises the residual stress, and Bambu's guidance is to stay under 50%. Use 15–25% gyroid there and more walls instead.
+- **Do not use 100% infill.** Infill only fills the thicker parts: the root boss and the seats and bosses of the screws. Denser infill raises the residual stress, and Bambu's guidance is to stay under 50%. Use 15–25% gyroid there and more walls instead.
 
 ## Rim band and underside ribs
 
@@ -86,7 +86,7 @@ The extra material is for a dish of 8 petals and includes the 1 mm front lip.
 - The wall depth is adjustable (6–30 mm); the foot of a Hook or a Frame adds about 6 mm behind it.
 - A **front lip** carries the wall on above the reflecting face, 1 mm by default (0–3 mm), so the edge is braced from both sides. By calculation the outer 30 mm of a Frame rim is about 5% stiffer with a 1 mm lip and 17% with a 3 mm lip. It covers only the outer 3 mm of the aperture (3% of a 400 mm dish, 1% of a 1000 mm dish), where the feed puts little energy, so the gain cost is under 0.05 dB with a typical feed. It also gives the rim a hard edge and a clean stop for foil or coating. A 3 mm lip can cost nesting room: without the breakaway wall, the default 400 mm dish then needs three 220 mm plates instead of two.
 - The wall stays square to the dish with any petal count. With 6 petals its inner face reaches 60° from vertical near the top of the side print (45° with 8 petals, less with more). It is a short face on the hidden inside of a thick wall and prints without support; expect a slightly rougher surface there.
-- Seam stations near the rim move toward the hub just far enough to keep their bolts, clips or levers clear of the band. With clips, levers or wedge keys, a short seam that would crowd its stations loses one.
+- The last seam screw or bolt sits as close to the rim as the band's foot allows.
 
 **Underside ribs** (on the **Dish** step, off by default):
 
