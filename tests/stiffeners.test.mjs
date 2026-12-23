@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { build, defaults, rearDrop, volume, zAt } from '../src/dish/geometry.js';
 import { solid, solidScope } from '../src/core/solid.js';
 import { localPoint } from '../src/core/scene.js';
+import { SCREW } from '../src/dish/seam-screw.js';
 import { rimReach, RIM } from '../src/dish/stiffeners.js';
 function closed(mesh, name) {
   const edges = new Map();
@@ -94,10 +95,11 @@ for (const c of cases) {
       mine = steep(part),
       plainSteep = steep(base),
       limit = Math.max(45, 360 / n) + 1.5;
-    // From 10 petals to the ring, the bolt seats in the upper flange are steep. Without a band the last of them sits closer
-    // to the rim, so there the plain petal counts whole.
+    // From 10 petals to the ring, the bolt seats in the upper flange are steep, and with any count small faces in the seat
+    // and the thread of a printed screw are. Without a band the last of them sits closer to the rim, so there the plain petal
+    // counts whole.
     const away = (faces) => sum(faces.filter((x) => x.r < edge)),
-      allowed = n < 10 ? away(plainSteep) : sum(plainSteep);
+      allowed = n < 10 && m.p.seamJoint !== 5 ? away(plainSteep) : sum(plainSteep);
     assert(
       away(mine) <= allowed + 1,
       `${label}: ${away(mine).toFixed(1)} mm² steep faces away from the band, plain ${allowed.toFixed(1)}`,
@@ -123,7 +125,8 @@ for (const c of cases) {
     // the last station of each radial seam that reaches the rim stays clear of the band
     if (m.p.rimBand && part.spec.row === rows - 1)
       for (const f of part.spec.flanges.filter((f) => f.frame.o[0] === 0 && f.frame.o[1] === 0 && f.end >= R - 1.5)) {
-        const K = f.joint === 3 ? 14 : f.joint ? 10 : 5 + 4;
+        // a screw's knob and 5 mm, or a bolt's seat and 4 mm
+        const K = f.joint === 5 ? SCREW.head + 5 : 5 + 4;
         assert(f.stations.at(-1) <= f.end - rimReach(m.p, h) - K + 0.6, label + ' station clear of the band');
       }
   }
