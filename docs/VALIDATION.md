@@ -444,17 +444,17 @@ Nothing below was printed, loaded or measured. Read from builds with default set
 
 | Dish, bed | Petals | Largest petal with its breakaway wall | Plates | Printed screws, spares included | Plastic, all parts | Bought pieces |
 |---|---|---|---|---|---|---|
-| 400 mm, 220 mm | 8 | 170 × 92 × 141 mm | 4 | 18 | 858 cm³ | 12 |
-| 500 mm, 220 mm | 8 | 184 × 162 × 177 mm | 8 | 18 | 1151 cm³ | 12 |
-| 500 mm, 325 mm | 8 | 220 × 108 × 177 mm | 2 | 18 | 1151 cm³ | 12 |
-| 600 mm, CORE One L | 8 | 270 × 124 × 212 mm | 3 | 27 | 1529 cm³ | 12 |
-| 1000 mm, H2D | 10 in 2 rings | 287 × 150 × 294 mm | 5 | 77 | 4143 cm³ | 12 |
-| 1200 mm, H2D | 12 in 2 rings | 297 × 228 × 300 mm | 8 | 93 | 5609 cm³ | 12 |
+| 400 mm, 220 mm | 8 | 170 × 92 × 141 mm | 4 | 18 | 857 cm³ | 12 |
+| 500 mm, 220 mm | 8 | 184 × 162 × 177 mm | 8 | 18 | 1150 cm³ | 12 |
+| 500 mm, 325 mm | 8 | 220 × 108 × 177 mm | 2 | 18 | 1150 cm³ | 12 |
+| 600 mm, CORE One L | 8 | 270 × 124 × 212 mm | 3 | 27 | 1526 cm³ | 12 |
+| 1000 mm, H2D | 10 in 2 rings | 287 × 150 × 294 mm | 5 | 77 | 4136 cm³ | 12 |
+| 1200 mm, H2D | 12 in 2 rings | 297 × 228 × 300 mm | 8 | 93 | 5602 cm³ | 12 |
 
 The bought pieces are the four mount bolts with their nuts and washers. Revision 13 needed 136 to 724.
 
 - **Screws.** `tests/seam-screw.test.mjs` puts every screw of 16 dishes in its place: 6 to 16 petals, one to three rings, f/D 0.25 to 0.8, 350 to 1200 mm. Each sits without cutting into a petal, bites when it is driven further, comes out by turning back, and has a free way in past ribs, bosses and the other flange. Layouts where it has none are refused, with a change that works. An M4 bolt with the two bushes fits every seam.
-- **Key.** The same test slides the printed key onto each of these screws, swings its lever as far as the dish allows and takes it off again: 110° at least, where 60° bring the next of its six positions. Turned by 8° against the head it bites. Head and key pass `scripts/check-printability.py`. At 1 N·m a linear finite element model shows 10 MPa in the head and 17 to 23 MPa in the key, most in the lever's waist; the hex socket before it had 37 MPa. Fingers were calculated with a soft fingertip model fitted to torques quoted for small knobs (the paper itself was out of reach), not measured.
+- **Key.** The same test slides the printed key onto each of these screws, swings its lever as far as the dish allows and takes it off again: 90° at least, where 60° bring the next of its six positions. Turned by 8° against the head it bites. Head and key pass `scripts/check-printability.py`. At 1 N·m a linear finite element model shows 10 MPa in the head, 16 MPa in the key's cup and 23 MPa in its lever's waist; the hex socket before it had 37 MPa. An elastic-plastic model of the cross-section rounds that socket off at 1.5 N·m, at 1.1 when it is printed 0.2 mm too wide, and carries about 4 N·m between triangle and printed key. A rigid key on yielding corners, without friction, stays on by itself up to 1.5 N·m with one finger at the lever's end, and up to 2 N·m with 20 N on its back. Fingers were calculated with a soft fingertip model fitted to torques quoted for small knobs (the paper itself was out of reach), not measured.
 - **Hub.** The cap touches every petal alike and a tenth of a millimeter further presses on all of them, for 6 to 16 petals and M3, M4 and M5 bolts. One petal comes out when the cap is 4 mm up. The nuts lie flush in the plate (M5 stands out 1.2 mm) and in the back of the cradle, and cannot turn.
 - **Overhangs.** Petal, plate, cap, cradle and screw pass `scripts/check-printability.py`. The ceilings over the bolt seats of the cap are bridges of at most 2.8 mm. With 14 and 16 petals two slivers of 0.1 mm² on each petal are not supported.
 - **Slicer.** PrusaSlicer 2.7.2 slices the four plates of the 500 mm kit with turning disc and geared mount without a warning.

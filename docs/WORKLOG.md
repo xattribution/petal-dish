@@ -12,9 +12,11 @@ What was done, why, how it was checked, and what is open. Newest first. Add an e
 2. The key is a new part, `screw-key`, one in every kit with printed screws and one in the fit test.
 3. Guides, fit test and page name the key. The warning about screws that need a ball-end key is gone: the printed key reaches all of them.
 
-**How it was decided:** three independent studies: where each drive rounds off, what fingers can do on so small a head and where they reach it, and a rival whose job was to beat the triangle. The first version had no knob; the study of the hand showed that this costs half of the finger torque.
+**How it was decided:** three independent studies: where each drive rounds off, what fingers can do on so small a head and where they reach it, and a rival whose job was to beat the triangle. The first version had no knob; the study of the hand showed that this costs half of the finger torque. The second had the lever far back, where it swings freely; the study of the mechanics showed that one finger would tip the key off. Both are in D-19.
 
-**How it was checked:** `tests/seam-screw.test.mjs` puts the key on every kind of screw of 16 dishes, turns it and takes it off. The smallest swing is 110°, and 60° are enough. See [VALIDATION.md](VALIDATION.md).
+**How it was checked:** `tests/seam-screw.test.mjs` puts the key on every kind of screw of 16 dishes, turns it and takes it off. The smallest swing is 90°, and 60° are enough. It also keeps the lever close enough behind the head. See [VALIDATION.md](VALIDATION.md).
+
+**Note:** the kit has one part more, so a plate arrangement made by hand with printed screws earlier on this branch is packed again. The page says so. Nothing of that was released.
 
 **Not checked:** nothing was printed. How the key feels, whether 0.2 mm of play is right for it and where its lever really bends are for the fit test.
 
@@ -39,7 +41,7 @@ What was done, why, how it was checked, and what is open. Newest first. Add an e
 | Bought pieces, with turning disc and geared mount | 239 | 58 |
 | Kinds of petal with a feed | 2 | 1 |
 | Plates, dish alone and whole kit | 2 and 4 | 2 and 4 |
-| Plastic, dish alone and whole kit | 1101 and 2096 cm³ | 1151 and 2251 cm³ |
+| Plastic, dish alone and whole kit | 1101 and 2096 cm³ | 1150 and 2250 cm³ |
 
 **How it was decided:** five designs for the joint and three for the feed support, each as solids with print checks and loads, then judged by reviewers who rebuilt the critical parts with their own code and tried to break them.
 

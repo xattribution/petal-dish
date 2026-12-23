@@ -24,7 +24,7 @@ Seams: printed screws. Petals to hub: held between a plate and a cap by the four
 4. Put the plate over the bolts, pockets up, and turn a nut onto each one until it drops into its pocket. Leave everything loose: the petals must still move.
 5. At every seam start the fasteners by hand, the one at the outer end first. A printed screw goes in from the side with the cone and takes about three turns.
 6. Run a fingertip along the front edge of each seam. The two faces should feel level. Shift the petals where they do not.
-7. Tighten the outer fasteners, then the inner ones, always the seam across from the last one next. Push the screw key over the head of a printed screw from behind and press on the end of its lever with one finger, about 1 N·m. It fits in six positions: take it off and set it back when the lever meets the dish.
+7. Tighten the outer fasteners, then the inner ones, always the seam across from the last one next. Printed screws first with your fingers, clockwise. Then slide the screw key onto the head, from the side the screw went in, rest a thumb on its back and press the end of its lever with one finger, about 1 N·m. It fits in six positions: take it off and set it back when the lever meets the dish.
 8. Turn the dish over and tighten the four bolts from the front: snug, about 0.5 N·m. The nuts cannot turn in their pockets.
 9. To fix the dish to a stand of your own, lay it face down, take the nuts off, put the ends of the bolts through the stand and turn the nuts on behind it, each with a washer.
 10. After the first hot day tighten every screw once more. Printed plastic settles.
@@ -39,4 +39,4 @@ Apply continuous conductive foil or a specified conductive coating; see REFLECTO
 
 ## Inspection before a full article
 
-Record seam steps and dish profile before tightening, after tightening, at several elevations, and after thermal settling. A joint that fits a coupon does not prove a full petal will stay true. Check the cone, the thread and the root of the flange for white marks and cracks, and that the hex key turns freely. Test repeated assembly and mark screws to reveal movement. Wind, water, UV, creep and transport loads are not qualified. Keep a foil-covered dish away from direct sunlight during handling because it can concentrate heat.
+Record seam steps and dish profile before tightening, after tightening, at several elevations, and after thermal settling. A joint that fits a coupon does not prove a full petal will stay true. Check the cone, the thread and the root of the flange for white marks and cracks, and that the screw still turns with two fingers. Test repeated assembly and mark screws to reveal movement. Wind, water, UV, creep and transport loads are not qualified. Keep a foil-covered dish away from direct sunlight during handling because it can concentrate heat.

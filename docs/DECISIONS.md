@@ -10,7 +10,7 @@ Why things are the way they are, what else was considered, and how sure we are. 
 
 **Status:** decided December 2026. **How sure:** *calculated*, and *checked* on solids for 16 dishes. Not printed yet.
 
-**Was:** a socket for a 6 mm hex key in the end of the knob. The owner: "in plastic Allen is terrible", it will be rounded. The calculation agrees: the socket's edges yield at 1.5 N·m and then hold only 0.9, and the screw needs 1. **Now:** the 9 mm of the head are split. The 3.6 mm next to the seat stay a round knob with grips. Behind it stands a triangle, and a printed key with a star-shaped hole and a short lever turns it. The petals did not change.
+**Was:** a socket for a 6 mm hex key in the end of the knob. The owner: "in plastic Allen is terrible", it will be rounded. The calculation agrees: the socket's edges yield at 1.5 N·m and then hold only 0.9, and the screw needs 1. **Now:** the 9 mm of the head are split. The 2.6 mm next to the seat stay a round knob with grips. Behind it stands a triangle, and a printed key with a star-shaped hole and a short lever turns it. The petals did not change.
 
 | Considered | Why not |
 |---|---|
@@ -20,9 +20,10 @@ Why things are the way they are, what else was considered, and how sure we are. 
 | Square, or a 7.7 mm hex on the outside | The flat the screw is printed on keeps them small: half the margin or less, and hardly anything for fingers |
 | Holes for a rod | Any rod works, also one that is long enough to twist the screw off |
 | Coin or screwdriver slot | Thin tools chew the edges, 180° for each stroke |
-| A key with a plain triangular hole | 120° for each stroke. Beside the rim band and in the gussets of dishes with 10 petals and more the lever swings through 110° |
+| A key with a plain triangular hole | 120° for each stroke. Beside the rim band and in the gussets of dishes with 10 petals and more the lever swings through 90° |
+| A lever further back, where it swings freely | One finger tips the key off the head at 1 N·m |
 
-What the reviewers added: the lever stands back from the cup, a slim neck so that a tilted key does not rub, rounder corners for a thicker wall in the key, and a waist in the lever that bends before the screw breaks.
+What the reviewers added: the lever close behind the head and the cup's rim on the knob, so that the key does not tip; a slim neck; rounder corners for a thicker wall in the key; and a waist in the lever that bends before the screw breaks.
 
 ### D-18 Everything but the petals is laid out on the plates by its outline
 

@@ -496,6 +496,12 @@ console.log('PASS tangent facet thickness bound and complete kit export');
   );
   assert.equal(man.root_fasteners, null);
   assert.match(man.petals_at_hub, /clamped/);
+  // nothing about the printed screws speaks of a hex key: it would round them off
+  for (const [name, said] of [
+    ['guide', guideText],
+    ['fit test', readme],
+  ])
+    assert(!/hex|allen/i.test(said) && /screw key/.test(said), `${name}: the printed screws are turned with their key`);
   for (const phrase of [
     '**Printed screws.**',
     `${m.seams.screws} screws`,

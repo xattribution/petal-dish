@@ -294,6 +294,7 @@ const fitTestReadme = (m, f, drive) => {
         [
           'Start each screw by hand. The right one turns freely with two fingers and does not rattle.',
           'Put a coin about 1 mm thick between the strips at one end and close the seam with that screw: by hand as far as it goes, then with the screw key and one finger. The seam should close at the screw without white marks on the plastic.',
+          'The key should slide onto the head by hand and not slip when you press. If it does not go on, scrape the first-layer edge off the flat side of the screw. If that is not enough, print the key at 102% in its width and length.',
           'Take it apart and join it ten times. It should turn as freely as before.',
           'If a screw with another number fits best, enter that number as **Screw clearance** and print only new screws. The petals do not change.',
         ]

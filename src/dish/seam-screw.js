@@ -22,7 +22,7 @@ export const SCREW = Object.freeze({
   bossR: 8.6,
   foot: 6, // the 45° foot that ties the boss to the shell
   room: 1, // between head and shell
-  knob: 3.6, // height of the round part of the head, for the fingers; the rest is a triangle for the key
+  knob: 2.6, // height of the round part of the head, for the fingers; the rest is a triangle for the key
   corner: 1, // radius of the triangle's corners
   flat: 3.84, // from the axis to the flat the screw is printed on: the core then leans at most 61° from vertical
   span: 92, // most between two screws, or a screw and the hub or a ring seam
@@ -151,9 +151,9 @@ const cone = (z0, r0, z1, r1) =>
       Array.from({ length: 64 }, (_, i) => [r * Math.cos((TAU * i) / 64), r * Math.sin((TAU * i) / 64), z]),
     ),
   );
-// The key turns a triangle that stands on the flat the screw is printed on. With that side given it is the shape that
-// reaches furthest out: the key bears on it with three times the arm a 6 mm hex key has, and on flats instead of edges, so
-// that the core twists off long before the triangle is rounded. `grow` widens it for the key's hole.
+// The key turns a triangle that stands on the flat the screw is printed on. With that side given it
+// reaches further out than a square or a hex: the key bears on it with three times the arm a 6 mm hex key has, and on flats instead of edges:
+// calculated, it holds three times the torque that rounds off a hex socket. `grow` widens it for the key's hole.
 const SIDES = [0, 1, 2].map((i) => -PI / 2 + (TAU * i) / 3);
 const triangle = (grow, corner = S.corner, turn = 0) =>
   SIDES.flatMap((a) =>
@@ -170,8 +170,8 @@ export function screwSolid(play = S.play, dots = 0) {
   const extra = S.play - play,
     end = -S.headHeight,
     around = (r, a, z) => [r * Math.cos(a), r * Math.sin(a), z],
-    knob = cone(-S.knob, S.head - 0.6, -S.knob + 0.6, S.head)
-      .union(cylinder([0, 0, -S.knob + 0.59], [0, 0, 0.01], S.head, 64))
+    knob = cone(-S.knob, S.head - 0.5, -S.knob + 0.5, S.head)
+      .union(cylinder([0, 0, -S.knob + 0.49], [0, 0, 0.01], S.head, 64))
       .subtract(
         unionAll(
           [PI / 6, PI / 2, (5 * PI) / 6].map((a) =>
@@ -205,25 +205,27 @@ export function screwSolid(play = S.play, dots = 0) {
 export const screwPrint = ([x, y, z]) => [z, x, y];
 // The key: a cup that slides over the triangle from behind, a neck, and a lever as long as one finger needs. Its hole is a
 // star of two triangles, so it goes on every 60°. The cup just passes between the triangle and the shell, and the lever
-// stands back from the gussets, so that it swings far enough beside the shell and the rim band. Its waist bends before the
-// screw's core twists off. In the screw's frame, on the seated screw.
+// stands as close behind the head as the gussets allow: further back, one finger would tip the key off instead of turning it.
+// The cup's rim lands on the knob and keeps it straight. The waist bends before the screw breaks. In the screw's frame, on
+// the seated screw.
 export const KEY = Object.freeze({
   play: 0.2, // between triangle and hole, on each side
   cup: 8.2, // radius
-  over: 5.1, // how much of the triangle it takes
+  gap: 0.4, // between the triangle's end and the hole's, so that the rim lands first
   floor: 1.2, // from the hole's end to the neck
   neck: 7, // radius
-  back: 17.2, // from the knob's seat to the end of the key, where the lever is
+  back: 14.7, // from the knob's seat to the end of the key, where the lever is
   lever: { length: 42, waist: 6, tip: 6, thick: 5 },
 });
 export function keySolid() {
   const K = KEY,
     L = K.lever,
-    end = -S.headHeight - 0.1,
+    end = -S.headHeight - K.gap,
+    rim = -S.knob,
     round = (x, r, z0, z1) => cylinder([x, 0, z0], [x, 0, z1], r, 48),
     foot = end - K.floor,
     body = unionAll([
-      round(0, K.cup, foot, end + K.over),
+      round(0, K.cup, foot, rim),
       cone(foot - (K.cup - K.neck), K.neck, foot + 0.01, K.cup),
       round(0, K.neck, -K.back, foot),
       // the lever widens from its waist to a round end for the finger
@@ -255,8 +257,8 @@ export function keySolid() {
       hullPoints(
         [
           [end, K.play],
-          [end + K.over - 0.6, K.play],
-          [end + K.over + 0.01, K.play + 0.6],
+          [rim - 0.5, K.play],
+          [rim + 0.01, K.play + 0.5],
         ].flatMap(([z, grow]) => triangle(grow, S.corner + grow, turn).map(([x, y]) => [x, y, z])),
       ),
     );

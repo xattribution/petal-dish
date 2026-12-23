@@ -135,7 +135,6 @@ function assembly(m, f) {
     rings = m.layout.rows > 1,
     M = p.mountBolt,
     mast = m.feed?.mast,
-    // the screw nearest the hub has the least room for a key, between the two flanges of its petal
     seat = Math.round((zAt(p.diameter / 2, p) + (p.rimBand ? p.rimLip : 0) - zAt(45, p)) / 5) * 5;
   const steps = [
     'Scrape the first-layer edge off the seam faces of every petal. The rest of the faces stays as printed.',
@@ -162,7 +161,7 @@ function assembly(m, f) {
         ]
       : []),
     'Run a fingertip along the front edge of each seam. The two faces should feel level. Shift the petals where they do not.',
-    `Tighten the outer fasteners, then the inner ones, always the seam across from the last one next.${screws ? ' Push the screw key over the head of a printed screw from behind and press on the end of its lever with one finger, about 1 N·m. It fits in six positions: take it off and set it back when the lever meets the dish.' : ''}`,
+    `Tighten the outer fasteners, then the inner ones, always the seam across from the last one next.${screws ? ' Printed screws first with your fingers, clockwise. Then slide the screw key onto the head, from the side the screw went in, rest a thumb on its back and press the end of its lever with one finger, about 1 N·m. It fits in six positions: take it off and set it back when the lever meets the dish.' : ''}`,
     ...(p.hubClamp && m.mount
       ? [
           `Leave the dish face down and take the four nuts off again: the bolts now take the mount as well. Set the cradle over them, its ${p.mountSides === 2 ? 'cheeks' : 'cheek'} already fitted, and turn the nuts into the pockets in its back. A strip of tape over each keeps it there.${m.feed ? ' The small notch in the front of the hub has to point to the side, toward the cheek or away from it.' : ''}`,
@@ -248,7 +247,7 @@ export function guideSections(m) {
     },
     {
       title: 'Inspection before a full article',
-      body: `Record seam steps and dish profile before tightening, after tightening, at several elevations, and after thermal settling. A joint that fits a coupon does not prove a full petal will stay true. ${f.methods.includes(5) ? 'Check the cone, the thread and the root of the flange for white marks and cracks, and that the hex key turns freely.' : 'Check screw bearing on the flat seats, flange-root cracking, seat flatness and tool access on the test parts.'} Test repeated assembly and mark screws to reveal movement. Wind, water, UV, creep and transport loads are not qualified. Keep a foil-covered dish away from direct sunlight during handling because it can concentrate heat.`,
+      body: `Record seam steps and dish profile before tightening, after tightening, at several elevations, and after thermal settling. A joint that fits a coupon does not prove a full petal will stay true. ${f.methods.includes(5) ? 'Check the cone, the thread and the root of the flange for white marks and cracks, and that the screw still turns with two fingers.' : 'Check screw bearing on the flat seats, flange-root cracking, seat flatness and tool access on the test parts.'} Test repeated assembly and mark screws to reveal movement. Wind, water, UV, creep and transport loads are not qualified. Keep a foil-covered dish away from direct sunlight during handling because it can concentrate heat.`,
     },
     ...(m.mount ? [{ title: 'Aiming mount', body: mountText(m) }] : []),
     ...(m.feed ? [{ title: 'Feed support', body: feedGuide(m) }] : []),

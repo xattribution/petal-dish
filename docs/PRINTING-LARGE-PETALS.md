@@ -166,7 +166,7 @@ If the seams close at the hub but stand open toward the rim, and only screws pul
 
 ## A test plan that wastes the least filament
 
-1. Print the seam strips A and B and the three screws from `FIT_TEST` in the real material and settings. Check that the mating faces sit flat and the hardware fits.
+1. Print the seam strips A and B, the three screws and their key from `FIT_TEST` in the real material and settings. Check that the mating faces sit flat and the hardware fits.
 2. Print the sector gauge (`FIT_TEST/sector-scale-gauge.stl`), measure it, and set **Petal Z scale** from `SECTOR-GAUGE.md` before printing any petal.
 3. Print one of the longest petals alone, with the brim, at the settings above. After it cools, check the bed strip and the seam faces with a straightedge, and compare the two flanges' lengths.
 4. Only then print full plates. For the first runs in a new material, put fewer petals on a plate: a part that lets go can knock over the ones nested next to it.

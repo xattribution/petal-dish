@@ -255,7 +255,7 @@ for (const c of DESIGNS) {
               }),
             fits = (deg, back) => hits(keyAt((deg * TAU) / 360, back), petals) < 0.01,
             // on and off there, all the way along the axis; from there it is behind the dish
-            loose = (deg) => [2, 4, 6, KEY.over + 1].every((back) => fits(deg, back)),
+            loose = (deg) => [2, 4, 6, SCREW.headHeight - SCREW.knob + 1].every((back) => fits(deg, back)),
             open = Array.from({ length: 36 }, (_, i) => fits(i * 10, 0));
           // the widest free swing, and in it the outermost angles where the key goes on and comes off
           let swing = -1;
@@ -449,9 +449,21 @@ solidScope(() => {
   closed(key.mesh(), 'the key');
   for (let i = 0; i < 6; i++) assert(bite(60 * i) < 1e-6, `the key fits turned by ${60 * i}°`);
   for (const side of [-1, 1]) assert(bite(8 * side) > 2 && bite(30 * side) > 20, 'it cannot turn on the grip');
-  // it covers most of the triangle, and stops on its end and not on the knob
-  assert(KEY.over > 0.9 * (SCREW.headHeight - SCREW.knob));
-  assert(boxOf(key).max[2] < -SCREW.knob - 0.2, 'the key ends short of the knob');
+  // its rim lands on the knob before the hole's end meets the triangle
+  assert(Math.abs(boxOf(key).max[2] + SCREW.knob) < 1e-6);
+  const pushed = (d) =>
+    key
+      .transform(([x, y, z]) => [x, y, z + d])
+      .intersect(screw)
+      .raw.volume();
+  assert(pushed(0) < 1e-6 && pushed(0.1) > 1 && pushed(0.1) < 6, 'only the rim touches');
+  // One finger at the lever's end pushes behind the head and would tip the key off. It stays on by itself as long as the
+  // lever is close behind a triangle that is long enough: a model with yielding corners keeps it on up to 1.5 N·m where
+  // this ratio is under 0.45 and lets go at 1 where it is 0.7.
+  const grip = [-SCREW.headHeight + 0.6, -SCREW.knob - 0.5],
+    offset = (grip[0] + grip[1]) / 2 + KEY.back - KEY.lever.thick / 2,
+    arm = Math.sqrt(3) * (SCREW.flat - SCREW.corner);
+  assert(offset / (((KEY.lever.length - KEY.lever.tip) * (grip[1] - grip[0])) / (3 * arm)) < 0.5, 'the key tips');
   // between the triangle and the shell
   assert(KEY.cup < SCREW.head + SCREW.room - 0.5);
   console.log('PASS the key fits the head every 60°');
