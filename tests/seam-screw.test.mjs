@@ -322,8 +322,10 @@ for (const c of [
     }
     assert(out(3).intersect(cap).raw.volume() > 5, label + ': the nose holds');
     // The four bolts: one straight hole through cap, plate, cradle and the foot of a mast, no wider than it has to be.
-    const others = m.instances
-        .filter((i) => ['mount-cradle', 'feed-mast-foot'].includes(i.part.id))
+    // (A mast that is taller than the printer is cut; its lowest piece is the foot.)
+    const mast = ['feed-mast', 'feed-mast-foot'].find(part),
+      others = m.instances
+        .filter((i) => ['mount-cradle', mast].includes(i.part.id))
         .map((i) => ({ id: i.part.id, s: solid(i.part.mesh).transform((q) => scenePoint(m, i, q)) })),
       stack = [
         { id: 'hub-cap', s: cap.transform((q) => dishPoint(m, q)) },
@@ -335,7 +337,7 @@ for (const c of [
       assert(Math.abs(m.feed.mast.footZ - bounds(part('hub-cap').mesh).max[2]) < 1e-3, label + ': the mast stands');
     assert.deepEqual(
       others.map((x) => x.id).sort(),
-      [...(m.feed?.mast ? ['feed-mast-foot'] : []), ...(p.mountMode ? ['mount-cradle'] : [])],
+      [...(m.feed?.mast ? [mast] : []), ...(p.mountMode ? ['mount-cradle'] : [])],
       label,
     );
     for (let k = 0; k < 4; k++) {
