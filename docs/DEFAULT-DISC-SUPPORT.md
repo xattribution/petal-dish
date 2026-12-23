@@ -35,7 +35,7 @@ Heights run along the dish axis from the vertex of the parabola.
 ## The feed on its mast
 
 1. Heat-set a short M3 insert in the rib below the rim of the cup.
-2. Put the dish together first, without the mast. Lay it on its back with the ends of the bolts hanging free. Open the four bolts of the hub from the front until the 6 mm foot of the mast fits under their washers. Set the foot over the heads, turn the mast clockwise until the bolts stop it, and tighten them again, about 0.5 N·m.
+2. Put the dish together first, without the mast. Lay it on its back with the ends of the bolts hanging free. Open the four bolts of the hub from the front until the 6 mm foot of the mast fits under their washers. Set the foot over the heads, the 0 of the cup a little counterclockwise of where the small notch in the front of the hub points. Turn the mast clockwise until the bolts stop it: the 0 then faces the same way as the notch. Tighten the bolts again, about 0.5 N·m. On a stand of your own hold the nuts behind it with a wrench.
 3. Lead the feed cable up through the hub and the mast.
 4. Put the feed in the cup, looking up. Tighten the set screw in the rib of the cup.
 

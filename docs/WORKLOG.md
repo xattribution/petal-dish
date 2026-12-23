@@ -27,7 +27,7 @@ What was done, why, how it was checked, and what is open. Newest first. Add an e
 
 **How it was decided:** five designs for the joint and three for the feed support, each as solids with print checks and loads, then judged by reviewers who rebuilt the critical parts with their own code and tried to break them.
 
-**How it was checked:** all 31 test files, 21 sections of the page in jsdom, the page in Chromium at four sizes, manual, installer, SCAD, collector rays, feed parts, mount and random designs. All plates of the 500 mm kit with disc and mount were sliced. Then five independent reviewers looked for faults and four others repeated each one: 55 reports, some of them the same fault seen twice, and all real. All are fixed but the last one under Open, which is only eased. The worst no test had seen: sleeves that could not be slid onto a leg, and screws whose way in was blocked on some layouts picked by hand. Numbers: [VALIDATION.md](VALIDATION.md).
+**How it was checked:** all 31 test files, 21 sections of the page in jsdom, the page in Chromium at four sizes, manual, installer, SCAD, collector rays, feed parts, mount and random designs. All plates of the 500 mm kit with disc and mount were sliced. Then two rounds of independent review, each finding repeated by a second reviewer. The first gave 55 reports, some of them the same fault seen twice, all real. The worst no test had seen: sleeves that could not be slid onto a leg, and screws whose way in was blocked on some layouts picked by hand. The second round looked only at the fixes and gave 19 more, three of them important: hub bolts that had become too short for their nuts, bolts without thread where the nut sits, and a largest-dish search that said nothing fits. All are fixed but the plate count of the planner under Open, which is only eased. Numbers: [VALIDATION.md](VALIDATION.md).
 
 **Not checked:** nothing of this was printed or loaded. Bambu Studio, OrcaSlicer, Firefox, Safari and real phones were not tried.
 
@@ -38,9 +38,11 @@ What was done, why, how it was checked, and what is open. Newest first. Add an e
 - With 14 and 16 petals two slivers of 0.1 mm² on each petal have no support.
 - A leg that only fits across a bed of 256 mm shares a plate with one other. Two pieces would save a plate and cost three parts instead of one.
 - The planner counts plates for the petals and the hub only. Legs, mast and mount parts are packed afterward and can make another number of petals come out better.
+- Bolts and printed screws mixed by hand in one short ring are refused more often than they have to be.
 
 **Lessons**
 
+- Fixes need their own review, again: shortening a bolt by 5 mm to save a nut would have cost the clamp.
 - Put the assembled dish together in a test, every part in its place and on its way in. That test found the screws that hit a rib, the thread that cut the shell and the bush that hit the petal. Tests of single parts had passed.
 - Follow the steps of the guide on the solids, not only the finished dish. The mast had to hang through the table, and two nuts sat where no wrench reaches.
 - A part without a name is still a part: the packer mixed up two nameless ones, and only the estimate against the real count showed it.
