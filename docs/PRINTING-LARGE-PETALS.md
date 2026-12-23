@@ -84,7 +84,7 @@ The extra material is for a dish of 8 petals and includes the 1 mm front lip.
 - The band's end face sits on the bed with the flange, so the bed contact becomes an L at the end of the strip, where lifting starts.
 - Assembled, the bands of all the outer petals form one frame around the dish, which also stiffens the rim in use.
 - The wall depth is adjustable (6–30 mm); the foot of a Hook or a Frame adds about 6 mm behind it.
-- A **front lip** carries the wall on above the reflecting face, 1 mm by default (0–3 mm), so the edge is braced from both sides. By calculation the outer 30 mm of a Frame rim is about 5% stiffer with a 1 mm lip and 17% with a 3 mm lip. It covers only the outer 3 mm of the aperture (3% of a 400 mm dish, 1% of a 1000 mm dish), where the feed puts little energy, so the gain cost is under 0.05 dB with a typical feed. It also gives the rim a hard edge and a clean stop for foil or coating. A 3 mm lip can cost nesting room: without the breakaway wall, the default 400 mm dish then needs three 220 mm plates instead of two.
+- A **front lip** carries the wall on above the reflecting face, 1 mm by default (0–3 mm), so the edge is braced from both sides. By calculation the outer 30 mm of a Frame rim is about 5% stiffer with a 1 mm lip and 17% with a 3 mm lip. It covers only the outer 3 mm of the aperture (3% of a 400 mm dish, 1% of a 1000 mm dish), where the feed puts little energy, so the gain cost is under 0.05 dB with a typical feed. It also gives the rim a hard edge and a clean stop for foil or coating.
 - The wall stays square to the dish with any petal count. With 6 petals its inner face reaches 60° from vertical near the top of the side print (45° with 8 petals, less with more). It is a short face on the hidden inside of a thick wall and prints without support; expect a slightly rougher surface there.
 - The last seam screw or bolt sits as close to the rim as the band's foot allows.
 
@@ -129,10 +129,10 @@ The rim band holds each layer's end from behind. **Breakaway wall at the rim** (
 |---|---|---|---|---|---|
 | 400 mm, 220 mm bed | 8 | 12° | 1 (default) | 8.9 cm³ | 4 (3) |
 | 400 mm, 220 mm bed | 8 | 12° | 0 | 7.1 cm³ | 4 (3) |
-| 400 mm, 220 mm bed | 8 | 30° | 0 | 3.8 cm³ | 3 (3) |
-| 400 mm, 220 mm bed | 6 | 12° | 1 | 18.9 cm³ | 4 (2) |
-| 600 mm, CORE One L | 8 | 12° | 1 (default) | 18.0 cm³ | 3 (2) |
-| 600 mm, CORE One L | 8 | 12° | 0 | 15.2 cm³ | 3 (2) |
+| 400 mm, 220 mm bed | 8 | 30° | 0 | 3.8 cm³ | 4 (3) |
+| 400 mm, 220 mm bed | 6 | 12° | 1 | 18.9 cm³ | 4 (3) |
+| 600 mm, CORE One L | 8 | 12° | 1 (default) | 18.0 cm³ | 3 (3) |
+| 600 mm, CORE One L | 8 | 12° | 0 | 15.2 cm³ | 3 (3) |
 | 600 mm, CORE One L | 6 | 12° | 1 | 40.0 cm³ | 4 (2) |
 
 Taken from generated kits with the default 1.7 mm wall and the petal count of the row. When the count is automatic, a change to the support can also change the number of petals.
@@ -166,7 +166,7 @@ If the seams close at the hub but stand open toward the rim, and only screws pul
 
 ## A test plan that wastes the least filament
 
-1. Print the two seam strips (`FIT_TEST/seam-strip-print-two.stl`) in the real material and settings. Check that the mating faces sit flat and the hardware fits.
+1. Print the seam strips A and B and the three screws from `FIT_TEST` in the real material and settings. Check that the mating faces sit flat and the hardware fits.
 2. Print the sector gauge (`FIT_TEST/sector-scale-gauge.stl`), measure it, and set **Petal Z scale** from `SECTOR-GAUGE.md` before printing any petal.
 3. Print one of the longest petals alone, with the brim, at the settings above. After it cools, check the bed strip and the seam faces with a straightedge, and compare the two flanges' lengths.
 4. Only then print full plates. For the first runs in a new material, put fewer petals on a plate: a part that lets go can knock over the ones nested next to it.

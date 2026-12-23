@@ -227,7 +227,7 @@ from the outer edges; the clearance bore follows the actual stem back datum.
 Independent tests now guard both defects. The expanded sweep builds 40 of 57
 cases, with 17 explicit limit rejections, and checks 80 fitting print meshes.
 Six views per part/interface and an additional representative full orbit are
-recorded in [the geometry review](FEED-GEOMETRY-REVIEW.md).
+recorded in a geometry review that is no longer kept here.
 
 ## Performance, export and editor review — 2026-10-04
 
@@ -446,6 +446,7 @@ Nothing below was printed, loaded or measured.
 - **Fit.** `tests/feed-legs.test.mjs` places every feed part of 12 designs on the finished dish: 260 to 1200 mm, f/D 0.3, 0.42 and 0.6, 6, 8, 12 and 16 petals, one to three rings, all four layouts, legs in one, two and three pieces. No two parts share 0.3 mm³. `npm run test:feed-envelope` does the same for 76 designs with another reader, from f/D 0.25 to 0.8 and at the ends of the settings: 0.17 mm³ at most. Another 16 are refused because their optics do not work at that size.
 - **Parts.** Each of the 393 print files of that sweep is one closed body and passes `scripts/check-printability.py` without support. Screws, washers, nuts and the cable pass through crown, cap, disc and mast.
 - **The hook goes on.** A search over tilt and position in the leg's plane finds a way from the seat to the outside, within 15° of tilt, for 260 mm at f/D 0.25, 500 mm at 0.42, 1200 mm at 0.6, and 800 mm at 0.8 with the thickest shell and the deepest rim wall, with 0.15 mm of give on both outlines. With the lowest rim wall that is accepted, 8 mm, it takes up to 20°, and up to 30° at f/D 0.25.
+- **Putting it together.** A sleeve goes onto its piece from the joint, far enough to press the pieces together, and comes back over both without contact, then wedges after 3.3 mm: six designs, legs in two, three and four pieces, as printed and as seated. The mast passes over the heads and washers of M3, M4 and M5 bolts, turns, and stops on their shanks with at least 60% of each washer on its foot.
 - **Mount.** At every 5° from 0 to 90° no leg touches a part of the mount, for 260 to 1000 mm dishes. The ground clearance and the tripod's leg length count the legs.
 - **Printers.** Leg, crown and mast can be made for every size from 260 to 1200 mm on beds of 220, 256, 300 and 325 mm, whole or cut.
 - **Masts.** 14 masts, whole and in up to five pieces: one body each, no support, free for cable, feed, mount nuts and set screw, inside the dark cone of the disc or bowl.

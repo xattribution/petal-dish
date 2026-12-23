@@ -1,6 +1,6 @@
 # Receiving circular and linear signals
 
-This page explains the polarizers and the feed angle scale: which part to choose, how to set it, how the sizes are worked out, and what is not known. Accessory revision 8.
+This page explains the polarizers and the feed angle scale: which part to choose, how to set it, how the sizes are worked out, and what is not known. Accessory revision 9.
 
 Every figure here is calculated. No axial ratio, gain, loss or band was measured in hardware.
 
