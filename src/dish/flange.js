@@ -67,7 +67,9 @@ export function screwRoom(p, n, rows) {
 // With a faceted rear, the facet grid is snapped in each petal's own frame; on staggered rings the two halves of a ring
 // seam come from petals turned pi/n apart, so each takes the lower of the two rear surfaces (bz): both then compute the
 // same station levels.
-export function flange(p, frame, start, end, male, h, overlap = 0) {
+export function flange(settings, frame, start, end, male, h, overlap = 0) {
+  // a petal with printed screws is the same whatever bolt the setting names
+  const p = usesScrews(settings) ? { ...settings, seamBolt: 4 } : settings;
   const { o, e, v } = frame,
     point = (s, t, z) => [o[0] + s * e[0] + t * v[0], o[1] + s * e[1] + t * v[1], z],
     tw = p.rearStyle && (o[0] || o[1]) ? -2 * Math.atan2(o[1], o[0]) : 0,
