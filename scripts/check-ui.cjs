@@ -206,6 +206,11 @@ const OLD = {
     'P1.gwib6RnAhKFpxjsvPwnsFbxWoHoO7FdQqDgDc3AiyLfQcHEpyiyDBExRZq4TsAQCJwcg2wcY1FDh4NKCgvwiYNIAcpESCjjZIBWZIFmISnDmMdADRgRUICgzCRiBCAXhiTkgDXrmOshJ2UgPGOolmXmpHqmZ6RlAGwxgAgGZJcnAvAI0EMQLz0wB5RzD2loA',
   // levers in the petals' seams, snap clips between the rings
   mixed: 'P1.gwib6RkAhTHjERoPuGLRsLYW1SVGpmYwl8CYQJeAmWhBggg8oJGQNAUMUiSzwTZBE51FbS0A',
+  // snap clips and sixteen petals too narrow for a printed screw; levers in petals too large for the printer
+  narrow:
+    'P1.gwib6RnAhKFpxjsvPwnNK8amQANBnnYGZtBEkGeg3nYpyiyD-LsoM9cJWMCAYxvI9gGGJFQ4uLSgIL8IGPMgLjgJARlICQLMg6YxQzMQB6mcBElC9INzjIEeMPShAkGZSVCzIPzwxByQBj1zHeT0a6QHDOqSzLxUj9TM9AygdQYwgYDMkmRgBgEaCOKFZ6aAsothbS0A',
+  tooLarge:
+    'P1.gwib6RnAhKFpxjsvPwnNK5Ygs0GedgZm0ESQZ6DedinKLIP4uygz1wlYwIBjG8j2AYYkVDi4tKAgvwgY8yAuOAkBGUgJApw8oGnMDMRGKiZBKiHawRnGQA8Y-FCBoMwkqFEQfnhiDkiDnrkOcvI10gOGdElmXqpHamZ6BtA2A5hAQGZJMjB_AA0E8cIzU0C5xbC2FgA',
   oneSeam:
     'P1.VVRBDoIwEPwQrVAQ0KN6MNGD0QNnUKKbKJAGvfXvzrYl0Ft32m67Mzvr4FzGgK2OszDMzVYkZbqJRJGrlViXKhIqS0Jhs0DY1Jjpc777Tl3fWFKYrz28XTMPnrGDpp-jTNNnh9lkGwXrM0Tw8O07DL1GboTB-OTY7VkjxRKieOBKDWqYD1T1my_IIlq2tZJQYKSuPbb0fOGFeAIuNN7hGyTkqKIHuygx5g8',
 };
@@ -973,6 +978,26 @@ const SECTIONS = {
       await p.choose('bedPreset', '220,220,250'); // one of them was for another printer
       assert.equal(p.id(), base);
     }
+    // where the petals are too narrow for printed screws, the old joints become bolts; that is one step to undo
+    p.w.location.hash = '#' + OLD.narrow;
+    await wait(20);
+    await p.settle();
+    p.valid();
+    assert.match(p.message(), /Its snap clips became bolts: its petals are too narrow for printed screws\./);
+    assert.deepEqual([p.$('seamJoint').value, p.text('model-title')], ['0', '350 mm, 16 petals']);
+    await p.press('undo');
+    await p.settle();
+    p.valid();
+    assert.equal(p.id(), base);
+    // and a design that is refused all the same says what became of its joints too
+    p.w.location.hash = '#' + OLD.tooLarge;
+    await wait(20);
+    await p.settle();
+    assert.match(p.message(), /a seam is 405 mm long.* Its seam levers became printed screws: this version no longer/);
+    assert.match(p.problem(), /a seam is 405 mm long/);
+    assert.equal(p.$('seamJoint').value, '5');
+    await p.start('dish');
+    assert.equal(p.id(), base);
     const second = open('#P1.AAAA%');
     await second.ready();
     assert.match(second.message(), /incomplete or damaged/);

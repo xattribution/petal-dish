@@ -14,6 +14,7 @@ import {
   isBaseline,
   configInfo,
   AIM,
+  BOLTED,
   OLD_RIM,
   handRows,
 } from '../src/core/config.js';
@@ -286,6 +287,18 @@ for (const [text, message] of [
   // the same solids with and without it
   const volumes = (connections) => build({ ...now, connections, packPlates: 0 }).parts.map((x) => volume(x.mesh));
   assert.deepEqual(volumes({ families: { ring: same, radial: same } }), volumes());
+}
+// An old joint can become a bolt instead, where a printed screw has no room; joints that are still there stay.
+{
+  const cfg = {
+      p: { seamJoint: 1, seamBolt: 4 },
+      c: { families: { radial: { seamJoint: 5 }, ring: { seamJoint: 3 } } },
+    },
+    { params, replaced } = resolveConfig(cfg, BOLTED);
+  assert.equal(params.seamJoint, 0);
+  assert.deepEqual(params.connections, { families: { radial: { seamJoint: 5 } } });
+  assert.deepEqual(replaced, ['snap clips', 'seam levers']);
+  assert.equal(cfg.p.seamJoint, 1, 'the code read stays as it was');
 }
 // The app's defaults need no code in the address bar, and they include the rim band, so their code carries it.
 assert(isBaseline(configOf({ ...defaults, printSelection: ALL })));

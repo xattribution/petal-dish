@@ -130,6 +130,8 @@ export const OLD_SEAMS = Object.freeze({
   4: 'wedge keys',
 });
 const NEW_SEAM = 5;
+// What they get instead where the petals are too narrow for a printed screw.
+export const BOLTED = 0;
 // In `replaced`, for a design with a feed whose rim had no hold for the printed legs and was changed for them.
 export const OLD_RIM = 'rim';
 // Preset deflate dictionary: the text codes are made of, most common last. It roughly halves a typical code.
@@ -322,8 +324,9 @@ export function readConfig(input) {
   throw Error('Paste a PETAL code, a link with one, or a configuration file.');
 }
 // Settings to build from a configuration (validated), its hand arrangement, any settings this version lacks, and what this
-// version put in the place of something else (`replaced`): the names of seam methods that are gone, and OLD_RIM.
-export function resolveConfig(cfg) {
+// version put in the place of something else (`replaced`): the names of seam methods that are gone, and OLD_RIM. `seam` is
+// what takes the place of those methods.
+export function resolveConfig(cfg, seam = NEW_SEAM) {
   const params = { ...defaults };
   for (const k in BASE) if (k in defaults) params[k] = BASE[k];
   const unknown = [],
@@ -332,14 +335,14 @@ export function resolveConfig(cfg) {
     if (k in defaults) params[k] = v;
     else if (!RETIRED.includes(k)) unknown.push(k);
   if (cfg.c) params.connections = structuredClone(cfg.c);
-  for (const seam of [
+  for (const choice of [
     params,
     ...Object.values(params.connections?.families ?? {}),
     ...Object.values(params.connections?.joints ?? {}),
   ])
-    if (OLD_SEAMS[seam.seamJoint]) {
-      replaced.add(OLD_SEAMS[seam.seamJoint]);
-      seam.seamJoint = NEW_SEAM;
+    if (OLD_SEAMS[choice.seamJoint]) {
+      replaced.add(OLD_SEAMS[choice.seamJoint]);
+      choice.seamJoint = seam;
     }
   const anew = replaced.size > 0;
   // The feed hangs on legs that hook over the rim. Earlier designs held it with rods and could have any rim.
