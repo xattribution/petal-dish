@@ -74,13 +74,14 @@ const cases = [
   { rimBand: 2, fd: 0.8, ribs: 1, rearStyle: 1 },
   { rimBand: 2, ribs: 1, diameter: 600, sectors: 8, bedX: 300, bedY: 300, bedZ: 330 },
   { rimBand: 3, ribs: 1, diameter: 600, sectors: 8, rows: 2, seamJoint: 3 },
-  { rimBand: 1, ribs: 3, feedMode: 1, seamJoint: 2, mountMode: 1 },
+  { rimBand: 1, ribs: 3, seamJoint: 2, mountMode: 1 },
+  { rimBand: 3, ribs: 3, feedMode: 1, mountMode: 1 },
 ];
 for (const c of cases) {
   const m = build({ ...defaults, ...c }),
     // in the same layout: a petal without a band can pack onto fewer plates in another one
     { n, rows } = m.layout,
-    plain = build({ ...defaults, ...c, rimBand: 0, ribs: 0, sectors: n, rows }),
+    plain = build({ ...defaults, ...c, rimBand: 0, ribs: 0, feedMode: 0, sectors: n, rows }),
     h = Math.PI / n,
     R = m.p.diameter / 2;
   for (const part of m.parts.filter((p) => p.kind === 'panel')) {

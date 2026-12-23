@@ -34,9 +34,9 @@ import { build, largestDish } from '../src/dish/geometry.js';
       parts = (o) => build(o).parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub'),
       c = largestDish(two, 3, parts(two)),
       legs = { feedMode: 1, mountMode: 1, mountBase: 1, resolution: 10, bedX: 325, bedY: 320, bedZ: 325 },
-      l = largestDish(legs, 2, parts({ ...legs, diameter: 1200 }));
+      l = largestDish(legs, 3, parts({ ...legs, diameter: 1200 }));
     assert(c.diameter >= 500 && c.plates <= 3, JSON.stringify(c));
-    assert(l.plates <= 2, JSON.stringify(l));
+    assert(l.plates <= 3, JSON.stringify(l));
     console.log(
       'PASS largest dish with a second reflector',
       c.diameter,

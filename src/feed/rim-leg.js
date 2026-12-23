@@ -420,7 +420,8 @@ export const standing =
   (size) =>
   ([r, z, t]) => [r, size.thick / 2 - t, z];
 // The gap in the front lip at the middle of a petal's rim, where a leg's jaw stands: as wide as the leg at the reflecting
-// face, which stays whole, with sides at 45 degrees that guide it in. null where no leg could sit.
+// face, which stays whole, and wider above, which guides the jaw in. The sides open by FOOT.open, so that the upper one
+// still leans less than 45 degrees when the petal prints on its side. null where no leg could sit.
 export function lipGap(p) {
   if (!legsFitRim(p)) return null;
   const { R, front } = rimSection(p),
@@ -432,8 +433,8 @@ export function lipGap(p) {
       const z = front(R) + (r - R) * slope;
       return [-1, 1].flatMap((side) => [
         [r, side * half, z],
-        [r, side * (half + up), z + up],
-        [r, side * (half + up), z + up + 4],
+        [r, side * (half + FOOT.open * up), z + up],
+        [r, side * (half + FOOT.open * up), z + up + 4],
       ]);
     }),
   );

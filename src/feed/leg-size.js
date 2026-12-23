@@ -18,6 +18,7 @@ export function legSize(diameter) {
 //   above     how high the blade's lower edge starts over the face, where the jaw ends, at least
 //   ray       how far that edge stays above the ray from the rim to the focus
 //   play      on each side, in the gap of the front lip
+//   open      how much that gap widens on each side per mm of height
 //   ease      between tail and band, for the flat faces a round rim is meshed with
 export const FOOT = {
   jaw: 2.4,
@@ -28,6 +29,7 @@ export const FOOT = {
   above: 4,
   ray: 1.4,
   play: 0.15,
+  open: 1.5,
   ease: 0.03,
 };
 // The drawn leg is bent so that its free tip stands above its seat, by this share of the blade's length: 8 mm at 500 mm.
@@ -81,4 +83,4 @@ export function legsFitPetals(p, n) {
   return count > 0 && n % count === 0;
 }
 // Half the width of the gap in the front lip at its top, where a leg's jaw goes in: 0 on a rim without one.
-export const gapHalf = (p) => (legsFitRim(p) ? legSize(p.diameter).thick / 2 + FOOT.play + p.rimLip : 0);
+export const gapHalf = (p) => (legsFitRim(p) ? legSize(p.diameter).thick / 2 + FOOT.play + FOOT.open * p.rimLip : 0);

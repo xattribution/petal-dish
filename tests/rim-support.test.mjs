@@ -3,8 +3,9 @@
 // steeper than 45° except the flat undersides of the tines (bridges of about 1 mm).
 import assert from 'node:assert/strict';
 import { build, defaults, volume, bounds } from '../src/dish/geometry.js';
-import { solid, solidScope } from '../src/core/solid.js';
+import { box, solid, solidScope } from '../src/core/solid.js';
 import { rimSupport, SUPPORT } from '../src/dish/rim-support.js';
+import { gapHalf } from '../src/feed/leg-size.js';
 function closed(mesh, name) {
   const edges = new Map();
   for (const f of mesh.f)
@@ -121,11 +122,30 @@ for (const c of cases) {
       ]);
       assert(wall.intersect(solid(part.mesh)).raw.volume() < 1e-6, name + ' wall clear of the rim');
     });
-    // tines from just above the bed to near the top, never further apart than the setting
+    // tines from just above the bed to near the top, never further apart than the setting, but none in the gap of the
+    // front lip, where the rim's front stands back
+    const half = gapHalf(m.p),
+      notch = half ? half + SUPPORT.notch : 0,
+      left = notch ? Math.ceil((2 * notch) / m.p.tinePitch) + 1 : 0;
     assert(
-      info.tines >= Math.ceil((info.height - 3) / m.p.tinePitch) && info.tines >= 2,
+      info.tines >= Math.ceil((info.height - 3) / m.p.tinePitch) - left && info.tines >= 2,
       `${name}: ${info.tines} tines over ${info.height.toFixed(0)} mm`,
     );
+    if (half)
+      solidScope(() => {
+        const R = m.p.diameter / 2,
+          lip = m.depth + 0.4,
+          whole = rimSupport(m.p, n, part.mesh).solid,
+          wall = rimSupport(m.p, n, part.mesh, { tines: false }).solid,
+          // what the tines add in front of the rim between two distances from its middle
+          added = (from, to) => {
+            const cell = box([R - 1, (from + to) / 2, lip], [3, (to - from) / 2, m.p.rimLip + m.p.supportGap + 0.4]);
+            return whole.intersect(cell).raw.volume() - wall.intersect(cell).raw.volume();
+          };
+        assert(Math.abs(added(-half, half)) < 1e-6, `${name}: a tine stands in the gap of the lip`);
+        assert(added(half, half + 3 + m.p.tinePitch) > 1e-3, `${name}: tines go on beside the gap`);
+        assert(added(-half - 3 - m.p.tinePitch, -half) > 1e-3, `${name}: tines go on beside the gap`);
+      });
     // printable: nothing steeper than 45° but the tines' flat undersides, which are small
     const down = downward(sup),
       slanted = down.filter(([a, deg]) => deg < 89.5 && a > 0.01),
