@@ -192,7 +192,7 @@ for (const c of DESIGNS) {
               }),
             out = (back) => at((-TAU * back) / SCREW.pitch, back + CLEAR),
             others = petals.filter((x) => x !== here);
-          assert.equal(hits(at(0, CLEAR), petals) < 0.05, true, what);
+          assert(hits(at(0, CLEAR), petals) < 0.05, what);
           // driven on, the cone stops in its seat; pushed or pulled without turning, the thread holds
           assert(hits(at((TAU * 0.4) / SCREW.pitch, -0.4), [here]) > 5, what + ': the cone stops it');
           for (const push of [-0.4, 0.4]) assert(hits(at(0, push), others) > 1, what + ': the thread holds it');
@@ -287,7 +287,7 @@ for (const c of [
       ['hub-cap', 1],
     ],
   );
-  assert.deepEqual(connectionCatalog(m).filter((j) => j.family === 'root' || j.family === 'mount').length, 0, label);
+  assert(!connectionCatalog(m).some((j) => j.family === 'root' || j.family === 'mount'), label);
   solidScope(() => {
     for (const id of ['hub', 'hub-cap']) closed(part(id).mesh, `${label} ${id}`);
     const inner = petalsOf(m).filter((x) => x.i.part.row === 0),

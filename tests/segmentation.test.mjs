@@ -64,7 +64,8 @@ for (const [c, field, text] of [
   // nor beside the socket of a rod
   [{ diameter: 300, sectors: 12, feedMode: 1 }, 'sectors', /petals they stand on must be wide enough/],
   [{ diameter: 800, bedX: 150, bedY: 150, bedZ: 150 }, 'diameter', /Use a larger print volume, or a \d+ mm dish\./],
-  [{ feedMode: 1, feedLegs: 3, bedZ: 100 }, 'feedLegs', /3 rods.*Set the rod count to Automatic/],
+  // 16 low petals carry four rods; beside printed screws they are too narrow for any
+  [{ feedMode: 1, feedLegs: 3, bedZ: 100, seamJoint: 0 }, 'feedLegs', /3 rods.*Set the rod count to Automatic/],
 ]) {
   const e = refused(c);
   assert.equal(e.field, field, e.message);
@@ -73,6 +74,11 @@ for (const [c, field, text] of [
   // the suggested change leads to a layout
   assert(plan({ ...defaults, ...c, ...e.suggestion }).n, JSON.stringify(e.suggestion));
   console.log('PASS refused', JSON.stringify(c), JSON.stringify(e.suggestion), e.message);
+}
+{
+  const e = refused({ feedMode: 1, feedLegs: 3, bedZ: 100 });
+  assert.deepEqual([e.field, e.suggestion], ['feedMode', null], e.message);
+  assert.match(e.message, /wide enough\. Use a larger print volume or a smaller dish\.$/);
 }
 // bolts need no such room
 assert.equal(plan({ ...defaults, diameter: 260, sectors: 16, seamJoint: 0 }).n, 16);
