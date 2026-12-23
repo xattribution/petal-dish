@@ -9,6 +9,7 @@ import { RIM, rimBandSolid, ribSolids } from './stiffeners.js';
 import { rootHole, backZ, rearDrop, rootBottom, rootSeatFloor, rowBounds } from './datums.js';
 import { flange, flangeFrames } from './flange.js';
 import { rootNose } from './hub-clamp.js';
+import { SCREW } from './seam-screw.js';
 const PI = Math.PI,
   TAU = 2 * PI;
 // Cut a petal's solid to its ring, from a at the inner edge to b at the outer one (Infinity at the rim), each less `inset`.
@@ -73,18 +74,20 @@ export const petalSignature = (p, n, rows, j, mount, angle) =>
       return [c.seamJoint, c.seamBolt];
     }),
   ]);
-// Where ribs may not run: around every seam station (bolt seats and their driver space) on this
-// petal's side of the seam, and around the rod socket with its side screw's access from the -y side.
+// Where ribs may not run: around every seam station on this petal's side of the seam (a bolt's seat and its driver, or a
+// printed screw's knob on its way in), and around the rod socket with its side screw's access from the -y side.
 function ribKeepOut(flanges, socket) {
   const zones = flanges.flatMap((f) => {
     const { o, e, v } = f.frame,
-      K = (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4;
+      screw = f.joint === 5,
+      K = screw ? SCREW.head + 1.5 : (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4,
+      deep = screw ? SCREW.land + SCREW.length + SCREW.headHeight + 2 : 24;
     return f.stations.map((s) => (x, y) => {
       const dx = x - o[0],
         dy = y - o[1],
         S = dx * e[0] + dy * e[1],
         T = dx * v[0] + dy * v[1];
-      return Math.abs(S - s) < K && T > -10 && T < 24;
+      return Math.abs(S - s) < K && T > -10 && T < deep;
     });
   });
   if (socket) {

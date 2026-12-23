@@ -1,5 +1,5 @@
 // No floating starts in the side print: every island of every layer (0.3 mm first layer, 0.24 mm after) touches the
-// layer below. The clip and lever guide ridges on the upper flange, whose wall faces down, used to start in mid-air.
+// layer below. What stands on the upper flange, whose wall faces down, must grow out of it: seats, bosses, noses and lands.
 import assert from 'node:assert/strict';
 import { build, defaults } from '../src/dish/geometry.js';
 import { solid, solidScope } from '../src/core/solid.js';
@@ -22,11 +22,16 @@ const floating = (mesh) =>
     return out;
   });
 for (const c of [
-  { diameter: 600, sectors: 8, seamJoint: 1, bedX: 325, bedY: 320, bedZ: 320 },
-  { diameter: 600, sectors: 12, seamJoint: 2, bedX: 300, bedY: 300, bedZ: 330 },
-  { seamJoint: 3 },
-  { seamJoint: 4 },
-  { seamJoint: 4, diameter: 600, sectors: 12, bedX: 300, bedY: 300, bedZ: 330 },
+  { diameter: 600, sectors: 8, bedX: 325, bedY: 320, bedZ: 320 },
+  { diameter: 600, sectors: 12, seamJoint: 0, bedX: 300, bedY: 300, bedZ: 330 },
+  {},
+  { sectors: 6, fd: 0.25 },
+  { sectors: 10 },
+  { sectors: 14 },
+  { sectors: 16 },
+  { diameter: 600, sectors: 16, rows: 1, fd: 0.25, bedX: 350, bedY: 350, bedZ: 350 },
+  { diameter: 600, sectors: 12, rows: 2, fd: 0.25, bedX: 300, bedY: 300, bedZ: 330 },
+  { diameter: 700, sectors: 8, rows: 2, staggerRings: 0, bedX: 325, bedY: 320, bedZ: 325 },
 ]) {
   const m = build({ ...defaults, ...c });
   for (const p of m.parts.filter((p) => p.kind === 'panel')) {

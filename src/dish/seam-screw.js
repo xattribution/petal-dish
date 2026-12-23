@@ -39,6 +39,22 @@ export function seamStations(p, start, end, { onBoss, rim, clear, first }) {
     step = (last - from) / (rim ? count : count + 1);
   return Array.from({ length: count }, (_, i) => Math.min(Math.max(first, from + step * (i + 1)), end - 12));
 }
+// The closest to the dish axis a screw can sit on a radial seam. Turned all the way out, its tip is still over the gusset
+// under its seat, and its knob before the boss and the foot on the petal's other flange, which stands at the angle `open`, a
+// petal's width, to this one: 3 mm between the two let it come away toward the back. On a deep dish, where the shell climbs
+// toward the rim, the gusset reaches further.
+export function firstScrew(open, focal) {
+  const out = S.land + S.rise + S.length + S.headHeight + 3,
+    tan = Math.tan(open);
+  let first = 0;
+  for (let y = 0; y <= S.head; y += 0.5) {
+    // the knob's half width at the height y over the screw's axis, and how far the other flange comes in there
+    const half = Math.sqrt(S.head ** 2 - y * y),
+      other = S.boss + Math.max(0, y - (S.head + S.room - S.foot));
+    first = Math.max(first, half + (out + other / Math.cos(open)) / tan);
+  }
+  return first / (1 - 2.25 / (focal * tan));
+}
 // A solid of revolution whose radius also turns with the thread. radius(z, x): x is the distance along the axis from the
 // middle of the thread's crest, 0 to half a pitch.
 function threaded(z0, z1, radius, around = 72, dz = 0.125) {
@@ -110,12 +126,15 @@ export function screwSolid(play = S.play) {
 // On the bed, lying on its flat, so that the pull runs along the layers.
 export const screwPrint = ([x, y, z]) => [z, x, y];
 // The petal's thread between z = a and b, with a 45° mouth at both ends that also takes the first layer's flare.
+const MOUTH = S.core + S.play + 2.2;
 const tap = (a, b) => {
-  const mouth = (d) => S.core + S.play + 2.2 - d;
+  const mouth = (d) => MOUTH - d;
   return threaded(a - 0.5, b + 0.5, (z, x) => Math.max(profile(x, S.play), mouth(z - a), mouth(b - z)));
 };
-// For a plain M4 bolt in the same holes: a cone that fills the seat, and a disc for the boss's end.
-export const BUSH = Object.freeze({ hole: 2.25, out: 2, disc: 8, thick: 3 });
+// For a plain M4 bolt in the same holes: a cone that fills the seat, and a plug for the mouth of the thread. The plug is no
+// wider than that mouth, because the boss's foot is right beside it, and both are thin: at a ring seam of a deep dish the
+// shell is so close that no bolt longer than 25 mm fits. `stands`: how far the plug stands out once it has found its place.
+export const BUSH = Object.freeze({ hole: 2.25, out: 1, plug: 6.6, thick: 0.8, stands: 0.5, bolt: 25 });
 export function boltBushes() {
   const bore = cylinder([0, 0, -40], [0, 0, 40], BUSH.hole, 32),
     low = S.land - (S.head - S.hole) / slope,
@@ -127,21 +146,37 @@ export function boltBushes() {
         cone(BUSH.out, S.head, BUSH.out + S.land - low, S.hole - 0.2),
       ),
     ),
-    // the short stub finds the mouth of the thread
-    disc: turned(
-      cylinder([0, 0, 0], [0, 0, BUSH.thick], BUSH.disc, 64).union(
-        cone(BUSH.thick - 0.01, S.core + S.play + 1.8, BUSH.thick + 1.5, S.core + S.play + 0.3),
+    // as steep as the mouth, 45°
+    plug: turned(
+      cylinder([0, 0, 0], [0, 0, BUSH.thick], BUSH.plug, 64).union(
+        cone(BUSH.thick - 0.01, BUSH.plug, BUSH.thick + BUSH.plug - S.core - 0.1, S.core + 0.1),
       ),
     ),
   };
 }
-// How far the screw's axis lies behind the shell's rear at a station where the rear climbs by `rise` along the seam. At a ring
-// seam the shell also falls toward one side.
+// How far the screw's axis lies behind the shell's rear at a station where the rear climbs by `rise` along the seam.
 export const screwDepth = (rise, radial) => (S.head + S.room) * Math.hypot(1, rise) + (radial ? 0 : 1.2);
+// At a ring seam the shell falls toward the thread, on a deep dish by more than half of the boss's length: the highest axis
+// whose bore stays out of the shell. rear(u, t): the shell's rear, u along the seam from the station, t into the threaded petal.
+export function boreLevel(rear) {
+  let level = Infinity;
+  for (const [t, r] of [
+    [S.boss, MOUTH],
+    [S.boss - (MOUTH - S.outer - S.play), S.outer + S.play],
+  ])
+    for (let i = -8; i <= 8; i++) {
+      const u = (i / 8) * r;
+      level = Math.min(level, rear(u, t) - Math.sqrt(r * r - u * u) - 0.1);
+    }
+  return level;
+}
+// Pads reach this far across the seam. The petal is then cut at the seam in one go, wall and pads together: pads that end
+// there by themselves leave slivers where two such faces meet.
+const PAST = 1;
 const circle = (r, n = 48) =>
   Array.from({ length: n }, (_, i) => [r * Math.cos((TAU * i) / n), r * Math.sin((TAU * i) / n)]);
-// One side of a station, as solids of the petal: {pad, seat, cut}. `pad` joins the flange, `seat` (the knob's room) is cut from
-// flanges and pads but never from the shell, `cut` goes through everything.
+// One side of a station, as solids of the petal: {pad, seat, cut}. `pad` joins the flange, `seat` (room for the knob, or
+// for what stands out of the thread) is cut from flanges but never from the shell, `cut` goes through everything.
 //   at(s, t, z)    a point: along the seam, into this petal, height
 //   s, z           the screw's axis;   back(s), rear(s, t): the shell's rear at the seam and t away from it
 //   up             the seam's direction climbs (1) or falls (-1) in print
@@ -159,16 +194,19 @@ export function screwSide({ at, s, z, back, rear, up, head, radial, gusset, dept
   if (head) {
     let pad;
     if (gusset) {
-      const g = Math.max(depth, drop + R * k, drop + S.head * k + (S.land - wall) + 0.2);
+      // Toward print-up it closes over the roof of the knob's room, and it is a little thicker than the seat needs: otherwise
+      // loose tips and feather edges around that room would start in mid-air.
+      const g = Math.max(depth, drop + R * k, drop + (S.head + 0.5) * k + (S.land + 0.5 / slope - wall) + 0.8),
+        top = (S.head + 0.5) * Math.SQRT2 + 1.2;
       pad = loft(
         Array.from({ length: 7 }, (_, i) => {
-          const u = -R + (2 * R * i) / 6;
+          const u = up * (-R + ((R + top) * i) / 6);
           return [
-            [0, -g],
+            [-PAST, -g],
             [wall, -g],
             [wall + g, 0],
             [wall + g, 0.4],
-            [0, 0.4],
+            [-PAST, 0.4],
           ].map(([t, y]) => at(s + u, t, rear(s + u, t) + y));
         }),
       );
@@ -179,7 +217,7 @@ export function screwSide({ at, s, z, back, rear, up, head, radial, gusset, dept
         far = 40;
       pad = behind(
         loft(
-          [0, S.land].map((t) =>
+          [-PAST, S.land].map((t) =>
             [
               [-up * (R - 2 * c), low],
               [-up * (R - 2 * c + far), low + far],
@@ -202,12 +240,13 @@ export function screwSide({ at, s, z, back, rear, up, head, radial, gusset, dept
     };
   }
   const B = S.bossR;
-  let pad = cylinder(at(s, 0, z), at(s, S.boss, z), B, 64);
+  let seat = null;
+  let pad = cylinder(at(s, -PAST, z), at(s, S.boss, z), B, 64);
   // on a ring seam the boss lies along the layers: a ramp carries it at its lower end
   if (!radial)
     pad = pad.union(
       loft(
-        [0, S.boss].map((t) =>
+        [-PAST, S.boss].map((t) =>
           [
             [-up * B * 0.414, -B],
             [-up * (B * 0.414 + 40), 40 - B],
@@ -237,7 +276,7 @@ export function screwSide({ at, s, z, back, rear, up, head, radial, gusset, dept
         }),
       ),
     );
-    cut = cut.union(cylinder(at(s, S.boss - 0.3, z), at(s, S.boss + 20, z), S.core + S.play + 2.2, 48));
+    cut = cut.union(cylinder(at(s, S.boss - 0.3, z), at(s, S.boss + 20, z), MOUTH, 48));
   } else {
     // the thread lies on its side here: a 45° roof over it and over both mouths
     const kite = (r) => {
@@ -258,8 +297,13 @@ export function screwSide({ at, s, z, back, rear, up, head, radial, gusset, dept
       roof(big + 0.5, -0.5, r, big - r),
       roof(r, S.boss - (big - r), big + 0.5, S.boss + 0.5),
     ]);
+    // Past the boss lies the flange's gusset, which has to make room, and on a deep dish the shell, which stays whole.
+    const o = at(s, 0, z),
+      n = at(s, -1, z).map((x, i) => x - o[i]);
+    cut = cut.trim(n, n[0] * o[0] + n[1] * o[1] - S.boss - 0.05);
+    seat = bore(MOUTH, S.boss - 0.2, MOUTH, S.boss + 20);
   }
-  return { pad, seat: null, cut };
+  return { pad, seat, cut };
 }
 // The turn that lays the screw's frame on a station, its axis into this petal: a proper rotation, so the thread stays
 // right-handed on every petal.
@@ -272,10 +316,14 @@ function turnedTo(at, s, z) {
   return ([a, b, c]) => o.map((x, i) => x + a * e[i] + b * y[i] + c * w[i]);
 }
 // The same for a screw that sits in the seat of the petal with the frame f (its spec) at station i: the axis runs from that
-// petal through the seam into the other.
+// petal through the seam into the other. The screw is turned until its thread lies in the petal's.
+const seated = S.land + S.rise,
+  turn = (-TAU * seated) / S.pitch;
 export function screwPlace(f, i) {
   const { o, e, v } = f.frame,
     at = (s, t, z) => [o[0] + s * e[0] - t * v[0], o[1] + s * e[1] - t * v[1], z],
-    put = turnedTo(at, f.stations[i], f.levels[i]);
-  return ([a, b, c]) => put([a, b, c - S.land - S.rise]);
+    put = turnedTo(at, f.stations[i], f.levels[i]),
+    c = Math.cos(turn),
+    n = Math.sin(turn);
+  return ([x, y, z]) => put([c * x - n * y, n * x + c * y, z - seated]);
 }

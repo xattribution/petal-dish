@@ -104,7 +104,7 @@ export function connectionCoupon(m) {
         bush = boltBushes();
       for (const play of new Set(plays)) small(`seam-screw-play-${play.toFixed(2)}`, screwSolid(play), screwPrint);
       small('M4-bush-seat', bush.seat);
-      small('M4-bush-boss', bush.disc);
+      small('M4-bush-boss', bush.plug);
     }
     return result;
   });

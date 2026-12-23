@@ -553,7 +553,10 @@ function removeNumericalIslands(mesh) {
   }
   if (groups.size < 2) return mesh;
   const discarded = new Set(
-    [...groups].filter(([, g]) => g.count <= 12 && Math.abs(g.volume) < 0.00001).map(([id]) => id),
+    // and crumbs of real volume (mm3), which cuts that end next to each other can leave
+    [...groups]
+      .filter(([, g]) => (g.count <= 12 && Math.abs(g.volume) < 0.00001) || (g.volume > 0 && g.volume < 0.01))
+      .map(([id]) => id),
   );
   return discarded.size ? { v: mesh.v, f: mesh.f.filter((face) => !discarded.has(root(face[0]))) } : mesh;
 }

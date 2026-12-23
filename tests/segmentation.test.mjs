@@ -58,6 +58,9 @@ for (const [c, field, text] of [
   [{ diameter: 600, rows: 1 }, 'rows', /petal is \d+ mm long, \d+ mm deep and \d+ mm high.*204 × 204 × 248 mm/],
   [{ diameter: 1200, rows: 1, sectors: 8 }, 'rows', /a seam is 555 mm long.*288 mm/],
   [{ diameter: 500, sectors: 6, bedZ: 200 }, 'sectors', /217 mm high/],
+  // no room between a petal's two flanges to put in a printed screw; then none between two screws
+  [{ diameter: 260, sectors: 16 }, 'sectors', /printed screw can only be put in from 138 mm off the middle/],
+  [{ diameter: 340, sectors: 16 }, 'sectors', /printed screw can only be put in from 137 mm off the middle/],
   [{ diameter: 800, bedX: 150, bedY: 150, bedZ: 150 }, 'diameter', /Use a larger print volume, or a \d+ mm dish\./],
   [{ feedMode: 1, feedLegs: 3, bedZ: 100 }, 'feedLegs', /3 rods.*Set the rod count to Automatic/],
 ]) {
@@ -69,17 +72,15 @@ for (const [c, field, text] of [
   assert(plan({ ...defaults, ...c, ...e.suggestion }).n, JSON.stringify(e.suggestion));
   console.log('PASS refused', JSON.stringify(c), JSON.stringify(e.suggestion), e.message);
 }
+// bolts need no such room
+assert.equal(plan({ ...defaults, diameter: 260, sectors: 16, seamJoint: 0 }).n, 16);
 // Warnings
 const warned = (c) => build({ ...defaults, packPlates: 0, ...c }).warnings;
 assert.deepEqual(warned({}), []);
 assert.deepEqual(warned({ sectors: 6 }), []);
-assert.deepEqual(warned({ sectors: 8, seamJoint: 1 }), []);
-for (const seamJoint of [1, 2]) assert.match(warned({ sectors: 10, seamJoint }).join(), /^Clips with 10 petals/);
-assert.match(
-  warned({ sectors: 12, rows: 1, connections: { families: { radial: { seamJoint: 1 } } } }).join(),
-  /^Clips with 12 petals/,
-);
+for (const sectors of [8, 10, 12, 16])
+  for (const seamJoint of [0, 5]) assert.deepEqual(warned({ sectors, seamJoint }), [], `${sectors} petals`);
 assert.deepEqual(warned({ sectors: 8, rimSupport: 0 }), []);
 assert.match(warned({ sectors: 6, rimSupport: 0 }).join(), /^Without the rim support, petal 1 can tip over/);
 assert.match(warned({ sectors: 8, rows: 2, diameter: 600, rimSupport: 0 }).join(), /petal 2 can tip over/);
-console.log('PASS warnings for clips at 10 or more petals and for petals that do not stand by themselves');
+console.log('PASS warnings for petals that do not stand by themselves');

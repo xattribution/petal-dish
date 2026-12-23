@@ -274,6 +274,13 @@ export function feedHardware(m) {
     ...holdHardware(m),
   ];
 }
+// How the mast's foot is held. With a clamped hub its bolts are those that hold the petals, put in from the front.
+const footText = (m, t) => {
+  const foot = t.tube ? 'mast foot' : 'pedestal';
+  return m.p.hubClamp
+    ? `Put the ${foot} on the front of the hub's cap before you clamp the petals: the four mount bolts go through it first, heads and washers on its ${t.flange} mm flange.`
+    : `Bolt the ${foot} to the hub front with the four mount through bolts. The nuts sit on top of its ${t.flange} mm flange.`;
+};
 const mastHardware = (t, cup) =>
   t.tube
     ? [
@@ -585,7 +592,7 @@ ${
 ## Assembly
 
 1. Heat-set the M3 inserts: one in each petal rod socket${t.tube ? ' and one in the rib of the mast foot and insert cup' : ''}${g.collar ? ', and one in the rib under the rim of the cup' : ''}.
-2. Bolt the ${t.tube ? 'mast foot' : 'pedestal'} to the hub front with the four mount through bolts; the nuts sit on top of the ${t.flange} mm flange.
+2. ${footText(m, t)}
 ${
   t.tube
     ? `3. Feed the insert cable through the tube, seat the tube in the foot and the cup, and snug both set screws.
@@ -653,7 +660,7 @@ ${
 ## Assemble
 
 1. Heat-set an M3 insert in each petal rod socket${t.tube ? ', in the rib of the mast foot and in the rib of the cup' : ''}${g.collar ? '. The cup takes a second one, in the rib under its rim' : ''}.
-2. Bolt the ${t.tube ? 'mast foot' : 'pedestal'} to the hub front with the four mount through bolts. The nuts sit on the ${t.flange} mm flange.
+2. ${footText(m, t)}
 3. ${t.tube ? 'Run the feed cable through the tube. Seat the tube in the foot and the cup, and tighten both set screws.' : 'Run the feed cable up through the hub and the pedestal.'} Put the feed in the cup, looking up.
 4. Hang the disc on the stem of the carrier, strips down: M4 × ${pivotScrew(g)} bolt from the strip side with a washer under its head, a washer and a lock nut on top of the carrier. Tighten the nut only until the disc turns by hand with a light drag and clicks every 45°.
 5. Fit the rods into the petals and the carrier. Center the disc over the hub and check that it is square to the axis before you tighten the rod screws.

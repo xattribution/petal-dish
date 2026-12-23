@@ -13,6 +13,7 @@ import { mountChoice } from '../core/connections.js';
 import { FEED_IGNORES, memoKey } from '../core/memo-keys.js';
 import { FASTENER } from '../core/params.js';
 import { volume } from '../core/mesh.js';
+import { hubFace } from '../dish/datums.js';
 import { bowlBack } from './feed-solids.js';
 import { rad } from '../core/scene.js';
 import { SettingError } from '../core/setting-error.js';
@@ -501,7 +502,7 @@ const cupDepthFor = (feed) => Math.min(25, Math.max(8, 0.4 * feed));
 export function mastGeometry(p, cupRim, feed, n) {
   const G = GREGORIAN,
     bore = (p.mastDiameter + 0.4) / 2,
-    footZ = fz(45 / Math.cos(Math.PI / n), p), // the flat hub front (geometry.js hubFace)
+    footZ = hubFace(p, n),
     footTop = footZ + G.flange,
     footSocket = Math.max(25, 1.6 * p.mastDiameter),
     cupSocket = Math.max(20, 1.2 * p.mastDiameter);

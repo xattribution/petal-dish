@@ -2,12 +2,14 @@
 // station the seat and the thread of a printed screw, or the hole and seat of a bolt. petal.js joins them to the shell.
 import { seamBolt, usesScrews } from '../core/params.js';
 import { hullPoints, loft } from '../core/solid.js';
-import { SCREW, seamStations, screwDepth, screwSide } from './seam-screw.js';
+import { SCREW, boreLevel, firstScrew, seamStations, screwDepth, screwSide } from './seam-screw.js';
 import { rimReach } from './stiffeners.js';
 import { backZ, rowBounds } from './datums.js';
 const PI = Math.PI,
   TAU = 2 * PI;
 const washerR = (p) => (p.seamBolt === 4 ? 4.5 : 3.5);
+// What a screw keeps clear of the rim: its knob, beside the foot of the rim band.
+const screwRim = (p) => SCREW.head + (p.rimBand ? rimReach(p) + 5 : 4);
 // Stations of a radial seam. The last fastener sits as near the rim as the rim band's foot allows: beside a screw's knob,
 // or a bolt's nut and washer. The first one waits until the wall is deep enough to carry a bolt's whole washer (rampEnd:
 // where the upper flange reaches its full depth D, 0 on the root boss), and a screw until it can be put in past the
@@ -19,11 +21,23 @@ function radialStations(p, start, end, { onBoss, rampEnd, D, h }) {
   return seamStations(p, start, end, {
     onBoss,
     rim: end >= p.diameter / 2 - 1.5,
-    clear: screws ? SCREW.head + (reach ? reach + 5 : 4) : reach ? reach + seamBolt(p).seatR + 4 : 12,
+    clear: screws ? screwRim(p) : reach ? reach + seamBolt(p).seatR + 4 : 12,
     first: screws
-      ? (SCREW.land + SCREW.headHeight + SCREW.length + SCREW.boss + 1) / Math.sin(2 * h)
+      ? firstScrew(2 * h, p.diameter * p.fd)
       : start + Math.max(20, washer + (rampEnd * (7 + washer)) / (D - 0.5)),
   });
+}
+// Whether printed screws find their places on the inner petals' radial seams, and how far from the axis the first may sit.
+// Only 14 and 16 petals on a small dish leave no room to put them in, or none between two of them.
+export function screwRoom(p, n, rows) {
+  const h = PI / n,
+    [, start, end] = flangeFrames(p, n, rows, 0)[0],
+    first = firstScrew(2 * h, p.diameter * p.fd),
+    all = radialStations({ ...p, seamJoint: 5 }, start, end, { onBoss: true, h });
+  return {
+    first,
+    fits: first <= end - (rows === 1 ? screwRim(p) : 12) && all.slice(1).every((s, i) => s - all[i] >= 3 * SCREW.head),
+  };
 }
 // Integral edge flange: a wall square to the seam, joined to the shell by a 4 mm fillet on the bed-side edge and a full
 // 45° gusset on the upper one (see plain below for the exception), with solid screw pads.
@@ -50,7 +64,18 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
     drop = Math.max(7, across * (5.8 + 0.8 * p.seamBolt) + (SB.driver / Math.sqrt(3)) * Math.hypot(1, across) + 0.2);
   const screws = usesScrews(p),
     radial = o[0] === 0 && o[1] === 0,
-    level = (s) => back(s) - (screws ? screwDepth((back(s + 1) - back(s - 1)) / 2, radial) : drop);
+    level = (s) => {
+      if (!screws) return back(s) - drop;
+      const z = back(s) - screwDepth((back(s + 1) - back(s - 1)) / 2, radial),
+        // the thread of a ring seam is in the inner petal
+        inward = male ? 1 : -1;
+      return radial
+        ? z
+        : Math.min(
+            z,
+            boreLevel((u, t) => bz(...point(s + u, inward * t, 0))),
+          );
+    };
   const frameAt = (s) => {
     const z = level(s);
     return (X, Y, U) => point(s + U, X, z + Y);

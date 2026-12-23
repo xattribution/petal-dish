@@ -6,6 +6,7 @@ import { bounds, patch, packByFilament } from '../core/mesh.js';
 import { solidScope, solid } from '../core/solid.js';
 import { feedFits } from '../feed/feed.js';
 import { backZ, rootBottom, rowBounds } from './datums.js';
+import { screwRoom } from './flange.js';
 import { rimBack } from './stiffeners.js';
 import { printZ, sidePrint, withSupport, chooseBed } from './orient.js';
 import { cutRing, panelSolid, meshedPanel } from './petal.js';
@@ -29,7 +30,7 @@ const ringDepth = (p, n, rows) => (p.diameter / 2 - 45 / Math.cos(PI / n)) / row
   usable = (p) => [p.bedX - 2 * p.margin, p.bedY - 2 * p.margin, p.bedZ - 2];
 // Why a layout cannot be built, or its seams cannot lie on the bed at any angle; null if neither.
 //   rods: the feed's rods find no place on it     ring: its rings are too short     joint: too narrow where rings meet
-//   seam: a seam is longer than the bed's diagonal
+//   seam: a seam is longer than the bed's diagonal     screw: a petal is too narrow to put in a printed screw
 function layoutLimit(p, n, rows) {
   if (!feedFits(p, n, rows)) return { why: 'rods' };
   const ring = ringDepth(p, n, rows);
@@ -39,6 +40,14 @@ function layoutLimit(p, n, rows) {
       seam = Math.min(p.diameter / 2, b / Math.cos(PI / n)) - a;
     if (seam > Math.hypot(...usable(p).slice(0, 2))) return { why: 'seam', size: seam };
     if (j < rows - 1 && jointWidth(p, n, b) < minJoint(p)) return { why: 'joint', size: jointWidth(p, n, b) };
+  }
+  const { families, joints } = p.connections ?? {};
+  if (
+    (families?.radial?.seamJoint ?? p.seamJoint) === 5 ||
+    Object.values(joints ?? {}).some((choice) => choice.seamJoint === 5)
+  ) {
+    const { first, fits } = screwRoom(p, n, rows);
+    if (!fits) return { why: 'screw', size: first };
   }
   return null;
 }
@@ -221,7 +230,7 @@ function noLayout(p) {
     );
   }
   const tried = candidates(p).map((c) => ({ ...c, ...(layoutLimit(p, c.n, c.rows) || { why: 'bed' }) })),
-    why = ['bed', 'seam', 'joint', 'ring', 'rods'].find((k) => tried.some((c) => c.why === k)),
+    why = ['bed', 'seam', 'screw', 'joint', 'ring', 'rods'].find((k) => tried.some((c) => c.why === k)),
     // for petals that do not fit the printer: of the outer petal's height and its length, the one that is further off
     [bedX, bedY, bedZ] = usable(p),
     excess = (c) =>
@@ -239,6 +248,8 @@ function noLayout(p) {
     reason = `${rows} rings are too many for a ${p.diameter} mm dish: each would be ${mm(size)} deep, and flanges, bolts and tools need ${MIN_RING} mm.`;
   else if (why === 'joint')
     reason = `With ${layout} the seam between two rings is ${mm(size)} wide, and its flange and bolts need ${minJoint(p)} mm.`;
+  else if (why === 'screw')
+    reason = `With ${n} petals each is so narrow that a printed screw can only be put in from ${mm(size)} off the middle outward, too far for a ${p.diameter} mm dish.`;
   else if (why === 'seam')
     reason = `${even} ${layout} a seam is ${mm(size)} long. The longest that fits on this print bed is ${mm(Math.hypot(bedX, bedY))}.`;
   else if (why === 'bed') {

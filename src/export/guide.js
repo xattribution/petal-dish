@@ -22,9 +22,8 @@ const M = (sizes) => and(sizes.map((s) => 'M' + s));
 // How a seam is made, by its method. A short paragraph each.
 function seamFit(m, f, method) {
   if (method === 5) {
-    const screw = m.parts.find((x) => x.id === 'seam-screw'),
-      long = stockLength(SCREW.land + BUSH.out + SCREW.boss + BUSH.thick + 1.6 + FASTENER[4].nutH + 1.5);
-    return `**Printed screws.** ${screw.installed} screws with a ${2 * SCREW.outer} mm thread turn straight into the petals; the kit has ${screw.spares} spare. A cone under the knob sits in a cone in the petal and lines the two up, so nothing has to be measured. Print the screws lying on their flat side, solid, in ${filamentOf(screw, m.p).name}: standing up they are half as strong. If they turn too hard or wobble, change **Screw clearance** and print new screws. The petals stay as they are. A plain M4 × ${long} bolt fits the same holes with the two bushes from FIT_TEST, M4-bush-seat in the cone and M4-bush-boss on the threaded end.`;
+    const screw = m.parts.find((x) => x.id === 'seam-screw');
+    return `**Printed screws.** ${screw.installed} screws with a ${2 * SCREW.outer} mm thread turn straight into the petals; the kit has ${screw.spares} spare. A cone under the knob sits in a cone in the petal and lines the two up, so nothing has to be measured. Print the screws lying on their flat side, solid, in ${filamentOf(screw, m.p).name}: standing up they are half as strong. If they turn too hard or wobble, change **Screw clearance** and print new screws. The petals stay as they are. A plain M4 × ${BUSH.bolt} bolt fits the same holes with the two bushes from FIT_TEST, M4-bush-seat in the cone and M4-bush-boss on the threaded end.`;
   }
   const sizes = seamSizes(f, [method]);
   return `**Bolts.** ${bySize(sizes, (s, B) => B.screw)} screws with a washer under the head and under the nut. Each nut lies loose on a flat seat. Hold it with a ${bySize(sizes, (s, B) => B.driver + ' mm')} wrench or nut driver and turn the screw from the other side.`;
@@ -135,12 +134,13 @@ function assembly(m, f) {
     bolts = f.methods.includes(0),
     rings = m.layout.rows > 1,
     M = p.mountBolt,
+    mast = m.feed?.mast,
     seat = Math.round((zAt(p.diameter / 2, p) + (p.rimBand ? p.rimLip : 0) - zAt(45, p)) / 5) * 5;
   const steps = [
     'Scrape the first-layer edge off the seam faces of every petal. The rest of the faces stays as printed.',
     ...(p.hubClamp
       ? [
-          `Push the four M${M} bolts with washers through the cap from the front. Stand the cap, front down, in the middle of a table on a jar or box about ${seat} mm tall.`,
+          `Push the four M${M} bolts with washers through ${mast ? 'the foot of the mast and ' : ''}the cap from the front. Stand the cap, front down, in the middle of a table on ${mast ? `two stacks of books about ${seat} mm tall, the foot of the mast between them` : `a jar or box about ${seat} mm tall`}.`,
           `Lay the ${rings ? 'petals of the inner ring' : 'petals'} face down around it, each nose on the rim of the cap.${rings ? ' Prop up their outer ends.' : ' Their rims lie on the table.'}`,
           `Put the plate over the bolts, pockets up, and turn a nut onto each one until it drops into its pocket. Leave everything loose: the petals must still move.`,
         ]
@@ -241,7 +241,7 @@ export function guideSections(m) {
     },
     ...(m.mount ? [{ title: 'Aiming mount', body: mountText(m) }] : []),
     ...(m.feed ? [{ title: 'Rod support', body: feedGuide(m) }] : []),
-    ...(m.connectionCounts ? [{ title: 'Connection choices', body: CHOICES }] : []),
+    ...(m.p.connections ? [{ title: 'Connection choices', body: CHOICES }] : []),
   ];
 }
 export const guide = (m) =>
