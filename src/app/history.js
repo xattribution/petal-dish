@@ -24,7 +24,8 @@ export function createHistory({ limit = 100, within = 1000, now = () => Date.now
       if (state === states[at]) return;
       const time = now(),
         same = field !== null && field === last?.field && (last.open || time - last.time < within),
-        grows = last && (joins || same);
+        // the first state can still be made over by a step that belongs to it
+        grows = joins ? at >= 0 : last && same;
       states = states.slice(0, grows ? at : at + 1);
       // typed back to where the step began: no step is left
       if (grows && states.at(-1) === state) last = null;

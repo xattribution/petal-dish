@@ -96,7 +96,7 @@ function shopSpec(m, { kind, item, spec, note }) {
     if (/^external mount/.test(item) && !m.mount && /adapter/.test(spec))
       return `M${s} socket head screw, ${length} mm for a 12 mm adapter plate`;
     if (/set screw|headless/i.test(item + note)) return `M${s} × ${length} set screw (no head)`;
-    return `M${s} × ${length} ${(spec.match(/(hex|button) head/) || ['socket head'])[0]} screw`;
+    return `M${s} × ${length} ${(spec.match(/(hex|button) head/) || ['socket head'])[0]} screw${/thread up to the head/.test(spec) ? ', thread up to the head' : ''}`;
   }
   if (kind === 'nuts')
     return `M${s} ${/nyloc/.test(spec) ? 'nyloc' : /wing/.test(spec) ? 'wing' : 'hex'} nut${/10511/.test(spec) ? ', thin (ISO 10511)' : ''}`;

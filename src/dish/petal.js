@@ -71,7 +71,7 @@ export const petalSignature = (p, n, rows, j, angle) =>
     j === 0 ? p.rootThrough : null,
     flangeFrames(p, n, rows, j).map(([frame, start, end]) => {
       const c = seamChoice(p, frame, start, end, angle);
-      return [c.seamJoint, c.seamBolt];
+      return [c.seamJoint, c.seamJoint === 5 ? 0 : c.seamBolt];
     }),
   ]);
 // How far the middle of a rib `high` mm tall stays from a printed screw's axis: at every height the knob, S.room behind the

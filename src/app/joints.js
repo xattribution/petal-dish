@@ -242,6 +242,11 @@ export function createJoints({ form, changed, getModel, showJoint }) {
             delete set[group][x];
             dropped++;
           }
+      // and a dish with one ring no seams between rings
+      if (settled && m.layout.rows < 2 && set.families?.ring) {
+        delete set.families.ring;
+        dropped++;
+      }
       tidy();
       fill(
         select,

@@ -74,29 +74,49 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
     }
     return lo;
   };
+  let hit = null, // the largest dish that was built and fits
+    built = false, // whether the last size tried could be built at all, on however many plates
+    problem = null; // else why not
   // A real build: every part, real meshes, the full packer. The layouts that fit by the estimate first, at most three, then
-  // the one the app picks by itself.
+  // the one that fitted last, the one on screen, and the one the app picks by itself.
   const attempt = (D) => {
     const tried = new Set(),
-      likely = layouts(D).filter((x, i) => !i || x.plates <= plates);
-    for (const layout of [...likely.slice(0, 3).map((x) => () => x), () => plan({ ...base, diameter: D })])
+      likely = (sorted(D) ?? []).filter((x, i) => !i || x.plates <= plates).slice(0, 3);
+    built = false;
+    problem = null;
+    for (const layout of [
+      ...likely,
+      hit && { n: hit.sectors, rows: hit.rows },
+      input.sectors && input.rows && { n: input.sectors, rows: input.rows },
+      'plan',
+    ].filter(Boolean))
       try {
-        const { n, rows } = layout(),
+        const { n, rows } = layout === 'plan' ? plan({ ...base, diameter: D }) : layout,
           name = `${n} petals × ${rows} ${rows === 1 ? 'ring' : 'rings'}`;
         if (tried.has(name)) continue;
         tried.add(name);
         progress(`Checking ${D} mm with ${name}`);
         const m = build({ ...base, diameter: D, sectors: n, rows });
+        built = true;
         latest = printable(m.parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub'));
         if (m.plates.length <= plates) return { diameter: D, sectors: n, rows, plates: m.plates.length };
-      } catch {
-        // this layout cannot be built at this size
+      } catch (e) {
+        problem = e; // this layout cannot be built at this size
       }
     return null;
   };
+  const sorted = (D) => {
+    try {
+      return layouts(D);
+    } catch {
+      return null;
+    }
+  };
+  // The dish on screen first: if it fits, the answer is that or a larger one.
+  hit = attempt(base.diameter);
   // Some designs (a second reflector, a polarizer disc) need more than the smallest dish: start where they begin to work.
-  let least = minD,
-    ok = fits(least);
+  let least = hit?.diameter ?? minD,
+    ok = Boolean(hit) || fits(least);
   const tooSmall = refused;
   while (!ok && refused && least < maxD) {
     refused = null;
@@ -104,15 +124,19 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
     ok = fits(least);
   }
   if (!ok && refused) throw tooSmall;
-  // The accessories on screen may be those of a much larger dish: a real build decides.
-  if (!ok && !attempt(least)) {
+  // The accessories on screen may be those of a much larger dish: a real build decides. And a size may look possible to the
+  // estimate and not build: then the smallest that does is what counts.
+  // A printer too small for any petal is not helped by a larger dish.
+  const larger = () => !built && !/^bed/.test(problem?.field ?? '');
+  while (!ok && !(hit = attempt(least)) && larger() && least < maxD) least += 5;
+  if (!ok && !hit) {
+    if (!built) throw problem;
     const own = packAll(latest, base).length;
     throw Error(
       `Even a ${least} mm dish needs more than ${count(plates)} on this printer with these settings${own ? `; the accessories alone take ${own}` : ''}.`,
     );
   }
-  let hit = null,
-    low = least,
+  let low = least,
     high = maxD + 5, // too large, once a build has failed there
     failed = false,
     step = 5,
@@ -122,6 +146,9 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
     if (found) {
       hit = found;
       low = D;
+    } else if (!hit && larger() && D <= least && least + 5 < high) {
+      D = least += 5; // too small to be built: go up to the first size that can be
+      continue;
     } else {
       high = D;
       failed = true;
@@ -139,5 +166,6 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
     }
   }
   if (hit) return hit;
+  if (!built) throw problem;
   throw Error(`No dish of ${least} mm or more fits ${count(plates)} once built.`);
 }

@@ -27,6 +27,8 @@ export function createStage({ narrow, flash, blocked, viewed, picked, dropped })
     byPerson = person;
     for (const b of document.querySelectorAll('[data-view]')) press(b, b.dataset.view === name);
     $('explosion-control').hidden = name !== 'exploded';
+    // on a small window the bar scrolls sideways
+    if (name === 'exploded') $('explosion-control').scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
     document.querySelector('.looks').hidden = name === 'layout';
     for (const id of ['show-size', 'show-signal']) $(id).hidden = name !== 'assembled';
     aimBar();

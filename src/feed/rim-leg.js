@@ -201,7 +201,7 @@ export function legProfile(p, face, crownRadius = CROWN.radius, bent = false, pi
 //   half     length of the block on each side     taper   how much its depth grows per mm, on the rim's side
 //   sleeve   its length    wall, fit   of the sleeve    gap   around the hook
 //   tilt     how far (radians) the outer piece leans in the sleeve before it bears
-export const JOINT = { half: 22, taper: 0.06, sleeve: 36, wall: 2, fit: 0.2, side: 0.3, gap: 0.1, tilt: 0.0035 };
+export const JOINT = { half: 22, taper: 0.06, sleeve: 36, wall: 2, fit: 0.2, side: 0.3, gap: 0.1, tilt: 0.006 };
 const hookOf = (thick) =>
   thick > 6 ? { neck: 4, start: 5, end: 11, head: 7.5 } : { neck: 2.6, start: 4, end: 9, head: 5 };
 // The depth of the block at the joint, for every joint of a leg the same, so that one kind of sleeve fits all.

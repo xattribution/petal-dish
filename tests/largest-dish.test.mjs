@@ -100,3 +100,23 @@ import { build, largestDish } from '../src/dish/geometry.js';
     'mm',
   );
 }
+// The dish on screen counts: where it fits, the answer is that size or more, also when the smallest sizes cannot be built.
+for (const [c, plates] of [
+  [{ bedX: 325, bedY: 320, bedZ: 325, feedMode: 3, frequencyGHz: 10 }, 3],
+  [{ hubClamp: 0, seamJoint: 0 }, 3],
+]) {
+  const p = { diameter: 400, resolution: 10, ...c },
+    shown = build(p),
+    extras = shown.parts.filter((x) => x.kind !== 'panel' && x.kind !== 'hub');
+  const r = largestDish(p, plates, extras);
+  assert(r.plates <= plates && (r.diameter >= 400 || shown.plates.length > plates), JSON.stringify([c, r]));
+  // asked again with the answer on screen, it is not smaller
+  const again = largestDish({ ...p, diameter: r.diameter, sectors: r.sectors, rows: r.rows }, plates, extras);
+  assert(again.diameter >= r.diameter, JSON.stringify([c, r, again]));
+  console.log('PASS from the dish on screen', JSON.stringify(c), JSON.stringify(r));
+}
+// A printer that is too small for any dish is named as the cause, not the number of plates.
+assert.throws(
+  () => largestDish({ bedX: 140, bedY: 140, bedZ: 60, resolution: 10 }, 40),
+  (e) => /This printer has/.test(e.message),
+);
