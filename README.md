@@ -111,7 +111,7 @@ The manual prints the code on each page, and `parameters.json` in the kit holds 
 | **Petals to hub** | [Clamped](docs/JOINTS.md#the-clamped-hub) by the four mount bolts · or one screw for each petal, into an insert or through |
 | **Stiffening** | A band behind the rim ([Wall, Hook or Frame](docs/PRINTING-LARGE-PETALS.md#rim-band-and-underside-ribs)) · ribs · a center ring |
 | **Rim support** | A [breakaway wall](docs/PRINTING-LARGE-PETALS.md#breakaway-rim-support) that holds the tall rim still while it prints |
-| **Feed** | None · prime focus · Cassegrain (experimental) · [Gregorian collector](docs/FEED-OPTICS.md#gregorian-collector) · turning polarizer disc. On aluminum rods with cut lengths, in mm or inches |
+| **Feed** | None · prime focus · Cassegrain (experimental) · [Gregorian collector](docs/FEED-OPTICS.md#gregorian-collector) · turning polarizer disc. On [printed legs that hook over the rim](docs/FEED-OPTICS.md#legs-crown-and-cap): no holes in the petals |
 | **Mount** | None · printed base · tripod sockets · bolted to your stand. Geared drive or friction clamp; arm on the right, the left or both sides |
 | **Printing** | Presets for the Prusa CORE One L and Bambu Lab H2D and H2C, common volumes or your own · ASA, PETG, PCTG or PLA for weights · parts nested on plates and moved by hand where you want them |
 
@@ -128,7 +128,7 @@ In the 3D view, drag to orbit, use the middle button or Shift to pan, and scroll
 - [Assembly notes](docs/DEFAULT-ASSEMBLY.md) for the default dish. Your kit has a version for your settings
 - [Test article procedure](docs/TEST_ARTICLE.md): what to print and measure first
 - [Reflective surface](docs/REFLECTOR.md): foil tape and conductive coatings
-- [Feed optics and rod supports](docs/FEED-OPTICS.md)
+- [Feed layouts and the legs that carry them](docs/FEED-OPTICS.md)
 - [What holds the dish together](docs/JOINTS.md) · [Aiming mount](docs/SIMPLE-MOUNT.md)
 - [Roadmap](docs/ROADMAP.md) · [Design review](docs/DESIGN-REVIEW.md)
 - For people and AI agents who work on the code: [AGENTS.md](AGENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Work log](docs/WORKLOG.md)
@@ -137,7 +137,7 @@ In the 3D view, drag to orbit, use the middle button or Shift to pan, and scroll
 
 ## Status and limits
 
-This is an **engineering prototype**. Every strength, gain and polarization figure is calculated, and nothing here is a load, weather or RF rating. Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 13 has been printed yet, and the printed screws, clamped hub, geared drive, polarizers, feed collar, collector and tripod have never been printed. Printed plastic needs a conductive finish and a proper RF feed before it works as an antenna. Parts of interface revision 13 do not mate with older kits, so export and print the whole kit after changing settings. PETG is fine for indoor fit tests. Use ASA outdoors, printed in an enclosure.
+This is an **engineering prototype**. Every strength, gain and polarization figure is calculated, and nothing here is a load, weather or RF rating. Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 14 has been printed yet: not the printed screws, the clamped hub, the legs over the rim, the geared drive, the polarizers, the feed collar, the collector or the tripod. Printed plastic needs a conductive finish and a proper RF feed before it works as an antenna. Parts of interface revision 14 do not mate with older kits, so export and print the whole kit after changing settings. PETG is fine for indoor fit tests. Use ASA outdoors, printed in an enclosure.
 
 ## Develop
 
@@ -159,7 +159,7 @@ The sources live in `src/`; `dist/` holds only build output.
 |---|---|
 | `src/core/` | Settings with their limits and rules, codes, joints, the solid kernel, meshes. No DOM, no part shapes |
 | `src/dish/` | Petals, hub, seams, rim, ribs |
-| `src/feed/` | Optics, polarizers, rods and feed holders |
+| `src/feed/` | Optics, polarizers, legs, crown and mast |
 | `src/mount/` | Base, yoke, geared drive, tripod, load figures |
 | `src/export/` | Plates, 3MF and ZIP, manual, lists, print times |
 | `src/build.js` | Puts a whole kit together from one set of settings |

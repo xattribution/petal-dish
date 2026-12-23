@@ -2,7 +2,7 @@
 
 Each section records the checks of one version, at the time they were made. Where two sections differ, the later one holds. The numbers come from generated geometry, from tests of the software and from a slicer, not from measurements.
 
-Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 13 has been printed yet, and the printed screws, clamped hub, geared drive, polarizers, feed collar, collector and tripod have never been printed.
+Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 14 has been printed yet, and the printed screws, the clamped hub, the legs over the rim, the geared drive, the polarizers, the feed collar, the collector and the tripod have never been printed.
 
 ## 5.0 integral flanges
 

@@ -6,6 +6,14 @@ Why things are the way they are, what else was considered, and how sure we are. 
 
 ## Settled
 
+### D-18 Everything but the petals is laid out on the plates by its outline
+
+**Status:** decided December 2026. **How sure:** *checked* on 28 designs for four printers: 159 plates became 145, never more.
+
+The packer stacks petals by their real outline but saw every other part as a rectangle. A leg that only fits across the bed is a rectangle as large as the bed, so four legs took four plates. Now the petals stay where they are and the rest is laid out once more by outline, longest first: long parts one behind the other across the same diagonal, round ones where they touch most, small ones in the first free column. It costs up to two seconds and the answer is kept until a part changes.
+
+**Tried and dropped:** finer turns than 15° and other orders of the parts. They took longer and saved nothing in any of the 28.
+
 ### D-17 A plate and a cap clamp the petals at the hub
 
 **Status:** decided December 2026. **How sure:** *checked* on generated solids, *calculated* loads. **Was:** one screw and one heat-set insert for each petal.
@@ -22,12 +30,16 @@ A petal is stiff in its own surface. Two fasteners at 200 N leave 0.16 mm of a 0
 
 ### D-15 The feed or second reflector stands on legs that hook over the rim
 
-**Status:** decided December 2026, being built. **How sure:** *checked* on solids, *calculated* loads and signal. **Was:** three or four aluminum rods through holes in the reflecting face of every second petal.
+**Status:** decided and built December 2026. **How sure:** *checked* on solids, *calculated* loads and signal. Not printed yet: print one leg and one outer petal first. **Was:** three or four aluminum rods through holes in the reflecting face of every second petal, two kinds of petal, 35 bought pieces.
 
-Flat printed legs hook over the rim band from outside, in the middle of a petal, meet in a slotted crown above the dish, and one printed cap locks them all. No rods, no cutting, no hole in the reflector, one kind of petal. It was the owner's idea to mount it on the outside of the dish.
+Flat printed legs hook over the rim band from outside, in the middle of a petal, meet in a slotted crown above the dish, and one printed cap locks them all. No rods, no cutting, no hole in the reflector, one kind of petal. It was the owner's idea to mount it on the outside of the dish. A 500 mm dish with the feed at its focus now needs 4 bought pieces for the feed instead of 36, and with the turning disc 12 instead of 37. The price is print time: about 80 to 130 g more plastic, and on small beds a plate or two more. How it is built: [FEED-OPTICS.md](FEED-OPTICS.md#legs-crown-and-cap).
 
 - **In the middle of a petal, not at a seam.** A foot at a seam needs a pocket in both flanges. The pocket takes away the very stiffness that makes the seam attractive, and it would tie the legs to the joint.
-- **The legs must be ladders.** A solid plastic blade, edge-on to the signal, delays the wave by nearly half a period and costs 0.9 dB with four legs. As a ladder it costs 0.24 dB, less than the four rods it replaces (0.31 dB).
+- **The legs must be ladders.** A solid plastic blade, edge-on to the signal, delays the wave by nearly half a period and costs 0.9 dB with four legs. As a ladder it costs 0.29 dB with its posts, about what the four rods cost it replaces (0.31 dB).
+- **Every outer petal has the gap for a jaw,** with or without a feed. A dish can get its feed later, and a spare petal fits everywhere.
+- **The rim has to be a frame.** The hook needs the band, a front lip and 8 mm of rim wall. Other rims are refused with a feed, and older designs get the frame when they load.
+- **A leg stays in one piece where the printer allows,** even if it only fits across the bed. Two pieces with a sleeve save a plate, but they are three parts instead of one in the hand.
+- **The mast is printed too.** The metal tube and its two clamps are gone.
 - **Considered: standing it on the hub.** Four thin ribs from the feed's mast to the disc have even fewer parts and never touch the petals. But they cross the signal close to the focus. Dry they cost 0.1 dB, with a film of rain about 1 dB. And a feed at the focus itself cannot be held that way. It stays an option for the disc.
 
 ### D-14 Petals are joined by fat printed screws
