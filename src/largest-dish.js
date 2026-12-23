@@ -1,7 +1,7 @@
 // The largest dish that prints on a given number of plates. Apart from plan.js because it checks its answer with a full
 // build, which itself starts from the plan.
 import { defaults, limits, validate } from './core/params.js';
-import { packByFilament } from './core/mesh.js';
+import { packAll } from './core/mesh.js';
 import { fewerPlates, petalFootprints, estimatePlates, plan } from './dish/plan.js';
 import { build } from './build.js';
 // Largest dish whose kit packs onto `plates` beds, with any petal count and rings and every other setting as given.
@@ -96,7 +96,7 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
   if (!ok && refused) throw tooSmall;
   // The accessories on screen may be those of a much larger dish: a real build decides.
   if (!ok && !attempt(least)) {
-    const own = packByFilament(latest, base).length;
+    const own = packAll(latest, base).length;
     throw Error(
       `Even a ${least} mm dish needs more than ${count(plates)} on this printer with these settings${own ? `; the accessories alone take ${own}` : ''}.`,
     );
