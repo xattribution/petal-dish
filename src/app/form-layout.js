@@ -17,7 +17,7 @@ const HEADS = [
   [1, 'Flat'],
 ];
 // The ways to join a seam, by the value of seamJoint.
-export const SEAM_JOINTS = ['Bolts', 'Snap clips', 'Bolts + clips', 'Seam levers', 'Wedge keys'];
+export const SEAM_JOINTS = ['Bolts'];
 const twoReflectors = (p) => p.feedMode === 2 || p.feedMode === 3;
 export const TABS = [
   {
@@ -173,21 +173,12 @@ export const TABS = [
               value,
               name,
               icon: seamIcon(value),
-              title: [
-                'M3 or M4 bolts and nuts clamp both flanges.',
-                'Printed clips snap over both flanges. No hardware.',
-                'Every station takes a bolt or a clip.',
-                'Cam levers through the seam holes. No tools; their springs print in TPU.',
-                'A printed key through both flanges, drawn tight by a printed wedge. No tools.',
-              ][value],
+              title: ['M3 or M4 bolts and nuts clamp both flanges.'][value],
             })),
           },
           { slot: 'seam-overrides' },
           { key: 'seamBolt', as: 'segments', options: M(3, 4) },
           { slot: 'seam-facts' },
-          { print: 'clip', name: 'Print the clips' },
-          { print: 'lever', name: 'Print the levers and springs' },
-          { print: 'wedge', name: 'Print the keys and wedges' },
         ],
       },
       {
@@ -244,23 +235,6 @@ export const TABS = [
             step: 0.05,
             tip: 'Extra room at the hub’s edges and root holes. The petals line up on their seams first, then the root screws clamp them. 0.2 to 0.3 mm takes up typical print error.',
           },
-          {
-            key: 'clipMaterial',
-            as: 'select',
-            options: [
-              [0, 'PETG, for fit trials'],
-              [1, 'ASA, outdoors'],
-              [2, 'Other'],
-            ],
-          },
-          {
-            key: 'clipAllowableStrain',
-            step: 0.1,
-            name: 'Clip strain budget',
-            tip: 'Your limit, not a material rating. Test repeated bending at working temperature. Elongation at break is not an allowable strain.',
-          },
-          { key: 'clipDetent', step: 0.1 },
-          { key: 'clipFit', step: 0.05 },
         ],
       },
       { title: 'One joint at a time', fields: [{ slot: 'joint-overview' }] },
@@ -592,7 +566,7 @@ export const TABS = [
               [2, 'PCTG'],
               [3, 'PLA'],
             ],
-            tip: 'For the dish, the feed support and the mount. ASA stands sun and heat best. PLA goes soft in a hot car. Clips, levers and wedge keys may need another plastic. A plate never mixes plastics.',
+            tip: 'For the dish, the feed support and the mount. ASA stands sun and heat best. PLA goes soft in a hot car. A plate never mixes plastics.',
           },
           { slot: 'print-facts' },
         ],

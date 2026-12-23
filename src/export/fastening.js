@@ -3,19 +3,13 @@
 // test instructions, manual) takes it from here, never from the default settings.
 import { connectionCatalog } from '../core/connections.js';
 
-export const SEAM_MODES = ['bolts', 'snap clips', 'bolts or snap clips', 'seam levers', 'wedge keys'];
-const SEAM_HARDWARE = [
-  (s) => `M${s} bolts`,
-  () => 'snap clips',
-  (s) => `M${s} bolts or snap clips`,
-  (s) => `M${s} seam levers`,
-  () => 'wedge keys',
-];
-const sized = (method) => method === 0 || method === 2 || method === 3;
+export const SEAM_MODES = ['bolts'];
+const SEAM_HARDWARE = [(s) => `M${s} bolts`];
+const sized = (method) => method === 0;
 export const and = (list) =>
   list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
 
-// {seams: [{method, size (null for clips and wedge keys), joints, stations}], methods, roots, mounts, summary}, seams most
+// {seams: [{method, size (null for a joint without screws), joints, stations}], methods, roots, mounts, summary}, seams most
 // common first. roots and mounts: {size, count, through, blind, throughAt, blindAt}, the last two the numbers of the petals
 // or mount holes that take a through bolt or an insert.
 export function fastening(m) {
@@ -52,7 +46,7 @@ export function fastening(m) {
   return { ...f, summary: summary(f) };
 }
 // Screw sizes in use at the seams of the given methods, smallest first.
-export const seamSizes = (f, methods = [0, 2, 3]) =>
+export const seamSizes = (f, methods = [0]) =>
   [...new Set(f.seams.filter((s) => methods.includes(s.method) && s.size).map((s) => s.size))].sort();
 const inserts = (h) => [
   ...(h.through ? [`${h.through} M${h.size} through bolt${h.through > 1 ? 's' : ''}`] : []),

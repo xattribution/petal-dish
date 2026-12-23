@@ -5,30 +5,24 @@ import { instructionPDF } from './manual.js';
 import { VERSION, BUILD_ID } from '../core/version.js';
 import { feedManifest, feedGuide, rodCSV, feedHardwareCSV } from '../feed/feed.js';
 import { zip } from './zip.js';
-import { clipStrain, JOINT, WEDGE, wedgeKey } from '../core/params.js';
+import { JOINT } from '../core/params.js';
 import { binarySTL, volume, plateSTL } from '../core/mesh.js';
 import { mountHole } from '../dish/datums.js';
 import { connectionCoupon, sectorGauge } from '../dish/coupons.js';
 import { hardwareSchedule } from '../dish/hardware.js';
-import { wedgeLayout } from '../dish/wedge-key.js';
 import { PACK, gapOf } from './pack.js';
 import { SEAM_MODES, and, fastening, places, seamSizes } from './fastening.js';
-import { LARGE_PETALS, guide, guideSections, mountText, hubDeparture, hasWedges, wedgeStats } from './guide.js';
-export { guide, guideSections, wedgeGuide } from './guide.js';
+import { LARGE_PETALS, guide, guideSections, mountText, hubDeparture } from './guide.js';
+export { guide, guideSections } from './guide.js';
 import { configInfo } from '../core/config.js';
 import { plate3MF } from './threemf.js';
 import { partEstimate, plateEstimate } from './estimate.js';
 import { shoppingCSV } from './hardware-list.js';
 import { driveCoupon, driveTestGuide } from './drive-test.js';
-import { clipFilament, filamentOf } from './filament.js';
+import { filamentOf } from './filament.js';
 import { kitReadme } from './readme.js';
 export { hardwareRows, shoppingList } from './hardware-list.js';
 export { estimateModel, partEstimate, plateEstimate } from './estimate.js';
-// FIT_TEST procedure for wedge keys (from the joint study).
-const wedgeFitTest = (p) =>
-  'Wedge keys: FIT_TEST has keys at 0.15, 0.20 and 0.25 mm slot clearance per side, wedges at 1:10, 1:12 and 1:15 (and a 1:12 wedge with click bumps), and shims 0.5, 1.0 and 1.5 mm thick (1, 2 and 3 notches). Print keys on their side and wedges and shims flat, as exported, in ' +
-  filamentOf({ kind: 'wedge' }, p).name +
-  ". 1. Hand fit: use the loosest key that does not rattle; it must pass both slots by hand. 2. Draw: put the 1.0 mm shim between the mating faces at the far end of the strips and push the 1:12 wedge by thumb; the gap at the station should close to 0.1 mm or less (feeler gauge). 3. Clamp: pull the wedge back out with a luggage scale; the clamp is about the back-out force / 0.3. 4. Step: across the faces at the station, 0.1 mm or less. 5. Self-locking: tap the strips 20 times, then hold them clamped for 1 h at 55 °C; the wedge should creep 0.5 mm or less. 6. Cycles: 20 assemblies without whitening or cracks. The kit's keys and wedges are 0.20 mm and 1:12; if another clearance or taper passes better, print that FIT_TEST part in the station quantity instead.\n";
 
 export function scadSource(m, kernel) {
   const serial = (mesh) => JSON.stringify(mesh.v.map((v) => v.map((x) => +x.toFixed(6))));
@@ -169,39 +163,6 @@ export function manifest(m) {
       roots: f.roots,
       mounts: f.mounts,
     },
-    wedge_keys: hasWedges(m)
-      ? ((w) => ({
-          slot_mm: [WEDGE.slotU, WEDGE.slotY],
-          key_mm: [wedgeKey().u, wedgeKey().y],
-          taper: '1:' + WEDGE.taper,
-          closes_gap_mm: +wedgeLayout().closes.toFixed(2),
-          reserve_mm: +wedgeLayout().reserve.toFixed(2),
-          register: { ridge_mm: WEDGE.ridge.h, flank_deg: WEDGE.ridge.flank, clearance_mm: WEDGE.ridge.clear },
-          installed: w.installed,
-          spares: w.spares,
-          end_for_end: w.flipped,
-          thumb_screw_stations: w.thumb,
-          open_stations: w.open ?? 0,
-        }))(wedgeStats(m))
-      : null,
-    seam_levers: m.parts.some((p) => p.id.startsWith('seam-lever-lever'))
-      ? {
-          source: 'cad/seam-lever.scad',
-          hole_mm: m.parts.find((p) => p.id.startsWith('seam-lever-lever'))?.spec.hole_d,
-          installed: m.parts.find((p) => p.id.startsWith('seam-lever-lever'))?.installed,
-          spares: m.parts.find((p) => p.id.startsWith('seam-lever-lever'))?.spares,
-          bolt_stations: m.boltStations || 0,
-        }
-      : null,
-    clip: m.parts.some((p) => p.kind === 'clip')
-      ? {
-          material: ['unfilled PETG', 'unfilled ASA', 'user-qualified'][m.p.clipMaterial],
-          estimated_strain_percent: 100 * clipStrain(m.p),
-          budget_percent: m.p.clipAllowableStrain,
-          installed: m.parts.find((p) => p.kind === 'clip').installed,
-          spares: m.parts.find((p) => p.kind === 'clip').spares,
-        }
-      : null,
     hardware: [...hardwareSchedule(m), ...mountHardware(m)],
     feed_support: feedManifest(m),
     parts: m.parts.map((p) => ({
@@ -211,8 +172,8 @@ export function manifest(m) {
       installed: p.installed ?? p.qty,
       spares: p.spares || 0,
       dimensions_mm: p.dim,
-      // a spring prints relaxed and is shown compressed; rim supports are listed on their own
-      volume_cm3: volume(p.flex ? p.output : p.mesh) / 1000,
+      // rim supports are listed on their own
+      volume_cm3: volume(p.mesh) / 1000,
       ...(p.rimSupport ? { rim_support: { tines: p.rimSupport.tines, volume_cm3: p.rimSupport.volume / 1000 } } : {}),
       orientation: p.kind === 'panel' ? 'flat radial flange down' : 'use exported orientation',
       material: filamentOf(p, m.p).name,
@@ -312,27 +273,13 @@ const platesCSV = (m) =>
     .join('\n') +
   '\n';
 const fitTestReadme = (m, f, drive) => {
-  const clips = f.methods.includes(1) || f.methods.includes(2),
-    size = and(seamSizes(f).map((s) => 'M' + s));
+  const size = and(seamSizes(f).map((s) => 'M' + s));
   return (
     (m.connectionCounts
-      ? 'Print ONE copy of each matching A/B seam-strip pair to test every selected method and size. Filenames use method numbers: 0 bolts, 1 clips, 2 bolts + clips, 3 levers, 4 wedge keys; M3/M4 identifies the bore size. See CONNECTIONS.csv and ASSEMBLY.md.\n'
+      ? 'Print ONE copy of each matching A/B seam-strip pair to test every selected method and size. Filenames use method numbers: 0 bolts; M3/M4 identifies the bore size. See CONNECTIONS.csv and ASSEMBLY.md.\n'
       : 'Print TWO copies of the seam strip. These retain the real side-print orientation. Bring their neighboring edges together at the dish angle, align the flat faces and fit ' +
-        [
-          `one ${size} screw`,
-          'a clip',
-          `one ${size} screw or a clip`,
-          'one seam lever set from the kit',
-          'one key and one wedge from FIT_TEST',
-        ][f.methods[0]] +
-        '; do not flatten them against a table. See ASSEMBLY.md.\n') +
-    (clips
-      ? '\nThe seam-clip-fit files are the same clip at distinct available squeeze settings (mm per side): print them flat as exported, in ' +
-        clipFilament(m.p) +
-        ', try each, and set Clip squeeze to the one that clicks firmly without whitening.\n'
-      : '') +
-    (f.methods.includes(4) ? '\n' + wedgeFitTest(m.p) : '') +
-    (drive ? '\n' + driveTestGuide() : '')
+        `one ${size} screw` +
+        '; do not flatten them against a table. See ASSEMBLY.md.\n') + (drive ? '\n' + driveTestGuide() : '')
   );
 };
 // Mesh files are most of the kit. Packing them harder costs a second and saves two percent.

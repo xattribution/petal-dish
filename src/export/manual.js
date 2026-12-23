@@ -1,4 +1,4 @@
-import { connectionCatalog, CONNECTION_METHODS } from '../core/connections.js';
+import { connectionCatalog } from '../core/connections.js';
 import { INTERFACE_REVISION } from '../core/interface.js';
 import { jsPDF } from 'jspdf';
 import { volume } from '../core/mesh.js';
@@ -9,6 +9,7 @@ import { drawModel, colors } from './draw.js';
 import { drivePage } from './drive-page.js';
 import { estimateModel, partEstimate } from './estimate.js';
 import { filamentOf } from './filament.js';
+import { SEAM_MODES } from './fastening.js';
 import { LAYER, layerOf, printSettings } from './print-settings.js';
 import { plainName } from './threemf.js';
 
@@ -437,7 +438,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
           ? j.method
             ? 'through bolt'
             : 'heat-set insert'
-          : CONNECTION_METHODS[j.method];
+          : SEAM_MODES[j.method];
       heading(`${j.label} / M${j.size} / ${method}`);
       const pieces = j.parts || [{ part: j.part || 'hub', angle: j.angle || 0 }];
       text(pieces.map((p) => `${p.part} @ ${((p.angle * 180) / Math.PI).toFixed(2)} deg`).join(' + '), 9);
@@ -538,7 +539,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
   for (const label of [
     'Filament / batch / drying',
     'Printer / nozzle / layer height',
-    'Clip or flat-seat fit / measured seam step',
+    'Flat-seat fit / measured seam step',
     'Root bolt or insert / screw engagement',
     'Full-petal profile before assembly',
     'Profile after tightening / at different elevations',

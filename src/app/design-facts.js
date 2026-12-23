@@ -1,7 +1,7 @@
 // What the page says about a design, per section of the form: rows for facts() in dom.js, and cautions. Pure: from the
 // model the engine sent (its figures, `estimate` and `hardware`), nothing is worked out again here.
 import { plural } from './dom.js';
-import { seamBolt, usesClips, usesLevers, clipStrain, FASTENER } from '../core/params.js';
+import { seamBolt, FASTENER } from '../core/params.js';
 import { dishFilament, filamentOf } from '../export/filament.js';
 const mm = (x, digits = 0) => `${x.toFixed(digits)}\u00a0mm`; // a number stays on the line of its unit
 const kg = (g) => (g < 995 ? `${Math.round(g)}\u00a0g` : `${(g / 1000).toFixed(g < 9950 ? 2 : 1)}\u00a0kg`);
@@ -36,33 +36,7 @@ export function signalFacts(m) {
     ['Foil for the front', foil?.quantity, { note: 'bare plastic does not reflect' }],
   ];
 }
-export function seamFacts(m) {
-  const { p } = m,
-    c = m.connectionCounts,
-    fitted = m.parts.find((q) => q.kind === 'clip' || q.id.startsWith('seam-lever-lever') || q.id === 'wedge-key-key');
-  if (c)
-    return [
-      ['Clips', c.clip || '', { note: 'places' }],
-      ['Levers', c.lever[3] + c.lever[4] || '', { note: 'places' }],
-      ['Wedge keys', c.wedge || '', { note: 'places' }],
-    ];
-  if (usesClips(p))
-    return [
-      ['Clips', `${fitted.installed}, and ${fitted.spares} spare`],
-      ['Jaw strain', `${(100 * clipStrain(p)).toFixed(2)}%`, { note: `your limit is ${p.clipAllowableStrain}%` }],
-    ];
-  if (usesLevers(p))
-    return [
-      ['Levers', `${fitted.installed}, and ${fitted.spares} spare`],
-      ['Bolts as well', m.boltStations ? `M${p.seamBolt} at ${plural(m.boltStations, 'place')}` : ''],
-    ];
-  if (p.seamJoint === 4 && m.wedgeCounts)
-    return [
-      ['Wedge keys', `${m.wedgeCounts.installed}, and ${m.wedgeCounts.spares} spare`],
-      ['Thumb screws', m.wedgeCounts.thumb ? `M4 at ${plural(m.wedgeCounts.thumb, 'place')}` : ''],
-    ];
-  return [['Bolt', seamBolt(p).screw.replace(' socket head', '')]];
-}
+export const seamFacts = (m) => [['Bolt', m.connectionCounts ? '' : seamBolt(m.p).screw.replace(' socket head', '')]];
 export const mountPattern = (p) => [
   ['Holes', `four on a 60 mm circle`],
   ['Hole size', p.mountThrough ? mm(FASTENER[p.mountBolt].clear + 0.1, 1) : `M${p.mountBolt} inserts`],

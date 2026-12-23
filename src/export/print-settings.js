@@ -57,9 +57,6 @@ const SETTINGS = {
   hub: { walls: 6, infill: 40, why: 'every root and mount bolt bears on it' },
   mount: { walls: 6, infill: 40, why: 'clamp faces, gear teeth and insert walls must be solid' },
   feed: { walls: 4, infill: 30, why: 'rod sockets and clamp ears' },
-  clip: { walls: 6, infill: 100, why: 'the jaws bend; leave no voids' },
-  lever: { walls: 6, infill: 100, why: 'small and highly loaded' },
-  wedge: { walls: 6, infill: 100, why: 'small and highly loaded' },
 };
 // Parts that need other settings than the rest of their kind, by id.
 const dielectric = { ...SETTINGS.feed, infill: 100, why: 'the signal passes through it; air inside changes the phase' };

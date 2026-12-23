@@ -1,6 +1,5 @@
 // What the person should know before printing a dish that builds but is harder to print than it needs to be: m.warnings, a
 // list of short texts for the app, the manual and the kit.
-import { usesClips } from '../core/params.js';
 // The convex outline of points in the plane, counterclockwise.
 function outline(points) {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]),
@@ -44,14 +43,9 @@ export function footing({ v, f }) {
   );
 }
 export function dishWarnings(m) {
-  const { p, parts, layout } = m,
+  const { p, parts } = m,
     petals = parts.filter((x) => x.kind === 'panel'),
-    clips = p.connections ? parts.some((x) => x.kind === 'clip') : usesClips(p),
     out = [];
-  if (clips && layout.n >= 10)
-    out.push(
-      `Clips with ${layout.n} petals: the clip windows in the upper flange have undersides steeper than 45° that print in the air and may sag. Use bolts or wedge keys, or 8 petals.`,
-    );
   if (!p.rimSupport) {
     const low = petals.map((q) => [footing(q.print), q]).sort((a, b) => a[0] - b[0])[0];
     if (low && low[0] < 2)
@@ -59,9 +53,5 @@ export function dishWarnings(m) {
         `Without the rim support, ${low[1].name.toLowerCase()} can tip over on the bed: its center of mass is ${low[0] < 0 ? `${(-low[0]).toFixed(1)} mm outside` : `only ${low[0].toFixed(1)} mm inside`} the edge of its foot. Turn the rim support on, or print with a brim.`,
       );
   }
-  if (m.wedgeCounts?.open)
-    out.push(
-      `${m.wedgeCounts.open} seam stations have no room for a wedge key or a thumb screw, because four petals meet beside them. Offset the rings by half a petal, or use bolts.`,
-    );
   return out;
 }

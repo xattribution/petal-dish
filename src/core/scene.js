@@ -62,7 +62,7 @@ export function aimMotion(m, part, to) {
   return (q) => turned(still(q));
 }
 // Exploded views move every instance rigidly: this is its world-space offset at full separation.
-// Petals and their clips/levers move out along their petal's azimuth (including the petal at azimuth 0).
+// Petals move out along their petal's azimuth (including the petal at azimuth 0).
 export function explodeOffset(m, i) {
   const p = i.part;
   if (p.kind === 'mount') {

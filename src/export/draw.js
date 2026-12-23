@@ -9,9 +9,6 @@ export const colors = {
   hub: [194, 143, 67],
   feed: [74, 144, 119],
   mount: [85, 115, 150],
-  clip: [219, 142, 65],
-  lever: [196, 86, 72],
-  wedge: [214, 158, 46],
 };
 const SAMPLES = 2; // depth samples per point of page size
 const COARSE = 0.25; // how far a drawn surface may lie from the exported one, points

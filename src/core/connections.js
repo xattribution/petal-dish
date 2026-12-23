@@ -1,5 +1,4 @@
 import { SettingError } from './setting-error.js';
-export const CONNECTION_METHODS = ['Bolts', 'Snap clips', 'Bolts + clips', 'Quick-release levers', 'Wedge keys'];
 // Endpoints rounded to 0.1 mm. They are snapped to 1e-6 mm first: with 6 petals the endpoints often fall exactly on an
 // x.x5 boundary, and the two petals sharing a seam reach it from either side (±1e-13), which split one seam into two IDs.
 export function jointKey(frame, start, end, angle) {
@@ -48,7 +47,7 @@ export function validateConnections(config) {
         Object.keys(choice).some((k) => !['seamJoint', 'seamBolt'].includes(k))
       )
         throw new SettingError('Invalid seam choice.');
-      if (choice.seamJoint !== undefined && ![0, 1, 2, 3, 4].includes(choice.seamJoint))
+      if (choice.seamJoint !== undefined && ![0].includes(choice.seamJoint))
         throw new SettingError('Choose an available seam method.');
       if (choice.seamBolt !== undefined && ![3, 4].includes(choice.seamBolt))
         throw new SettingError('Choose M3 or M4 seam hardware.');

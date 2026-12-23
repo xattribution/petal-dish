@@ -10,7 +10,7 @@ import { feedProblem } from '../feed/polarization.js';
 //   values     instead of a range: the options it takes (what each number means is in the notes under the table)
 //   zero       what 0 means where it is not an amount; 0 is then allowed beside the range or the values
 //   affects    what a change can reach: 'dish' (segmentation, petals, hub and how they sit on the bed), 'feed' and 'mount'
-//              (their parts and figures), 'seams' (clips, levers and wedge keys, which every build makes anew), 'pose' (only
+//              (their parts and figures), 'seams' (the keys, which every build makes anew), 'pose' (only
 //              where things point or a mark is set), 'plates', 'text' (guide, hardware list, weights)
 //   when       whether the setting applies, given the others; left out when it always does. While it is false nothing
 //              may read the setting, because the memo keys then leave it out
@@ -357,46 +357,7 @@ export const PARAMS = {
     unit: 'mm',
     tab: 'printing',
   },
-  seamJoint: { def: 0, values: [0, 1, 2, 3, 4], affects: ['dish', 'seams'], label: 'Seam method', tab: 'joints' },
-  clipFit: {
-    def: 0.05,
-    min: 0,
-    max: 0.1,
-    affects: ['seams'],
-    when: (p) => anySeam(p, [1, 2]),
-    label: 'Squeeze per side',
-    unit: 'mm',
-    tab: 'joints',
-  },
-  // Lever stations have the clip's window and grooves too.
-  clipDetent: {
-    def: 0.3,
-    min: 0.3,
-    max: 2,
-    affects: ['dish', 'seams'],
-    when: (p) => anySeam(p, [1, 2, 3]),
-    label: 'Detent depth',
-    unit: 'mm',
-    tab: 'joints',
-  },
-  clipMaterial: {
-    def: 0,
-    values: [0, 1, 2],
-    affects: ['plates', 'text'],
-    when: (p) => anySeam(p, [1, 2]),
-    label: 'Clip material',
-    tab: 'joints',
-  },
-  clipAllowableStrain: {
-    def: 1.5,
-    min: 0.2,
-    max: 10,
-    affects: ['text'],
-    when: (p) => anySeam(p, [1, 2]),
-    label: 'Strain budget',
-    unit: '%',
-    tab: 'joints',
-  },
+  seamJoint: { def: 0, values: [0], affects: ['dish', 'seams'], label: 'Seam method', tab: 'joints' },
   mountMode: { def: 0, values: [0, 1], affects: ['mount'], label: 'Mount', tab: 'mount' },
   mountDrive: { def: 1, values: [0, 1], affects: ['mount'], when: mount, label: 'Elevation drive', tab: 'mount' },
   azimuthKnob: {
@@ -442,7 +403,7 @@ export const PARAMS = {
     def: 3,
     values: [3, 4],
     affects: ['dish', 'seams'],
-    when: (p) => anySeam(p, [0, 2, 3]),
+    when: (p) => anySeam(p, [0]),
     only: { dish: always },
     label: 'Seam bolt size',
     unit: 'M',
@@ -743,120 +704,28 @@ export const reaches = (k, mesh, p) =>
 // Mount bases: 0 none (yoke screws to a stand), 1 printed azimuth base, 2 base with three tapered leg sockets.
 // Elevation drive (mountDrive): 0 friction clamp, set by hand and held by a wing nut; 1 worm and gear sector, 0 to 90°.
 // Elevation arm (mountSides), seen from behind the dish: 0 right, 1 left (mirror image), 2 both sides (a U).
-// Snap clip: a solid trapezoid block with a channel that snaps straight up over both flange walls from behind.
-// In clip modes the flange wall is a uniform 5 mm, so each petal presents one flat face. Each clip jaw carries a
-// cylindrical bump straight across its full width; it clicks into a matching cylindrical groove in each wall, cut
-// slightly wider than the clip. Two low vertical ridges on each wall either side of the clip stop it sliding along
-// the seam or twisting. Detent depth sizes both the bump and the groove.
-// Clip spots are tilted to follow the shell along the seam, so the clip's top sits just under the shell.
-// Profile: X across the seam, Y toward the shell, Y = 0 at the station level (flange bottom near -7, shell at 7).
-export const CLIP = {
-  width: 10,
-  detentR: 2.6,
-  detentY: 3,
-  tip: 2.5,
-  root: 4,
-  top: 6.75,
-  floor: -9.5,
-  bottom: -14.5,
-  fillet: 1.5,
-  clear: 0.4,
-  ridge: { top: 1, h: 1, maxRamp: 4 },
-  wall: 5,
-};
-export const clipOuter = (a0, Y) =>
-  a0 + CLIP.root + ((CLIP.tip - CLIP.root) * (Y - CLIP.floor)) / (CLIP.top - CLIP.floor);
-// Bolt height in the station frame: with both bolts and clips, the bolt sits low and the detent high so the seat stays flat.
-export const boltY = (p) => (p.seamJoint >= 2 ? -2.2 : 0);
-// Seam fastening modes: 0 bolts, 1 snap clips, 2 both (hole and clip window), 3 seam levers (same stations as 2),
-// 4 wedge keys (tool-less: a printed T-key through a slot in both walls, drawn tight by a printed 1:12 wedge).
-export const usesClips = (p) => p.seamJoint === 1 || p.seamJoint === 2;
-export const usesLevers = (p) => p.seamJoint === 3;
-export const usesWedges = (p) => p.seamJoint === 4;
-export const seamHoles = (p) => p.seamJoint !== 1 && p.seamJoint !== 4;
-// Wedge-key station (mode 4), in the station frame of the upper ("male", full gusset) flange: X across the seam into the
-// male petal (the bed-side "female" wall is X -5…0), Y toward the shell, U along the seam. Same stations, 5 mm walls and
-// gusset windows as the clip modes. Slot through both walls, centred at Y = yc; the key's head bears on the male outer
-// face inside the window, its tail passes the female wall, and the wedge slides along the seam on the female outer face
-// between that face and the key window's outboard edge (c from the face at zero gap). Taper 1:12 is self-locking (4.8°
-// against a 7–17° friction angle); draw = run / taper (2.0 mm), closing gaps up to c - tip (1.6 mm) with 0.4 mm reserve.
-// The thumb pad starts where the taper ends, so it stops the wedge against the key's tail once the reserve is used.
-// Lugs deepen both walls under the slot. The V-register: a ridge on the male mating face, a groove in the female one,
-// in straight segments between the stations, each tilted from horizontal by at most ridge.maxTilt of the final petal's
-// slide (see wedgeRegister in wedge-key.js). Every part is Y-symmetric about yc, so turning a set end for end (180° about
-// the slot axis) is the same as mirroring it along the seam.
-export const WEDGE = {
-  slotU: 6.4,
-  slotY: 6.7,
-  yc: 0.5,
-  clear: 0.2,
-  head: { t: 3, u: 10, half: 5.5 },
-  window: { y: 3, inboard: 0.4 },
-  c: 2.5,
-  tail: 4,
-  chamfer: 1,
-  taper: 12,
-  tip: 0.9,
-  run: 24,
-  wy: 2.7,
-  pad: { x: 11, u: 5, r: 1.5 },
-  travel: 2,
-  lug: { depth: 3, half: 10, flush: 1 },
-  ridge: { h: 0.8, top: 0.4, flank: 50, clear: 0.1, relief: 0.3, reliefDepth: 0.25, minFlat: 3 },
-  thumbNut: { d: 12, length: 7, nutAF: 7.2, nutDepth: 3.4, hole: 4.5, washer: 1 },
-  keeper: { t: 5, headAF: 7.2, pocketDepth: 3, boss: 1 },
-};
-export const wedgeKey = (clear = WEDGE.clear) => ({ u: WEDGE.slotU - 2 * clear, y: WEDGE.slotY - 2 * clear });
-// Any seam with clips, levers or both, globally or through a per-joint choice: the clip mount needs elevation ≥ -7.5°.
-export const seamHardware = (p) => seamList(p).some((c) => Boolean(c.seamJoint));
 // Seam bolt size: M3 (Ø3.4 bore, Ø10 seats) or M4 (Ø4.5 bore, Ø11 seats, larger pads).
 export const SEAM_BOLT = {
   3: {
     holeR: 1.7,
     seatR: 5,
     padW: 6,
-    padH: 5,
     screw: 'M3 × 16 socket head',
     nut: 'M3 / 5.5 mm AF',
     washer: 'M3 / 0.5 mm',
-    smallWasher: 'M3 / 6 mm OD (DIN 433)',
     driver: 5.5,
   },
   4: {
     holeR: 2.25,
     seatR: 5.5,
     padW: 6.5,
-    padH: 5.5,
     screw: 'M4 × 20 socket head',
     nut: 'M4 / 7 mm AF',
     washer: 'M4 / 0.8 mm, 9 mm OD (DIN 125)',
-    smallWasher: 'M4 / 8 mm OD (DIN 433)',
     driver: 7,
   },
 };
 export const seamBolt = (p) => SEAM_BOLT[p.seamBolt] || SEAM_BOLT[3];
-// Peak jaw strain while the bump rides over the wall: tapered cantilever from the channel floor, loaded at the detent.
-export function clipStrain(p) {
-  const C = CLIP,
-    a0 = 5 - p.clipFit,
-    yl = C.detentY,
-    N = 400;
-  let d = 0,
-    em = 0;
-  const h = (Y) => clipOuter(a0, Y) - a0;
-  for (let i = 0; i < N; i++) {
-    const Y = C.floor + ((yl - C.floor) * (i + 0.5)) / N,
-      x = yl - Y,
-      H = h(Y);
-    d += (((x * x) / (H ** 3 / 12)) * (yl - C.floor)) / N;
-  }
-  const P = (p.clipDetent + p.clipFit) / d;
-  for (let i = 0; i <= N; i++) {
-    const Y = C.floor + ((yl - C.floor) * i) / N;
-    em = Math.max(em, (6 * P * (yl - Y)) / h(Y) ** 2);
-  }
-  return em;
-}
 // Insert pilots scale with the "Insert pilot" setting, which is the M4 value.
 // Seats (0 recessed, the default; 1 plain): rootSeat and mountSeat are the through-bolt seats on the dish front (plain keeps
 // only a flat spot face where the surface slopes), headSeat the cheek's hex head pockets, nutSeat the base's azimuth nut
@@ -910,12 +779,6 @@ export function validate(p) {
       'elevation',
       { elevation: p.elevation < 0 ? 0 : 90 },
     );
-  if (p.mountMode && seamHardware(p) && p.elevation < -7.5)
-    throw new SettingError(
-      'With clips, levers or wedge keys, elevation must be -7.5° or more: they need the room under the cradle.',
-      'elevation',
-      { elevation: -7.5 },
-    );
   for (const k in PARAMS) if (!isAllowed(k, p[k])) throw new SettingError(allowedText(k), k, { [k]: nearest(k, p[k]) });
   if (p.feedMode && p.sectors && (p.feedLegs ? p.sectors % p.feedLegs : p.sectors % 4 && p.sectors % 3))
     throw p.feedLegs
@@ -923,13 +786,5 @@ export function validate(p) {
       : new SettingError('Rods need 6, 8, 12 or 16 petals, or automatic petals.', 'sectors', { sectors: 0 });
   const problem = feedProblem(p);
   if (problem) throw problem;
-  if (anySeam(p, [1, 2]) && clipStrain(p) * 100 > p.clipAllowableStrain) {
-    const softer = { clipDetent: PARAMS.clipDetent.min };
-    throw new SettingError(
-      `Clip strain ${(100 * clipStrain(p)).toFixed(2)}% is over your ${p.clipAllowableStrain}% budget. Lower the detent depth or the squeeze, or enter a higher budget if your material allows it.`,
-      'clipDetent',
-      clipStrain({ ...p, ...softer }) * 100 <= p.clipAllowableStrain ? softer : null,
-    );
-  }
   return p;
 }

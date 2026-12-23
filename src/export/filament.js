@@ -8,28 +8,11 @@ export const FILAMENTS = [
   { name: 'PCTG', density: 1.23 },
   { name: 'PLA', density: 1.24 },
 ];
-export const TPU = { name: 'TPU 95A', density: 1.21 };
-const [ASA, PETG, PCTG, PLA] = FILAMENTS;
-// By the clip material setting. The third is the user's own choice, so its density is a guess.
-const OTHER = { name: 'Clip plastic', density: 1.27 };
-const CLIPS = [PETG, ASA, OTHER];
+const [ASA] = FILAMENTS;
 
 // The petals, the hub, the feed support and the mount.
 export const dishFilament = (p) => FILAMENTS[p.filament ?? 0] ?? ASA;
-export function filamentOf(part, p) {
-  const dish = dishFilament(p);
-  if (part.flex) return TPU;
-  if (part.kind === 'clip') return CLIPS[p.clipMaterial ?? 0] ?? PETG;
-  // the lever sets are designed for PCTG or PETG; keys and wedges in PLA would creep loose in the sun
-  if (part.kind === 'lever') return dish === PCTG ? dish : PETG;
-  if (part.kind === 'wedge' && dish === PLA) return PETG;
-  return dish;
-}
-// The same for the clips, in the words of a sentence.
-export function clipFilament(p) {
-  const filament = filamentOf({ kind: 'clip' }, p);
-  return filament === OTHER ? 'the plastic you chose for the clips' : `unfilled ${filament.name}`;
-}
+export const filamentOf = (part, p) => dishFilament(p);
 // The parts in one list per plastic, the dish's own first: a plate holds only one plastic.
 export function byFilament(parts, p) {
   const groups = new Map([[dishFilament(p), []]]);

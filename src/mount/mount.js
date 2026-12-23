@@ -1,6 +1,6 @@
 import { mountFrame as F } from './mount-meshes.js';
 import { mountMesh, mountSizes, blankOf } from './mount-fasteners.js';
-import { FASTENER, insertPilot, stockLength, stockDown, seamHardware } from '../core/params.js';
+import { FASTENER, insertPilot, stockLength, stockDown } from '../core/params.js';
 import { MOUNT_MESH_IGNORES, memoKey } from '../core/memo-keys.js';
 import { bounds, rotateBed } from '../core/mesh.js';
 import { affine, apply, rx, rz, rad, scenePoint, sceneBounds, localPoint } from '../core/scene.js';
@@ -46,7 +46,7 @@ export function mountParts(p) {
 // The azimuth hand knob needs the printed base, whose pocket holds the bolt's head.
 const hasKnob = (p) => Boolean(p.azimuthKnob && p.mountBase);
 // Elevations the mount reaches: the drive runs between hard stops; seam hardware needs room under the cradle.
-export const elevationRange = (p) => (p.mountDrive ? DRIVE.range : [seamHardware(p) ? -7.5 : -10, 100]);
+export const elevationRange = (p) => (p.mountDrive ? DRIVE.range : [-10, 100]);
 export const clampCount = (p) => (p.mountSides === 2 ? 2 : 1);
 // Mount meshes depend on the mount and dish settings but never on the aiming pose: pose-only rebuilds reuse them.
 const meshMemo = new Map(),
@@ -552,7 +552,7 @@ ${loadText(m.mount.loads)}
 
 ${base === 2 ? tripodLimits(m.mount.tripod) : ''}${standText(m, below)} Aim in this kit: azimuth ${p.azimuth}°, elevation ${p.elevation}°${drive ? `, ${turnsText(p.elevation)}` : ''}. Printed parts were checked against each other at this aim only; your stand, the hardware and the cable were not. Sweep the dish slowly by hand the first time. ${base && !B.clamp.knob ? `The hex key reaches the azimuth clamp from above with the elevation between ${elevationRange(p)[0]}° and 30°. ` : ''}The 30 mm hub opening and 34 mm cradle port remain accessible; route and strain-relieve cables before aiming.
 
-ASA or a qualified reinforced ASA can be considered for rigid mount parts using the supplier profile, 5–6 walls and locally solid clamp/bolt zones. This is separate from the flexible clip material choice. Test ${drive ? 'the drive, the azimuth clamp and creep' : 'clamp slip and creep'} under the actual mass and temperature, and check the insert joints for creep and loosening along with the clamps. No load or wind rating is established for the ${drive ? 'gear teeth, the ' : ''}clamps, the inserts or the joints. Do not compensate for slip by indefinitely increasing torque; inspect and revise the clamp or add a suitable metal load path.`;
+ASA or a qualified reinforced ASA can be considered for rigid mount parts using the supplier profile, 5–6 walls and locally solid clamp/bolt zones. Test ${drive ? 'the drive, the azimuth clamp and creep' : 'clamp slip and creep'} under the actual mass and temperature, and check the insert joints for creep and loosening along with the clamps. No load or wind rating is established for the ${drive ? 'gear teeth, the ' : ''}clamps, the inserts or the joints. Do not compensate for slip by indefinitely increasing torque; inspect and revise the clamp or add a suitable metal load path.`;
 }
 // How far the dish hangs below the mount's lowest face, which is what the stand or post has to make room for.
 export function standText(m, below = m.mount.base ? 'the base' : 'the yoke plate') {

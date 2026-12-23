@@ -47,19 +47,9 @@ function rods(m) {
 // [{group: 'Dish' | 'Feed' | 'Mount', kind (one of KINDS), item, spec, quantity (a number, or text such as 'as needed'),
 // note, optional}]. Printed parts are not in it.
 export function hardwareRows(m) {
-  // where every station has a printed clip as well, the bolts are a choice
-  const spareBolts = !m.connectionCounts && m.p.seamJoint === 2;
-  const sets = (row) =>
-    // a set of loose parts is bought as its parts
-    row.item === 'optional thumb-screw set'
-      ? row.spec
-          .split(' + ')
-          .map((spec, i) => ({ ...row, item: 'optional thumb ' + ['screw', 'nut', 'washer'][i], spec }))
-      : [row];
   const from = (group, rows) =>
     rows
       .filter((row) => !/^(printed|reuse existing)/.test(row.spec))
-      .flatMap(sets)
       .map(({ item, spec, quantity, note = '' }) => ({
         group,
         kind: kindOf({ item, spec }),
@@ -67,7 +57,7 @@ export function hardwareRows(m) {
         spec,
         quantity,
         note,
-        optional: /^optional/i.test(item) || (spareBolts && /^seam (screw|nut|washer)$/.test(item)),
+        optional: /^optional/i.test(item),
       }));
   return [
     ...from('Dish', [
@@ -168,21 +158,13 @@ const PRINTS = {
   hub: 'hub',
   feed: 'feed support',
   mount: 'mount',
-  clip: 'clips',
-  lever: 'levers',
-  spring: 'springs',
-  wedge: 'keys and wedges',
 };
 // Filament by the estimate, rounded up to 50 g; 10% more for purge, brims and one failed small part.
 export function filamentRows(m) {
   const { byFilament } = estimateModel(m),
     printed = m.parts.filter((part) => part.printIncluded !== false),
     uses = (name) => [
-      ...new Set(
-        printed
-          .filter((part) => filamentOf(part, m.p).name === name)
-          .map((part) => PRINTS[part.flex ? 'spring' : part.kind]),
-      ),
+      ...new Set(printed.filter((part) => filamentOf(part, m.p).name === name).map((part) => PRINTS[part.kind])),
     ];
   return Object.entries(byFilament).map(([name, grams]) => ({
     kind: 'filament',

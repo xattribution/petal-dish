@@ -1,13 +1,9 @@
-// Test prints: the sector gauge for the printer's Z scale, and the fit strips, clips, keys and wedges to try before a whole
-// dish.
+// Test prints: the sector gauge for the printer's Z scale, and the fit strips to try before a whole dish.
 import { jointKey } from '../core/connections.js';
-import { usesClips, usesWedges } from '../core/params.js';
-import { bounds, printMesh } from '../core/mesh.js';
+import { bounds } from '../core/mesh.js';
 import { solidScope, solid, cylinder } from '../core/solid.js';
 import { rz } from '../core/scene.js';
-import { keySolid, wedgeSolid, shimSolid, PRINT as WEDGE_PRINT } from './wedge-key.js';
 import { printZ, sidePrint } from './orient.js';
-import { clipSolid } from './clip.js';
 import { stationFrame } from './seams.js';
 const PI = Math.PI;
 // Sector gauge: the outer 14 mm of an outer petal, printed exactly like the petal. Its length along the bed (X) shows
@@ -41,20 +37,6 @@ export function sectorGauge(m) {
     };
   });
 }
-// Fit-test parts for wedge keys: keys at three slot clearances, wedges at three tapers (and one with click bumps),
-// and shims to set a gap between the strips.
-function wedgeCoupons() {
-  const out = [],
-    add = (id, s, orient) => {
-      const mesh = s.mesh();
-      out.push({ id, qty: 1, mesh, output: printMesh({ v: mesh.v.map(orient), f: mesh.f }) });
-    };
-  for (const c of [0.15, 0.2, 0.25]) add(`wedge-key-clearance-${c.toFixed(2)}`, keySolid(c), WEDGE_PRINT.key);
-  for (const t of [10, 12, 15]) add(`wedge-taper-1to${t}`, wedgeSolid(t), WEDGE_PRINT.wedge);
-  add('wedge-taper-1to12-click-bumps', wedgeSolid(12, true), WEDGE_PRINT.wedge);
-  [0.5, 1, 1.5].forEach((t, i) => add(`shim-${t.toFixed(1)}mm`, shimSolid(t, i + 1), WEDGE_PRINT.shim));
-  return out;
-}
 export function connectionCoupon(m) {
   if (m.connectionCounts) return mixedCoupons(m);
   return solidScope(() => {
@@ -62,29 +44,10 @@ export function connectionCoupon(m) {
       f = part.spec.flanges[0],
       c = Math.cos(PI / m.layout.n),
       lo = f.stations[0] * c - 9,
-      // bolts: two whole stations, so the strips also show the pitch; the others: to the middle of the seam
-      hi = (m.p.seamJoint ? f.key : (f.stations[1] ?? f.stations[0])) * c + 9;
+      // two whole stations, so the strips also show the pitch
+      hi = (f.stations[1] ?? f.stations[0]) * c + 9;
     const cropped = solid(part.mesh).trim([1, 0, 0], lo).trim([-1, 0, 0], -hi).mesh();
-    const clips = usesClips(m.p)
-      ? [
-          ...new Set(
-            [Math.max(0, m.p.clipFit - 0.05), m.p.clipFit, Math.min(0.1, m.p.clipFit + 0.05)].map((x) => +x.toFixed(3)),
-          ),
-        ].map((fit) => {
-          const mesh = clipSolid(fit, m.p.clipDetent, (X, Y, U) => [X, U, Y]).mesh();
-          return {
-            id: `seam-clip-fit-${fit.toFixed(2)}`,
-            qty: 1,
-            mesh,
-            output: printMesh({ v: mesh.v.map(([x, y, z]) => [x, z, -y]), f: mesh.f }),
-          };
-        })
-      : [];
-    return [
-      { id: 'seam-strip-print-two', qty: 2, mesh: cropped, output: sidePrint(cropped, m.layout.n, printZ(m.p)) },
-      ...clips,
-      ...(usesWedges(m.p) ? wedgeCoupons() : []),
-    ];
+    return [{ id: 'seam-strip-print-two', qty: 2, mesh: cropped, output: sidePrint(cropped, m.layout.n, printZ(m.p)) }];
   });
 }
 function mixedCoupons(m) {
@@ -92,15 +55,11 @@ function mixedCoupons(m) {
     const seen = new Set(),
       result = [],
       panels = m.instances.filter((i) => i.part.kind === 'panel');
-    let clips = false,
-      wedges = false;
     for (const ins of panels)
       for (const f of ins.part.spec.flanges) {
         const signature = f.joint + '-M' + f.bolt;
         if (seen.has(signature)) continue;
         seen.add(signature);
-        clips ||= f.joint === 1 || f.joint === 2;
-        wedges ||= f.joint === 4;
         const id = jointKey(f.frame, f.start, f.end, ins.a),
           world = rz(stationFrame(f, Math.floor(f.stations.length / 2))(0, 0, 0), ins.a);
         let member = 0;
@@ -141,21 +100,6 @@ function mixedCoupons(m) {
           }
         if (member !== 2) throw Error('Fit strips must contain both sides of a seam.');
       }
-    if (clips)
-      for (const fit of [
-        ...new Set(
-          [Math.max(0, m.p.clipFit - 0.05), m.p.clipFit, Math.min(0.1, m.p.clipFit + 0.05)].map((x) => +x.toFixed(3)),
-        ),
-      ]) {
-        const mesh = clipSolid(fit, m.p.clipDetent, (X, Y, U) => [X, U, Y]).mesh();
-        result.push({
-          id: `seam-clip-fit-${fit.toFixed(2)}`,
-          qty: 1,
-          mesh,
-          output: printMesh({ v: mesh.v.map(([x, y, z]) => [x, z, -y]), f: mesh.f }),
-        });
-      }
-    if (wedges) result.push(...wedgeCoupons());
     return result;
   });
 }

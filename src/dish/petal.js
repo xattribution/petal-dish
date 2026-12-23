@@ -72,12 +72,12 @@ export const petalSignature = (p, n, rows, j, mount, angle) =>
       return [c.seamJoint, c.seamBolt];
     }),
   ]);
-// Where ribs may not run: around every seam station (bolt seats and their driver space, clip windows, levers) on this
+// Where ribs may not run: around every seam station (bolt seats and their driver space) on this
 // petal's side of the seam, and around the rod socket with its side screw's access from the -y side.
 function ribKeepOut(flanges, socket) {
   const zones = flanges.flatMap((f) => {
     const { o, e, v } = f.frame,
-      K = f.joint === 4 ? 22 : f.joint === 3 ? 16 : f.joint ? 14 : (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4;
+      K = (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4;
     return f.stations.map((s) => (x, y) => {
       const dx = x - o[0],
         dy = y - o[1],
@@ -123,12 +123,10 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
   const flanges = flangeFrames(p, n, rows, j).map(([frame, start, end, ...args]) =>
     makeFlange(frame, start, end, ...args),
   );
-  // Clip flange bodies to the seam planes (flat mating faces).
   // Seats clear every flange's gusset (a seat near a corner also opens the neighbor's), never the shell or a bolt pad.
   for (const f of flanges) {
     let fb = f.body;
     for (const g of flanges) if (g.seats) fb = fb.subtract(g.seats);
-    for (const w of f.windows) fb = fb.subtract(w);
     body = body.union(f.pads ? fb.union(f.pads) : fb);
   }
   // Stiffeners: the rim band on the outer ring and the underside ribs, clear of seam hardware and the rod socket.
@@ -151,8 +149,6 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
   // the front lip carries the same chamfer on its own top edge
   if (p.rimBand && p.rimLip > 0 && j === rows - 1)
     body = chamferSeams(body, p, h, R - RIM.wall - 1, R + 5, (s) => zAt(s, p) + p.rimLip);
-  // the wedge-key register's ridges stand proud of the seam plane, so they join after the trim
-  for (const f of flanges) for (const x of f.adds || []) body = body.union(x);
   // Root boss: the full width of the hub end, seam to seam, so the end stands solid from the bed to the upper flange.
   if (j === 0) {
     const bottom = rootBottom(p);
@@ -213,23 +209,19 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
       a,
       b,
       row: j,
-      flanges: flanges.map(
-        ({ stations, levels, tilts, key, frame, start, end, id, family, joint, bolt, male, register }) => ({
-          stations,
-          levels,
-          tilts,
-          key,
-          frame,
-          start,
-          end,
-          id,
-          family,
-          joint,
-          bolt,
-          male,
-          ...(register.length ? { register } : {}),
-        }),
-      ),
+      flanges: flanges.map(({ stations, levels, tilts, frame, start, end, id, family, joint, bolt, male }) => ({
+        stations,
+        levels,
+        tilts,
+        frame,
+        start,
+        end,
+        id,
+        family,
+        joint,
+        bolt,
+        male,
+      })),
       feedMount: feed,
       rootThrough: p.rootThrough,
     },

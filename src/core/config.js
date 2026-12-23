@@ -134,7 +134,7 @@ const canon = (x) =>
       : JSON.stringify(x);
 const norm = (v) => (typeof v === 'number' ? +v.toPrecision(12) : v);
 const mm = (v) => Math.round(v * 1000) / 1000 + 0;
-export const PRINT_KEYS = ['feed', 'mount', 'clip', 'lever', 'wedge'];
+export const PRINT_KEYS = ['feed', 'mount'];
 // Where the finished dish points and how its feed is turned. The printed parts are the same at every aim, so a code carries
 // these but its ID leaves them out: turning a dish does not make it another design.
 export const AIM = Object.freeze(['azimuth', 'elevation', 'polarization', 'feedSkew']);

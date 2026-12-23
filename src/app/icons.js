@@ -7,17 +7,7 @@ const hw2 = (d, w = 5) => `<path d="${d}" fill="none" stroke="var(--icon-hw2)" s
 const solid = (d, v = '--icon-hw') => `<path d="${d}" fill="var(${v})"/>`;
 
 const FLANGES = line('M12 43h96M38 43V20h18v23m8 0V20h18v23');
-export const seamIcon = (method) =>
-  svg(
-    FLANGES +
-      [
-        hw('M24 30h72m-65-8v16m58-16v16', 6),
-        hw2('M30 25V12h60v13', 8),
-        hw('M24 30h72', 6) + hw2('M30 20V9h60v11', 6),
-        hw2('M24 30h66l17-20M22 23v14', 7),
-        hw('M30 30h52M30 22v16', 6) + solid('M84 23l24 3v8l-24 3z', '--icon-hw2'),
-      ][method],
-  );
+export const seamIcon = (method) => svg(FLANGES + [hw('M24 30h72m-65-8v16m58-16v16', 6)][method]);
 export const hubIcon = (through) =>
   svg(
     line('M14 22h92M14 40h92') +

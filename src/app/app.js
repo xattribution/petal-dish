@@ -227,7 +227,7 @@ const read = () =>
     .p;
 const printSelection = () => {
   const p = form.prints();
-  return { mount: true, feed: true, clip: true, lever: true, wedge: true, ...p };
+  return { mount: true, feed: true, ...p };
 };
 // Copies and parts are named as in the parts list, not by their id.
 const readable = (text) =>
