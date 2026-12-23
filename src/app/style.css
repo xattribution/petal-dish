@@ -472,7 +472,8 @@ summary:hover {
 .group-body > :not([hidden], :empty) ~ :not([hidden], :empty) {
   border-top: 1px solid var(--line);
 }
-.group-body > .slot:empty {
+.group-body > .slot:empty,
+.group:has(.slot:only-child:empty) {
   display: none;
 }
 .field,
