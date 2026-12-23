@@ -98,7 +98,7 @@ The app shows how much of the gear's strength the weight and the wind use for yo
 
 ## Sharing a design
 
-The code at the top right, such as `Z14B-MA59` in the picture above, stands for every setting that shapes the parts, every joint choice and every moved part. Two people who see the same code print the same parts. Where the dish points and which signal it is set for do not change it, because the parts stay the same. Click it to copy a link or a code, load one, or save designs by name in this browser. The address bar always holds the current link, so a reload keeps your work. Undo and redo cover every change.
+The code at the top right, such as `2SJR-PVZZ` in the picture above, stands for every setting that shapes the parts, every joint choice and every moved part. Two people who see the same code print the same parts. Where the dish points and which signal it is set for do not change it, because the parts stay the same. Click it to copy a link or a code, load one, or save designs by name in this browser. The address bar always holds the current link, so a reload keeps your work. Undo and redo cover every change.
 
 The manual prints the code on each page, and `parameters.json` in the kit holds it. A code from an older version still loads. Its parts may differ from the ones printed then, and the app says so.
 

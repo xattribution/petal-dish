@@ -29,7 +29,7 @@ Magnification M = (1 + e) / (1 − e) = 2.85, with eccentricity e = c / a = 0.48
 ## The feed on its mast
 
 1. Heat-set a short M3 insert in the rib below the rim of the cup.
-2. Bolt the foot of the mast to the hub front with the four mount bolts. Their nuts sit on its 6 mm flange.
+2. Put the dish together first, without the mast. Lay it on its back with the ends of the bolts hanging free. Open the four bolts of the hub from the front until the 6 mm foot of the mast fits under their washers. Set the foot over the heads, turn the mast clockwise until the bolts stop it, and tighten them again, about 0.5 N·m.
 3. Lead the feed cable up through the hub and the mast.
 4. Seat the insert in the cup with its phase center 0.0 mm above the cup rim (z = 96.8 mm). Tighten the set screw in the rib of the cup.
 
@@ -37,26 +37,26 @@ Magnification M = (1 + e) / (1 − e) = 2.85, with eccentricity e = c / a = 0.48
 
 1. Join the petals and lay the dish on its back, reflecting face up. On a mount, set the elevation to 90°.
 2. Line the bowl's concave face with bonded aluminum or copper foil, seams pressed flat. Seat the M4 insert 0.5 mm deep in its flat top. Stand the crown on the bowl and join them with the M4 × 10 screw and a washer, from inside the crown.
-3. Every petal has a gap in the middle of its front lip. The 4 legs go on every second petal, one in each gap.
+3. Every outer petal has a gap in the middle of its front lip. The first leg goes on the petal that the small notch in the front of the hub points at, the others on every second petal from there.
 4. Take a leg by its blade and hold it outside the rim, leaning about 15° outward. Pass the tail under the edge of the dish and swing the leg in until its jaw drops into the gap. It now stands by itself. Fit all legs but one this way.
-5. Bring in the crown from the open side. Press the tips of the legs into its slots, over the ribs. Each tip has to go down about 7 mm: that pulls the hook tight. Then fit the last leg.
-6. Screw the cap on by hand until it is tight. It locks all legs at once.
+5. Bring in the crown from the open side and hold it up under the tips. Fit the last leg. Keep a hand under the crown: nothing holds it until the cap is on.
+6. Lay the cap on the tips and press it down, about 7 mm, until every tip has dropped over the rib in its slot. That pulls the hooks tight. Screw the cap on by hand until it is tight. The gap below it is then half a millimeter all around; if it is wider, a tip still stands on its rib.
 7. Mark each leg and its slot with a pen, so that each goes back to the same place.
 
-To take it apart, undo the cap, lift the tips out and swing the legs outward.
+To take it apart, hold the crown while you undo the cap, lift the tips out and swing the legs outward.
 
 The 4 legs hold 126 g. Turning the dish from flat to upright moves the feed about 0.05 mm (calculated, with the hooks taken as loose hinges on a rim of glued petals). One leg buckles at about 44 N, so do not lift the dish by its legs. Nothing here was measured. Wind, creep and heat are not included: use PETG or ASA outdoors, not PLA.
 
 ## Checks
 
-- Heights run along the dish axis from the paraboloid vertex; the hub front is at z = 3.5 mm.
+- Heights run along the dish axis from the paraboloid vertex; the hub front is at z = 3.0 mm.
 - Bowl vertex z = 206.5 mm, rim z = 188.3 mm.
 - Bowl apex to insert: 109.7 mm.
 - Shadow cone half-angle from the prime focus: 15.0°. Keep everything under the bowl inside it.
 
 ## Feed angle
 
-The cup has a mark every 5° around its rim, from -90 to 90. Draw a line on the feed at its probe. Turn the feed until the line stands at the angle you want, then tighten the set screw in the rib of the cup. Stand the mast so that the 0 is level. On the PETAL mount the zero of the scale is level with the horizon when the dish points at it. Angles count counterclockwise as you look at the dish from in front, which is clockwise when you stand behind the dish and face the satellite. An error of 5° costs 0.03 dB and leaves the other direction 21 dB down. 10° costs 0.13 dB and leaves 15 dB.
+The cup has a mark every 5° around its rim, from -90 to 90. Draw a line on the feed at its probe. Turn the feed until the line stands at the angle you want, then tighten the set screw in the rib of the cup. Stand the mast so that the 0 faces the same way as the small notch in the front of the hub. Put the dish on its mount with the small notch in the front of the hub pointing to the side: the zero of the scale is then level with the horizon. Angles count counterclockwise as you look at the dish from in front, which is clockwise when you stand behind the dish and face the satellite. An error of 5° costs 0.03 dB and leaves the other direction 21 dB down. 10° costs 0.13 dB and leaves 15 dB.
 
 Turning the round main dish on its axis changes nothing. Only the angle between the polarizer and the probe of the feed counts.
 

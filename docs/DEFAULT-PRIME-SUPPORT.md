@@ -15,13 +15,13 @@ Accessory revision 9. Print the legs, the crown and the cap from one kit: they a
 
 1. Join the petals and lay the dish on its back, reflecting face up. On a mount, set the elevation to 90°.
 2. Put the feed in the collar of the crown: see Feed collar.
-3. Every petal has a gap in the middle of its front lip. The 4 legs go on every second petal, one in each gap.
+3. Every outer petal has a gap in the middle of its front lip. The first leg goes on the petal that the small notch in the front of the hub points at, the others on every second petal from there.
 4. Take a leg by its blade and hold it outside the rim, leaning about 15° outward. Pass the tail under the edge of the dish and swing the leg in until its jaw drops into the gap. It now stands by itself. Fit all legs but one this way.
-5. Bring in the crown from the open side. Press the tips of the legs into its slots, over the ribs. Each tip has to go down about 6 mm: that pulls the hook tight. Then fit the last leg.
-6. Lead the cable through the cap. Screw the cap on by hand until it is tight. It locks all legs at once.
+5. Bring in the crown from the open side and hold it up under the tips, turned so that the 0 of its scale faces the same way as that notch. Fit the last leg. Keep a hand under the crown: nothing holds it until the cap is on.
+6. Lead the cable through the cap. Lay the cap on the tips and press it down, about 6 mm, until every tip has dropped over the rib in its slot. That pulls the hooks tight. Screw the cap on by hand until it is tight. The gap below it is then half a millimeter all around; if it is wider, a tip still stands on its rib.
 7. Mark each leg and its slot with a pen, so that each goes back to the same place.
 
-To take it apart, undo the cap, lift the tips out and swing the legs outward.
+To take it apart, hold the crown while you undo the cap, lift the tips out and swing the legs outward.
 
 The 4 legs hold 182 g. Turning the dish from flat to upright moves the feed about 0.05 mm (calculated, with the hooks taken as loose hinges on a rim of glued petals). One leg buckles at about 56 N, so do not lift the dish by its legs. Nothing here was measured. Wind, creep and heat are not included: use PETG or ASA outdoors, not PLA. Include the adapter and the cable in the weight you enter.
 
@@ -38,7 +38,7 @@ The collar is part of the crown and holds a round feed 40 mm across outside.
 3. Clamp the pointer ring on the feed, pointer upward, touching the rim of the collar, with the pointer on the line of the probe. The probe is the small pin inside the throat. On a feed with a rectangular waveguide flange, its direction is parallel to the short side of the opening. An LNB with two probes at right angles picks one by its supply voltage (13 V or 18 V). Switching the voltage then does the same as turning between LH and RH.
 4. Turn the feed until the pointer shows the angle you want, then tighten the pinch screw of the collar. The ring keeps the feed at the same height while you turn it.
 
-On the PETAL mount the zero of the scale is level with the horizon when the dish points at it. Angles count counterclockwise as you look at the dish from in front, which is clockwise when you stand behind the dish and face the satellite. For a horizontal signal set 0, for a vertical one 90, then correct for the skew at your location. An error of 5° costs 0.03 dB and leaves the other direction 21 dB down. 10° costs 0.13 dB and leaves 15 dB.
+Put the dish on its mount with the small notch in the front of the hub pointing to the side: the zero of the scale is then level with the horizon. Angles count counterclockwise as you look at the dish from in front, which is clockwise when you stand behind the dish and face the satellite. For a horizontal signal set 0, for a vertical one 90, then correct for the skew at your location. An error of 5° costs 0.03 dB and leaves the other direction 21 dB down. 10° costs 0.13 dB and leaves 15 dB.
 
 Turning the round main dish on its axis changes nothing. Only the angle between the polarizer and the probe of the feed counts.
 

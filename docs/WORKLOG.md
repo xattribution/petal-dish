@@ -2,25 +2,48 @@
 
 What was done, why, how it was checked, and what is open. Newest first. Add an entry before you stop working; keep it short and honest. Reasons for decisions belong in [DECISIONS.md](DECISIONS.md).
 
-## 2026-12-23: new petal joint, feed support off the petals (in progress)
+## 2026-12-23: printed screws, clamped hub, legs over the rim
 
 **Asked for by the owner,** after printing an earlier version: remove the joints that did not work, design a better one with less hardware, and find a way to hold the second reflector that does not drill through the petals. Then: document the project so that other agents can follow it.
 
-**Branch:** `gen/busy-ritchie-3poczg`, [pull request 19](https://github.com/xattribution/petal-dish/pull/19). The pull request was ready before this work began. **Do not print petals from it yet:** both changes alter the petal.
+**Branch:** `gen/busy-ritchie-3poczg`, [pull request 19](https://github.com/xattribution/petal-dish/pull/19). Interface revision 14: petals, hubs and feeds of older kits do not fit.
 
-**Done so far**
+**What changed**
 
-- Clips, levers and wedge keys are removed from the sources in a local copy (branch `strip-joints`, not pushed, because tests and old codes do not work there yet). It lands here together with the new joint. Six bolted designs came out identical: every mesh, plate and screw count, compared by hash. This branch still contains the old joints.
-- These documents, corrected after an agent without any background read them against the code. `scripts/export-parts.mjs` writes the parts in print position.
+1. Snap clips, levers and wedge keys are gone (D-13). Old codes with them load with printed screws and say so.
+2. Petals are joined by fat printed screws, two for each seam (D-14, D-16). M4 bolts fit the same holes with two printed bushes; bolted seams stay an option.
+3. The four mount bolts also clamp the petals between a plate and a cap, and their four nuts hold the mount too, in pockets in the back of its cradle (D-17).
+4. The feed or second reflector stands on printed legs that hook over the rim. No rods, no holes, one kind of petal (D-15). The mast is printed too.
+5. Everything but the petals is laid out on the plates by its outline, one plate in ten fewer (D-18). Automatic petals take two rings where that halves the plates. The search for the largest dish is several times faster and finds larger ones.
+6. `scripts/export-parts.mjs` writes the parts in print position, `scripts/render-joints.mjs` and `scripts/render-feed.mjs` draw them.
 
-**Running:** five designs for the joint (four named ones and one free) and three for the feed support (rim, hub, free), each with solids, print checks and loads, then judged by reviewers who try to break them. Requirements and candidates: D-14 and D-15.
+| 500 mm dish, 325 mm bed | Before | Now |
+|---|---|---|
+| Bought pieces, dish alone | 168 | 16, and 12 on the printed mount |
+| Bought pieces, with turning disc and geared mount | 239 | 58 |
+| Kinds of petal with a feed | 2 | 1 |
+| Plates, dish alone and whole kit | 2 and 4 | 2 and 4 |
+| Plastic, dish alone and whole kit | 1101 and 2096 cm³ | 1152 and 2252 cm³ |
 
-**Next**
+**How it was decided:** five designs for the joint and three for the feed support, each as solids with print checks and loads, then judged by reviewers who rebuilt the critical parts with their own code and tried to break them.
 
-1. Pick a joint, check its lips and pocket with a finite element model (gmsh and scikit-fem) at 300 N per point, stress to stay below 10 MPa for good and with a factor of 2 to breaking across layers, build it into the flanges, with a fit test and the bolt as a fallback at the same spot.
-2. Pick the feed support per layout and build it, so that every petal of a ring is the same part.
-3. Old codes load and say what their joints became. Raise the interface revision if bolted petals change.
-4. Update tests, guides, pictures and the page, then run `npm test`, `test:ui`, `test:pdf`, `test:scad`, `test:hosting`, `test:collector`, `test:feed-envelope`, `fuzz` and `format:check`, and record the results in [VALIDATION.md](VALIDATION.md).
+**How it was checked:** all 31 test files, 21 sections of the page in jsdom, the page in Chromium at four sizes, manual, installer, SCAD, collector rays, feed parts, mount and random designs. All plates of the 500 mm kit with disc and mount were sliced. Then five independent reviewers looked for faults and four others repeated each one: 55 reports, some of them the same fault seen twice, and all real. All are fixed but the last one under Open, which is only eased. The worst no test had seen: sleeves that could not be slid onto a leg, and screws whose way in was blocked on some layouts picked by hand. Numbers: [VALIDATION.md](VALIDATION.md).
+
+**Not checked:** nothing of this was printed or loaded. Bambu Studio, OrcaSlicer, Firefox, Safari and real phones were not tried.
+
+**Print first,** in this order: the fit test (two strips and three screws), one leg with one outer petal, then the rest.
+
+**Open**
+
+- With 14 and 16 petals two slivers of 0.1 mm² on each petal have no support.
+- A leg that only fits across a bed of 256 mm shares a plate with one other. Two pieces would save a plate and cost three parts instead of one.
+- The planner counts plates for the petals and the hub only. Legs, mast and mount parts are packed afterward and can make another number of petals come out better.
+
+**Lessons**
+
+- Put the assembled dish together in a test, every part in its place and on its way in. That test found the screws that hit a rib, the thread that cut the shell and the bush that hit the petal. Tests of single parts had passed.
+- Follow the steps of the guide on the solids, not only the finished dish. The mast had to hang through the table, and two nuts sat where no wrench reaches.
+- A part without a name is still a part: the packer mixed up two nameless ones, and only the estimate against the real count showed it.
 
 ## 2026-12-22: version 6.0
 
