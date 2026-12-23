@@ -518,7 +518,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
   text(
     `Keep this manual and parameters.json with the matching kit. Interface ${INTERFACE_REVISION}. Do not mix regenerated parts with changed dimensions or clearances.`,
   );
-  text('Configuration code. Paste it into PETAL (Configuration, Load) to rebuild this exact kit:', 10);
+  text('Configuration code. Paste it into PETAL under Share, Load a design, to rebuild this exact kit:', 10);
   doc.setFont('courier', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(40, 53, 62);
