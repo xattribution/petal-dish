@@ -628,9 +628,24 @@ const SECTIONS = {
     p.w.location.hash = '#' + encodeConfig({ p: { feedMode: 1, rodDiameter: 8 } });
     await p.settle();
     p.valid();
-    assert.match(p.message(), /Its rim got a frame band and a front lip/);
+    assert.match(
+      p.message(),
+      /Its feed now has printed legs instead of metal ones, and its rim got a frame band and a front lip for the legs\./,
+    );
     assert(!/Left out/.test(p.message()), p.message());
     assert.equal(p.$('rimBand').value, '3');
+    // with the rim it needs and a mast; a design of today says nothing of the kind
+    p.w.location.hash =
+      '#' + encodeConfig({ p: { feedMode: 4, frequencyGHz: 12.2, diameter: 500, rimBand: 3, rimLip: 1 } });
+    await p.settle();
+    p.valid();
+    assert.match(p.message(), /Its feed now has printed legs and a printed mast instead of metal ones\./);
+    await p.start('dish');
+    p.w.location.hash =
+      '#' + encodeConfig({ p: { hubClamp: 1, feedMode: 4, frequencyGHz: 12.2, diameter: 500, rimBand: 3, rimLip: 1 } });
+    await p.settle();
+    p.valid();
+    assert.doesNotMatch(p.message(), /printed legs/);
   },
   // Left-hand, linear and right-hand: the page says which mark to set.
   async polarization(p) {

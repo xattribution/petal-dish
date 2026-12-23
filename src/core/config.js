@@ -323,6 +323,13 @@ export function readConfig(input) {
   if (/\bP1(\.|$)/i.test(text)) throw damaged();
   throw Error('Paste a PETAL code, a link with one, or a configuration file.');
 }
+// Whether a design is from when the feed hung on aluminum rods and stood on a metal tube. Its code does not say so: the
+// version in it is 6.0 before and after. A clamped hub, a printed screw and its clearance came with the printed legs, so a
+// design with a feed and none of these counts as old, even a new one with a screwed hub and bolts at every seam.
+export const hadRods = ({ p, c }) =>
+  p.feedMode > 0 &&
+  !('hubClamp' in p || 'screwPlay' in p) &&
+  ![p, ...Object.values(c?.families ?? {}), ...Object.values(c?.joints ?? {})].some((x) => x.seamJoint === NEW_SEAM);
 // Settings to build from a configuration (validated), its hand arrangement, any settings this version lacks, and what this
 // version put in the place of something else (`replaced`): the names of seam methods that are gone, and OLD_RIM. `seam` is
 // what takes the place of those methods.

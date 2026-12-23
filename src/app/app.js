@@ -10,6 +10,7 @@ import {
   isBaseline,
   readConfig,
   resolveConfig,
+  hadRods,
   BOLTED,
   OLD_RIM,
 } from '../core/config.js';
@@ -601,7 +602,10 @@ async function load({ cfg, params, rows, unknown, replaced }) {
     old.push(
       `Its ${seams.join(' and ')} became ${bolted ? 'bolts: its petals are too narrow for printed screws' : 'printed screws: this version no longer has them'}.`,
     );
-  if (rim) old.push('Its rim got a frame band and a front lip: the legs that now carry the feed hook over them.');
+  if (rim || hadRods(cfg))
+    old.push(
+      `Its feed now has printed legs${params.feedMode > 2 ? ' and a printed mast' : ''} instead of metal ones${rim ? ', and its rim got a frame band and a front lip for the legs' : ''}.`,
+    );
   if (!m) throw Error([problem?.text || 'This design does not build.', ...old].join(' '));
   const text = [`Loaded ${shown.id}.`];
   if (unknown.length) text.push(`Left out ${unknown.join(', ')}, which this version does not have.`);

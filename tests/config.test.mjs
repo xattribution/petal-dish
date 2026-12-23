@@ -16,6 +16,7 @@ import {
   AIM,
   BOLTED,
   OLD_RIM,
+  hadRods,
   handRows,
 } from '../src/core/config.js';
 import { VERSION } from '../src/core/version.js';
@@ -300,6 +301,16 @@ for (const [text, message] of [
   assert.deepEqual(replaced, ['snap clips', 'seam levers']);
   assert.equal(cfg.p.seamJoint, 1, 'the code read stays as it was');
 }
+// Which designs had a feed on metal rods.
+for (const [cfg, old] of [
+  [{ p: { feedMode: 1 } }, true],
+  [{ p: { feedMode: 1, seamJoint: 3 } }, true],
+  [{ p: {} }, false],
+  [configOf({ ...defaults, feedMode: 1 }), false],
+  [configOf({ ...defaults, feedMode: 1, hubClamp: 0 }), false],
+  [{ p: { feedMode: 1 }, c: { families: { ring: { seamJoint: 5 } } } }, false],
+])
+  assert.equal(hadRods(cfg), old, JSON.stringify(cfg));
 // The app's defaults need no code in the address bar, and they include the rim band, so their code carries it.
 assert(isBaseline(configOf({ ...defaults, printSelection: ALL })));
 {
