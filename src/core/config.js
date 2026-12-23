@@ -91,6 +91,9 @@ export const BASE = Object.freeze({
   tineHeight: 0.3,
   // added 2026-11-12: petal Z scale (100% = no compensation, as before)
   zScale: 100,
+  // added 2026-12-23: earlier petals were screwed to the hub one by one
+  hubClamp: 0,
+  screwPlay: 0.3,
   // added 2026-12-22: earlier mounts had the friction clamp and a socket head in azimuth; earlier feeds had no
   // polarizer and no collar
   mountDrive: 0,

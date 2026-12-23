@@ -8,6 +8,7 @@ import { petalRodSocket } from '../feed/feed.js';
 import { RIM, rimBandSolid, ribSolids } from './stiffeners.js';
 import { rootHole, backZ, rearDrop, rootBottom, rootSeatFloor, rowBounds } from './datums.js';
 import { flange, flangeFrames } from './flange.js';
+import { rootNose } from './hub-clamp.js';
 const PI = Math.PI,
   TAU = 2 * PI;
 // Cut a petal's solid to its ring, from a at the inner edge to b at the outer one (Infinity at the rim), each less `inset`.
@@ -161,6 +162,7 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
       .trim([1, 0, 0], 45)
       .trim([-1, 0, 0], -63);
     body = body.union(boss);
+    if (p.hubClamp) body = body.union(rootNose(p, n));
     const RH = rootHole(p);
     // holes along the dish axis lie horizontal in the side print: round plus a 45° roof toward print-up
     const up = [Math.sin(h), Math.cos(h)],
@@ -180,7 +182,7 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
       ];
     const bore = (poly, z0, z1) =>
       loft([z0, z1].map((z) => poly.map(([a, b]) => [52.5 + a * across[0] + b * up[0], a * across[1] + b * up[1], z])));
-    if (p.rootThrough) {
+    if (p.rootThrough && !p.hubClamp) {
       // through bolt: head and washer on a flat seat in the front (recessed or a plain spot face), nut on the hub's rear face
       const seat = rootSeatFloor(p),
         top = zAt(70, p) + 5;

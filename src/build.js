@@ -1,6 +1,6 @@
 // Builds the whole model from the settings: segmentation, petals and hub, seam hardware, feed, mount and print plates.
 import { rootChoice } from './core/connections.js';
-import { defaults, validate } from './core/params.js';
+import { defaults, settled, validate } from './core/params.js';
 import { SettingError } from './core/setting-error.js';
 import { patch, bounds, printMesh, packAll, zAt } from './core/mesh.js';
 import { solidScope } from './core/solid.js';
@@ -9,6 +9,7 @@ import { appendMount } from './mount/mount.js';
 import { printZ, sidePrint, supportedBed, chooseBed } from './dish/orient.js';
 import { petalSignature, meshedPanel } from './dish/petal.js';
 import { hubSolid } from './dish/hub.js';
+import { clampCap, clampPlate, facedown } from './dish/hub-clamp.js';
 import { bedChoices, dishPart } from './dish/memo.js';
 import { plan } from './dish/plan.js';
 import { seamStations, installConnections } from './dish/seams.js';
@@ -17,7 +18,7 @@ import { dishWarnings } from './dish/warnings.js';
 const PI = Math.PI,
   TAU = 2 * PI;
 export function build(input) {
-  const p = validate({ ...defaults, ...input }),
+  const p = settled(validate({ ...defaults, ...input })),
     layout = dishPart(p, 'plan', () => plan(p));
   return solidScope(() => {
     const { n, rows } = layout,
@@ -25,10 +26,11 @@ export function build(input) {
       instances = [],
       step = TAU / n,
       rodRow = p.feedMode ? feedRow(p, n, rows) : -1;
-    const add = (id, name, mesh, qty, angles, kind, row, spec = {}) => {
+    // turn: how a part that is not a petal lies on the bed
+    const add = (id, name, mesh, qty, angles, kind, row, spec = {}, turn = (q) => q) => {
       let choice = bedChoices.get(mesh);
       if (!choice) {
-        const pm = kind === 'panel' ? sidePrint(mesh, n, printZ(p)) : printMesh(mesh);
+        const pm = kind === 'panel' ? sidePrint(mesh, n, printZ(p)) : printMesh({ v: mesh.v.map(turn), f: mesh.f });
         choice = kind === 'panel' && p.rimSupport && row === rows - 1 ? supportedBed(mesh, p, n) : chooseBed(pm, p);
         if (choice) bedChoices.set(mesh, choice);
       }
@@ -112,15 +114,20 @@ export function build(input) {
           );
         }
     }
-    add(
-      'hub',
-      'Hub · clear center',
-      dishPart(p, `hub:${n}`, () => solidScope(() => hubSolid(p, n).mesh())),
-      1,
-      [0],
-      'hub',
-      -1,
-    );
+    if (p.hubClamp) {
+      const part = (name, make) => dishPart(p, `${name}:${n}`, () => solidScope(() => make(p, n).mesh()));
+      add('hub', 'Hub · plate', part('plate', clampPlate), 1, [0], 'hub', -1, {}, facedown);
+      add('hub-cap', 'Hub · cap', part('cap', clampCap), 1, [0], 'hub', -1, {}, facedown);
+    } else
+      add(
+        'hub',
+        'Hub · clear center',
+        dishPart(p, `hub:${n}`, () => solidScope(() => hubSolid(p, n).mesh())),
+        1,
+        [0],
+        'hub',
+        -1,
+      );
     const m = {
       p,
       layout,
