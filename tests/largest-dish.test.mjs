@@ -35,7 +35,9 @@ import { build, largestDish } from '../src/dish/geometry.js';
       c = largestDish(two, 3, parts(two)),
       legs = { feedMode: 1, mountMode: 1, mountBase: 1, resolution: 10, bedX: 325, bedY: 320, bedZ: 325 },
       l = largestDish(legs, 3, parts({ ...legs, diameter: 1200 }));
-    assert(c.diameter >= 500 && c.plates <= 3, JSON.stringify(c));
+    // the legs of the second reflector take room on the plates too; 5 mm more does not fit
+    assert(c.diameter >= 450 && c.plates <= 3, JSON.stringify(c));
+    assert(build({ ...two, diameter: c.diameter + 5 }).plates.length > 3, `${c.diameter + 5} mm fits as well`);
     assert(l.plates <= 3, JSON.stringify(l));
     console.log(
       'PASS largest dish with a second reflector',
