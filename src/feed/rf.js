@@ -322,7 +322,7 @@ export function rfSummary(p, geometry = null) {
     );
   if (p.polarization && !kind && p.feedMode)
     warnings.push(
-      'A linear feed loses 3 dB on a circular signal and hears both hands alike. Add a polarizer, or use a feed made for that hand.',
+      `A linear feed loses 3 dB on a circular signal and hears both hands alike. ${o.layout === 'cassegrain' ? 'Use' : 'Add a polarizer, or use'} a feed made for that hand.`,
     );
   return {
     layout: o.layout,

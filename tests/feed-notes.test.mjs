@@ -49,4 +49,11 @@ const flat = build({ ...big, diameter: 500, fd: 0.25, feedMode: 1, feedPayload: 
 assert(flat.leg.angle < 5 && flat.load > 800);
 assert.match(flat.warnings.join('\n'), /legs may let the feed move [\d.]+ mm .* lie almost flat/);
 assert.match(flat.warnings.join('\n'), /feed length below the crown is not entered/);
+// A circular signal and a linear feed: the advice names a polarizer only where the page offers one.
+for (const [feedMode, advice] of [
+  [1, /alike\. Add a polarizer, or use a feed made for that hand\./],
+  [2, /alike\. Use a feed made for that hand\./],
+  [3, /alike\. Add a polarizer, or use a feed made for that hand\./],
+])
+  assert.match(build({ feedMode, frequencyGHz: 24, polarization: 1, packPlates: 0 }).feed.warnings.join('\n'), advice);
 console.log('PASS the legs know their load, and advice is kept apart from warnings');
