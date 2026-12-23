@@ -141,7 +141,7 @@ for (const [ignored, mesh] of [
       );
 const same = (ignored, p, change) => memoKey(p, ignored) === memoKey({ ...p, ...change }, ignored);
 // what must not cost a rebuild
-assert(same(DISH_IGNORES, defaults, { frequencyGHz: 10, ribHeight: 4, screwPlay: 0.4 }));
+assert(same(DISH_IGNORES, defaults, { frequencyGHz: 10, ribHeight: 4, screwPlay: 0.5 }));
 assert(same(DISH_IGNORES, FEED, { frequencyGHz: 10, feedPayload: 300, mountSides: 1, elevation: 60 }));
 // of the feed only its presence and its number of legs reach the dish, and only which petal counts are possible
 assert(same(DISH_IGNORES, FEED, { phaseOffset: -80, feedOuter: 30, feedCollar: 0, polarizer: 1 }));

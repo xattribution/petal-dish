@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { build, defaults, hardwareSchedule } from '../src/dish/geometry.js';
 import { rootBottom, mountHole } from '../src/dish/datums.js';
-import { BUSH, KEY, SCREW, boltBushes, keySolid, screwPlace, screwSolid } from '../src/dish/seam-screw.js';
+import { BUSH, KEY, KNOB, SCREW, boltBushes, keySolid, screwPlace, screwSolid } from '../src/dish/seam-screw.js';
 import { CLAMP } from '../src/dish/hub-clamp.js';
 import { rimReach } from '../src/dish/stiffeners.js';
 import { FASTENER } from '../src/core/params.js';
@@ -220,7 +220,9 @@ for (const c of DESIGNS) {
           assert(hits(at(0, CLEAR), petals) < 0.05, what);
           // driven on, the cone stops in its seat; pushed or pulled without turning, the thread holds
           assert(hits(at((TAU * 0.4) / SCREW.pitch, -0.4), [here]) > 5, what + ': the cone stops it');
-          for (const push of [-0.4, 0.4]) assert(hits(at(0, push), others) > 1, what + ': the thread holds it');
+          // its flanks stand at 45°, so it moves along by as much as it has play, and no further
+          for (const push of [-1, 1])
+            assert(hits(at(0, push * (p.screwPlay + 0.1)), others) > 1, what + ': the thread holds it');
           // out by turning back, all the way; from there it comes away toward the back of the dish
           for (const back of [SCREW.pitch / 4, 3, 7.3, 11.6, 15.9]) {
             const v = hits(out(back), petals);
@@ -255,7 +257,7 @@ for (const c of DESIGNS) {
               }),
             fits = (deg, back) => hits(keyAt((deg * TAU) / 360, back), petals) < 0.01,
             // on and off there, all the way along the axis; from there it is behind the dish
-            loose = (deg) => [2, 4, 6, SCREW.headHeight - SCREW.knob + 1].every((back) => fits(deg, back)),
+            loose = (deg) => [2, 4, 6, SCREW.headHeight - SCREW.collar + 1].every((back) => fits(deg, back)),
             open = Array.from({ length: 36 }, (_, i) => fits(i * 10, 0));
           // the widest free swing, and in it the outermost angles where the key goes on and comes off
           let swing = -1;
@@ -437,7 +439,7 @@ for (const c of [
   });
 }
 
-// The key holds the grip in six positions and in no other.
+// The key holds the knob in six positions and in no other.
 solidScope(() => {
   const key = keySolid(),
     screw = screwSolid(),
@@ -447,38 +449,35 @@ solidScope(() => {
     },
     bite = (deg) => turned(deg).intersect(screw).raw.volume();
   closed(key.mesh(), 'the key');
-  for (let i = 0; i < 6; i++) assert(bite(60 * i) < 1e-6, `the key fits turned by ${60 * i}°`);
-  for (const side of [-1, 1]) assert(bite(8 * side) > 2 && bite(30 * side) > 20, 'it cannot turn on the grip');
-  // Its walls stand straight, the same small gap from the triangle at every height: with a taper only the triangle's edge
-  // would bear, and it would be dented.
-  const gap = (z) => {
-    const section = (s) => s.trim([0, 0, 1], z).trim([0, 0, -1], -z - 0.05),
-      room =
-        section(cylinder([0, 0, z - 1], [0, 0, z + 1], SCREW.head, 96))
-          .subtract(key)
-          .raw.volume() / 0.05,
-      three = section(screw).raw.volume() / 0.05;
-    return [room, three];
-  };
-  const [[low, solidLow], [high, solidHigh]] = [-SCREW.headHeight + 0.7, -SCREW.knob - 0.7].map(gap);
-  assert(Math.abs(solidLow - solidHigh) < 0.5 && Math.abs(low - high) < 0.5, `the hole tapers: ${low}, ${high} mm²`);
-  // its rim lands on the knob before the hole's end meets the triangle
-  assert(Math.abs(boxOf(key).max[2] + SCREW.knob) < 1e-6);
+  for (let i = 0; i < 6; i++) assert(bite(60 * i) < 1e-3, `the key fits turned by ${60 * i}°`);
+  for (const side of [-1, 1]) assert(bite(10 * side) > 2 && bite(30 * side) > 20, 'it cannot turn on the knob');
+  // Its walls stand straight, the same small gap from the knob at every height: with a taper only the knob's edge would bear.
+  const room = (z) =>
+      cylinder([0, 0, z - 1], [0, 0, z + 1], SCREW.head, 96)
+        .trim([0, 0, 1], z)
+        .trim([0, 0, -1], -z - 0.05)
+        .subtract(key)
+        .raw.volume() / 0.05,
+    [low, high] = [-SCREW.headHeight + 0.7, -SCREW.collar - 0.7].map(room);
+  assert(Math.abs(low - high) < 0.5, `the hole tapers: ${low}, ${high} mm²`);
+  // its rim lands on the collar before the hole's end meets the knob
+  assert(Math.abs(boxOf(key).max[2] + SCREW.collar) < 1e-6);
   const pushed = (d) =>
     key
       .transform(([x, y, z]) => [x, y, z + d])
       .intersect(screw)
       .raw.volume();
-  assert(pushed(0) < 1e-6 && pushed(0.1) > 1 && pushed(0.1) < 6, 'only the rim touches');
+  assert(pushed(0) < 1e-3 && pushed(0.1) > 1 && pushed(0.1) < 8, 'only the rim touches');
   // One finger at the lever's end pushes behind the head and would tip the key off. It stays on by itself as long as the
-  // lever is close behind a triangle that is long enough: a model with yielding corners keeps it on up to 1.5 N·m where
-  // this ratio is under 0.45 and lets go at 1 where it is 0.7.
-  const grip = [-SCREW.headHeight + 0.6, -SCREW.knob - 0.5],
-    offset = (grip[0] + grip[1]) / 2 + KEY.back - KEY.lever.thick / 2,
-    arm = Math.sqrt(3) * (SCREW.flat - SCREW.corner);
-  assert(offset / (((KEY.lever.length - KEY.lever.tip) * (grip[1] - grip[0])) / (3 * arm)) < 0.5, 'the key tips');
-  // between the triangle and the shell
+  // lever is close behind a knob that is long enough: a model with yielding edges keeps it on up to 1.5 N·m where this
+  // ratio is under 0.45 and lets go at 1 where it is 0.7.
+  const grip = [-SCREW.headHeight + 0.6, -SCREW.collar - 0.5],
+    offset = (grip[0] + grip[1]) / 2 + KEY.back - KEY.lever.thick / 2;
+  assert(offset / (((KEY.lever.length - KEY.lever.tip) * (grip[1] - grip[0])) / (3 * KNOB.at)) < 0.5, 'the key tips');
+  // between the knob and the shell
   assert(KEY.cup < SCREW.head + SCREW.room - 0.5);
+  // and no corner of the knob is sharper than a lobe: nothing to round off
+  assert(KNOB.lobe >= 2 && KNOB.at + KNOB.lobe + KEY.play + 1.2 <= KEY.cup, 'a wall of three lines around the hole');
   console.log('PASS the key fits the head every 60°');
 });
 

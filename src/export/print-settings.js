@@ -77,7 +77,8 @@ export const layerOf = (part, m) => (part.id === 'feed-disc' ? +m.feed.disc.laye
 export function printSettings(part, p) {
   const s = OWN[part.id] ?? (/^feed-leg/.test(part.id) ? leg : SETTINGS[part.kind]) ?? SETTINGS.feed,
     { height, contact } = measure(part.output),
-    tall = height > 60 && height > 2.5 * Math.sqrt(contact);
+    // a foot under 2 cm2 holds little, however low the part: the sleeve of a leg in two pieces
+    tall = (height > 60 || contact < 200) && height > 2.5 * Math.sqrt(contact);
   return {
     walls: part.kind === 'panel' ? Math.max(s.walls, wallsToFill(p.thickness)) : s.walls,
     infill: s.infill,

@@ -68,8 +68,8 @@ for (const c of cases) {
     cfg = configOf(p),
     code = encodeConfig(cfg),
     back = roundTrip(cfg);
-  // short enough to paste into a chat; the longest carries 26 settings
-  assert(code.startsWith('P1.') && code.length < 270, `${code.length}: ${code}`);
+  // short enough to paste into a chat; the longest carries 27 settings, one for every default that differs from BASE
+  assert(code.startsWith('P1.') && code.length < 290, `${code.length}: ${code}`);
   assert.equal(back.app, VERSION);
   assert.equal(configId(back), configId(cfg));
   assert.equal(encodeConfig(back), code);

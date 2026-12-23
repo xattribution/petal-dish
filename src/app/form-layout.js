@@ -644,7 +644,7 @@ export const TABS = [
           {
             key: 'zScale',
             step: 0.05,
-            tip: 'If your printer shrinks height more than width, the ring of petals opens a gap at the rim. Print the sector gauge from the kit, measure it, and enter the value its sheet gives.',
+            tip: 'If your printer shrinks height more than width, the ring of petals opens a gap at the rim. Print the scale gauge from the kit, measure it, and enter the value its sheet gives.',
           },
         ],
       },

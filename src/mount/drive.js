@@ -30,8 +30,8 @@ export const DRIVE = {
   range: [0, 90],
   stop: 1.5, // the hard stops act this many degrees beyond the range
   thread: [-11, 14.5], // worm thread, z; both ends taper to the core, the upper one so that it prints
-  foot: { d: 12, z: [-15.5, -11], bore: 12.4 }, // lower bearing; its end face takes the dish's push downward
-  journal: { d: 22.2, z: [22.5, 31], bore: 22.6 }, // upper bearing: wider than the thread, so the worm drops in from above
+  foot: { d: 12, z: [-15.5, -11], bore: 12.6 }, // lower bearing; its end face takes the dish's push downward
+  journal: { d: 22.2, z: [22.5, 31], bore: 22.8 }, // upper bearing: wider than the thread, so the worm drops in from above
   knob: { d: 40, z: [39, 53], marks: 10 }, // high enough to pass over the sector's rim
   block: { x: [17.5, 40], y: [-96, -56], z: [-22, 30.6] }, // housing
   nose: { x: [19, 25.2], tip: -50, half: 3 }, // the pointer the scale is read at, and what the stop ribs hit
@@ -385,6 +385,18 @@ export function housing(insertPilot) {
     vertical(D.foot.bore / 2, D.foot.z[0], bz1),
     vertical(3.3, bz0 - 1, bz1),
     cylinder([25.2, 0, 0], [bx1 + 1, 0, 0], D.tipR + D.gap, 180), // the sector's path
+    // and on up beside the bore: what is left there would begin in mid-air. The bore still holds the worm's far side, and
+    // the groove in the upright its near one
+    slab(
+      [
+        [-D.center + Math.sqrt((D.journal.bore / 2) ** 2 - (D.x - 25.2) ** 2) - 0.1, 0],
+        [by1 + 1, 0],
+        [by1 + 1, bz1 + 1],
+        [-D.center + Math.sqrt((D.journal.bore / 2) ** 2 - (D.x - 25.2) ** 2) - 0.1, bz1 + 1],
+      ],
+      25.2,
+      bx1 + 1,
+    ),
     // pointer line across the nose
     slab(
       [

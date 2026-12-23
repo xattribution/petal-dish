@@ -73,9 +73,9 @@ for (const staggerRings of [0, 1]) {
   for (const strip of ['screw', 'bolt-M3', 'bolt-M4'])
     for (const side of ['A', 'B']) assert(files.includes(`FIT_TEST/seam-${strip}-strip-${side}.stl`), strip + side);
   for (const n of [
-    'seam-screw-play-0.20',
-    'seam-screw-play-0.30',
+    'seam-screw-play-0.25',
     'seam-screw-play-0.40',
+    'seam-screw-play-0.55',
     'screw-key',
     'M4-bush-seat',
     'M4-bush-boss',

@@ -316,17 +316,20 @@ const SECTIONS = {
   async seams(p) {
     const base = p.id();
     assert.equal(p.$('seamJoint').value, '5');
-    assert.match(p.text('seam-facts'), /^Printed screws\d+, and \d+ spareTurned withfingers, then the printed key$/);
+    assert.match(
+      p.text('seam-facts'),
+      /^Printed screws\d+, and \d+ spareTurned withfingers; a printed key is in the kit$/,
+    );
     assert(p.has('seam-screw') && p.shown('screwPlay') && !p.shown('seamBolt'));
     assert(!p.d.querySelector('.print-toggle[data-for=screw]').hidden);
     // another clearance is another screw, not another petal
-    await p.set('screwPlay', 0.4);
+    await p.set('screwPlay', 0.5);
     p.valid();
     assert.notEqual(p.id(), base);
     await p.set('screwPlay', 2);
     assert.match(p.problem(), /^Screw clearance must be 0\.1 to 0\.6 mm/);
     assert(p.$('export-all').disabled);
-    await p.set('screwPlay', 0.3);
+    await p.set('screwPlay', 0.4);
     p.valid();
     assert.equal(p.id(), base);
     // screws that are there already: off the plates, and out of the weight

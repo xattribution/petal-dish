@@ -466,9 +466,9 @@ console.log('PASS tangent facet thickness bound and complete kit export');
       'M4-bush-boss',
       'M4-bush-seat',
       'screw-key',
-      'seam-screw-play-0.20',
-      'seam-screw-play-0.30',
+      'seam-screw-play-0.25',
       'seam-screw-play-0.40',
+      'seam-screw-play-0.55',
       'seam-screw-strip-A',
       'seam-screw-strip-B',
     ].map((n) => `FIT_TEST/${n}.stl`),
@@ -479,8 +479,8 @@ console.log('PASS tangent facet thickness bound and complete kit export');
   }
   // three screws at the ends of the range too, and none is tighter or looser than the setting allows
   for (const [screwPlay, plays] of [
-    [0.1, ['0.10', '0.20', '0.30']],
-    [0.6, ['0.40', '0.50', '0.60']],
+    [0.1, ['0.10', '0.25', '0.40']],
+    [0.6, ['0.30', '0.45', '0.60']],
   ])
     assert.deepEqual(
       connectionCoupon(build({ screwPlay, packPlates: 0 }))
@@ -492,7 +492,7 @@ console.log('PASS tangent facet thickness bound and complete kit export');
   assert.equal(man.seam_bolt, null);
   assert.deepEqual(
     [man.seam_screw.installed, man.seam_screw.spares, man.seam_screw.clearance_mm],
-    [m.seams.screws, screw.spares, 0.3],
+    [m.seams.screws, screw.spares, 0.4],
   );
   assert.equal(man.root_fasteners, null);
   assert.match(man.petals_at_hub, /clamped/);
@@ -512,10 +512,10 @@ console.log('PASS tangent facet thickness bound and complete kit export');
     'Turn the dish over and tighten the four bolts',
     'always the seam across from the last one',
     'To change one petal',
-    'After the first hot day',
+    'again after the first hot day',
   ])
     assert(guideText.includes(phrase), 'guide covers ' + phrase);
   assert(!/heat-set inserts? \(|root screws?\b(?! with a heat-set insert)/.test(guideText), 'no root screws to drive');
-  assert(readme.includes('0.30') && readme.includes('M4-bush-boss') && !readme.includes('CONNECTIONS.csv'));
+  assert(readme.includes('0.40') && readme.includes('M4-bush-boss') && !readme.includes('CONNECTIONS.csv'));
   console.log('PASS printed-screw kit, fit-test parts, manifest and guide');
 }

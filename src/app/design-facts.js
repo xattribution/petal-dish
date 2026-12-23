@@ -40,7 +40,7 @@ export function seamFacts(m) {
     { bolts } = m.seams;
   return [
     ['Printed screws', screw ? `${screw.installed}, and ${screw.spares} spare` : ''],
-    ['Turned with', screw ? 'fingers, then the printed key' : ''],
+    ['Turned with', screw ? 'fingers; a printed key is in the kit' : ''],
     ...[3, 4].map((size) => [
       'Bolts',
       bolts[size] ? `${bolts[size]} ${seamBolt({ seamBolt: size }).screw.replace(' socket head', '')}` : '',

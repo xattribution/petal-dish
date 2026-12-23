@@ -51,7 +51,7 @@ export const CROWN = {
   most: 40,
   height: 15.5,
   floor: 4,
-  slot: 0.2,
+  slot: 0.4,
   proud: 0.5,
   notch: 6.5,
   tip: 11.5,

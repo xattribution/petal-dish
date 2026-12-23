@@ -161,7 +161,7 @@ function assembly(m, f) {
         ]
       : []),
     'Run a fingertip along the front edge of each seam. The two faces should feel level. Shift the petals where they do not.',
-    `Tighten the outer fasteners, then the inner ones, always the seam across from the last one next.${screws ? ' Printed screws first with your fingers, clockwise. Then slide the screw key onto the head, from the side the screw went in, rest a thumb on its back and press the end of its lever with one finger, about 1 N·m. It fits in six positions: take it off and set it back when the lever meets the dish.' : ''}`,
+    `Tighten the outer fasteners, then the inner ones, always the seam across from the last one next.${screws ? ' Press the seam shut with one hand and turn its printed screws clockwise with the other. Hand-tight is enough: a screw is not there to pull a wide gap shut. Where your fingers do not reach, slide the screw key onto the head from the side the screw went in, rest a thumb on its back and push the end of its lever lightly with one finger. It goes on in six positions. Leave the screws dry.' : ''}`,
     ...(p.hubClamp && m.mount
       ? [
           `Leave the dish face down and take the four nuts off again: the bolts now take the mount as well. Set the cradle over them, its ${p.mountSides === 2 ? 'cheeks' : 'cheek'} already fitted, and turn the nuts into the pockets in its back. A strip of tape over each keeps it there.${m.feed ? ' The small notch in the front of the hub has to point to the side, toward the cheek or away from it.' : ''}`,
@@ -178,12 +178,12 @@ function assembly(m, f) {
           ]
       : [mountAccess(m, f.mounts).trim()]),
     ...(p.hubClamp && mast ? ['The mast comes last: see The feed on its mast.'] : []),
-    `After the first hot day tighten ${screws ? 'every screw' : 'everything'} once more. Printed plastic settles.`,
+    `Tighten ${screws ? 'every screw' : 'everything'} once more the next day, and again after the first hot day. Printed plastic settles.`,
   ];
   return [
     steps.map((text, i) => `${i + 1}. ${text}`).join('\n'),
     `**To change one petal,** ${m.feed ? 'take off the leg that stands on it, ' : ''}${p.hubClamp ? 'undo the four bolts until the cap comes up by 4 mm' : 'take out its root screw'}, take out the fasteners of its seams and slide it outward.${rings ? ' An inner petal comes out only after the petals in front of it.' : ''}`,
-    '**If a seam stays open,** do not force it. Screws close a wedge of about half a millimeter at the rim and a slight bow. A petal that is bent more, or a ring that does not close, is a matter of the printer: see Petal Z scale and FIT_TEST/SECTOR-GAUGE.md. A band around the rim does not close the seams either; it presses only on the outer ends.',
+    '**If a seam stays open,** do not force it. Screws close a wedge of about half a millimeter at the rim and a slight bow. A petal that is bent more, or a ring that does not close, is a matter of the printer: see Petal Z scale and FIT_TEST/SCALE-GAUGE.md. A band around the rim does not close the seams either; it presses only on the outer ends.',
   ].join('\n\n');
 }
 export function guideSections(m) {

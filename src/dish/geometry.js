@@ -32,7 +32,7 @@ export { panelSolid } from './petal.js';
 export { hubEdge, hubTop, hubSolid } from './hub.js';
 export { petalFootprints, estimatePlates, plan } from './plan.js';
 export { stationFrame } from './seams.js';
-export { sectorGauge, connectionCoupon } from './coupons.js';
+export { scaleGauge, connectionCoupon } from './coupons.js';
 export { hubMountGrip, mountGrip, mountScrew, rootScrew, hardwareSchedule } from './hardware.js';
 export { build } from '../build.js';
 export { largestDish } from '../largest-dish.js';

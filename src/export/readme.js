@@ -1,5 +1,6 @@
 // README.md of the kit: what to know before printing, what the files are, the order to print them in and with which
 // settings. Everything specific to the design is generated, so it cannot disagree with the parts beside it.
+import { and } from './fastening.js';
 import { VERSION } from '../core/version.js';
 import { estimateModel } from './estimate.js';
 import { fastening } from './fastening.js';
@@ -63,19 +64,32 @@ export function kitReadme(m) {
     // the outer one: the tallest, with the rim that has to stay straight
     petal = m.parts.filter((x) => x.kind === 'panel' && x.printIncluded !== false).sort((a, b) => b.row - a.row)[0],
     drive = Boolean(m.mount?.drive),
+    // what the first petal has to fit besides its neighbors: worth knowing before the other petals are printed
+    printed = (id) => m.parts.some((x) => x.id === id && x.printIncluded !== false),
+    leg = m.parts.find((x) => /^feed-leg/.test(x.id) && x.printIncluded !== false),
+    clamp = p.hubClamp && printed('hub') && printed('hub-cap'),
+    first = [...(clamp ? ['hub', 'hub-cap'] : []), ...(leg ? [`one ${leg.id}`] : [])],
+    tries = and([
+      ...(clamp ? ["the petal's nose must sit firmly between the two"] : []),
+      ...(leg ? ['the leg must hook over the rim'] : []),
+    ]),
     disc = m.parts.find((x) => x.printIncluded !== false && layerOf(x, m) !== LAYER),
     solid = m.parts.some((x) => x.printIncluded !== false && printSettings(x, p).infill === 100),
     plastics = Object.keys(e.byFilament),
     checks = [...(m.warnings || []), ...(m.feed?.warnings || [])],
     steps = [
       `The fit strips in FIT_TEST, with the fasteners this design uses. FIT_TEST/README.md says what to look for.`,
-      'FIT_TEST/sector-scale-gauge.stl. Two caliper readings tell you whether your printer needs a different Petal Z scale. Set it before you print any petal: FIT_TEST/SECTOR-GAUGE.md.',
+      'FIT_TEST/scale-gauge.stl. Two caliper readings tell you whether your printer needs a different Petal Z scale. Set it before you print any petal: FIT_TEST/SCALE-GAUGE.md.',
       ...(driveParts(m)
         ? [
             `FIT_TEST/${DRIVE_TEST.files[0]}.stl and FIT_TEST/${DRIVE_TEST.files[1]}.stl, before the cheek and the worm of the mount.`,
           ]
         : []),
-      ...(petal ? [`One petal alone (${petal.id}_qty-${petal.qty}.stl). Check that it stayed flat on the bed.`] : []),
+      ...(petal
+        ? [
+            `One petal (${petal.id}_qty-${petal.qty}.stl). Check that it stayed flat on the bed.${first.length ? ` Then ${and(first)}, and try ${first.length > 1 ? 'them' : 'it'} on that petal: ${tries}. All of these are parts of the kit.` : ''}`,
+          ]
+        : []),
       packed
         ? 'The plates in PACKED, or the single part files. They are the same parts: do not print both.'
         : 'The part files, each in the quantity in its name.',

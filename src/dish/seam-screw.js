@@ -1,6 +1,6 @@
 // The printed seam screw: one fat screw with a cone under its head, threaded straight into the bed-side flange. It draws a
-// gap shut by any amount and stops hard; the cone centers the two petals on each other. Fingers turn its round knob, and a
-// printed key on the triangle behind the knob finishes. All sizes in mm. The screw's own frame: axis +z toward the tip,
+// gap shut by any amount and stops hard; the cone centers the two petals on each other. Its head is a small
+// three-lobed knob: fingers turn it, and hand-tight is enough. A printed key fits the same knob where fingers do not reach. All sizes in mm. The screw's own frame: axis +z toward the tip,
 // z = 0 where the head meets the seat's outer edge.
 import { cylinder, hullPoints, loft, solid, unionAll } from '../core/solid.js';
 const PI = Math.PI,
@@ -22,8 +22,8 @@ export const SCREW = Object.freeze({
   bossR: 8.6,
   foot: 6, // the 45° foot that ties the boss to the shell
   room: 1, // between head and shell
-  knob: 2.6, // height of the round part of the head, for the fingers; the rest is a triangle for the key
-  corner: 1, // radius of the triangle's corners
+  collar: 2, // thickness of the round part over the cone; the rest of the head's height is the knob
+  bevel: 5.3, // from the axis to the 45° planes that take the thread's edges off the bed, where the first layer spreads
   flat: 3.84, // from the axis to the flat the screw is printed on: the core then leans at most 61° from vertical
   span: 92, // most between two screws, or a screw and the hub or a ring seam
 });
@@ -151,77 +151,90 @@ const cone = (z0, r0, z1, r1) =>
       Array.from({ length: 64 }, (_, i) => [r * Math.cos((TAU * i) / 64), r * Math.sin((TAU * i) / 64), z]),
     ),
   );
-// The key turns a triangle that stands on the flat the screw is printed on. With that side given it
-// reaches further out than a square or a hex: the key bears on it with three times the arm a 6 mm hex key has, and on flats instead of edges:
-// calculated, it holds three times the torque that rounds off a hex socket. `grow` widens it for the key's hole.
-const SIDES = [0, 1, 2].map((i) => -PI / 2 + (TAU * i) / 3);
-const triangle = (grow, corner = S.corner, turn = 0) =>
-  SIDES.flatMap((a) =>
-    Array.from({ length: 7 }, (_, i) => {
-      const at = a + PI / 3 + turn,
-        reach = 2 * (S.flat + grow - corner),
-        b = at + ((i - 3) / 6) * (TAU / 3);
-      return [reach * Math.cos(at) + corner * Math.cos(b), reach * Math.sin(at) + corner * Math.sin(b)];
-    }),
-  );
+// The knob's outline: three round lobes with wide hollows between them, no corner that could wear off. It stands on the
+// screw's flat with one hollow, so nothing of it is cut away, and no face of it hangs over in print. `grow` widens it for
+// the key's hole, which stays the same gap away all around.
+export const KNOB = Object.freeze({ lobe: 2.4, at: 4.2, hollow: 6.27 });
+const knob = (grow = 0, turn = 0) => {
+  const { lobe, at, hollow } = KNOB,
+    lean = Math.acos((at * Math.sin(PI / 3)) / (lobe + hollow)), // from the line between two lobes to the hollow's center
+    away = at / 2 + (lobe + hollow) * Math.sin(lean),
+    half = PI / 2 - lean,
+    arc = (cx, cy, r, a0, a1) =>
+      Array.from({ length: 13 }, (_, i) => a0 + ((a1 - a0) * i) / 12).map((a) => [
+        cx + r * Math.cos(a),
+        cy + r * Math.sin(a),
+      ]);
+  return [0, 1, 2].flatMap((k) => {
+    const a = PI / 2 + (TAU * k) / 3 + turn,
+      b = a + PI / 3,
+      side = (5 * PI) / 6 - lean;
+    return [
+      ...arc(at * Math.cos(a), at * Math.sin(a), lobe + grow, a - side, a + side),
+      ...arc(away * Math.cos(b), away * Math.sin(b), hollow - grow, b + PI + half, b + PI - half).slice(1, -1),
+    ];
+  });
+};
+// The knob from z0 to z1, growing evenly from one end to the other.
+const knobSolid = (z0, g0, z1, g1, turn = 0) =>
+  loft([z0, z1].map((z, i) => knob(i ? g1 : g0, turn).map(([x, y]) => [x, y, z])));
 // play: radial room in the petal's thread. The petals never change with it.
-// `dots`: small pits in the end of the triangle, one in each corner, to tell the screws of the fit test apart.
+// `dots`: small pits in the end of the head, one in each lobe, to tell the screws of the fit test apart.
 export function screwSolid(play = S.play, dots = 0) {
   const extra = S.play - play,
-    end = -S.headHeight,
-    around = (r, a, z) => [r * Math.cos(a), r * Math.sin(a), z],
-    knob = cone(-S.knob, S.head - 0.5, -S.knob + 0.5, S.head)
-      .union(cylinder([0, 0, -S.knob + 0.49], [0, 0, 0.01], S.head, 64))
-      .subtract(
-        unionAll(
-          [PI / 6, PI / 2, (5 * PI) / 6].map((a) =>
-            cylinder(around(9.6, a, -S.knob - 1), around(9.6, a, -0.8), 2.5, 24),
-          ),
-        ),
+    end = -S.headHeight;
+  let head = unionAll([
+    knobSolid(end, -0.6, end + 0.6, 0),
+    knobSolid(end + 0.59, 0, -S.collar + 0.01, 0),
+    cylinder([0, 0, -S.collar], [0, 0, 0.01], S.head, 64),
+    // the hollow at the bed is less than a layer deep: filled, so that the first layer is whole
+    hullPoints(
+      [end + 0.6, -S.collar + 0.01].flatMap((z) =>
+        [-KNOB.at * 0.8, KNOB.at * 0.8].flatMap((x) => [
+          [x, -S.flat - 0.1, z],
+          [x, -S.flat + 0.4, z],
+        ]),
       ),
-    grip = hullPoints(
-      [
-        [end, -0.6],
-        [end + 0.6, 0],
-        [-S.knob + 0.01, 0],
-      ].flatMap(([z, grow]) => triangle(grow, S.corner + grow).map(([x, y]) => [x, y, z])),
-    );
-  let head = grip.union(knob);
+    ),
+  ]);
   if (dots)
     head = head.subtract(
       unionAll(
-        SIDES.slice(0, dots).map((a) =>
-          cylinder(around(3.7, a + PI / 3, end - 1), around(3.7, a + PI / 3, end + 0.8), 0.9, 16),
-        ),
+        [PI / 2, -PI / 6, (7 * PI) / 6].slice(0, dots).map((a) => {
+          const at = (z) => [4.3 * Math.cos(a), 4.3 * Math.sin(a), z];
+          return cylinder(at(end - 1), at(end + 0.8), 0.9, 16);
+        }),
       ),
     );
   const under = cylinder([0, 0, 0], [0, 0, S.rise], S.head, 64).union(
       cone(S.rise, S.head, S.rise + (S.head - S.core - extra) / slope, S.core + extra),
     ),
-    thread = threaded(2, S.length, (z, x) => Math.min(profile(x, extra), S.length - z + S.core - 0.4));
+    crests = threaded(2, S.length, (z, x) => Math.min(profile(x, extra), S.length - z + S.core - 0.4)),
+    thread = [1, -1].reduce((s, side) => s.trim([-side * Math.SQRT1_2, Math.SQRT1_2, 0], -S.bevel), crests);
   return unionAll([head, under, thread]).trim([0, 1, 0], -S.flat);
 }
 // On the bed, lying on its flat, so that the pull runs along the layers.
 export const screwPrint = ([x, y, z]) => [z, x, y];
-// The key: a cup that slides over the triangle from behind, a neck, and a lever as long as one finger needs. Its hole is a
-// star of two triangles, so it goes on every 60°. The cup just passes between the triangle and the shell, and the lever
+// The key: a cup that slides over the knob from behind, a neck, and a lever for one finger. Its hole has six lobes, so it goes
+// on every 60°. The cup just passes between the knob and the shell, and the lever
 // stands as close behind the head as the gussets allow: further back, one finger would tip the key off instead of turning it.
-// The cup's rim lands on the knob and keeps it straight. The waist bends before the screw breaks. In the screw's frame, on
+// The cup's rim lands on the collar and keeps it straight. The waist bends before a petal or a screw breaks: the key prints
+// in minutes. In the screw's frame, on
 // the seated screw.
 export const KEY = Object.freeze({
-  play: 0.2, // between triangle and hole, on each side
+  play: 0.25, // between knob and hole, on each side
   cup: 8.2, // radius
-  gap: 0.4, // between the triangle's end and the hole's, so that the rim lands first
+  gap: 0.4, // between the knob's end and the hole's, so that the rim lands first
   floor: 1.2, // from the hole's end to the neck
   neck: 7, // radius
-  back: 14.7, // from the knob's seat to the end of the key, where the lever is
-  lever: { length: 42, waist: 6, tip: 6, thick: 5 },
+  back: 14.7, // from the seat to the end of the key, where the lever is
+  lever: { length: 42, waist: 4.6, tip: 6, thick: 5 },
 });
 export function keySolid() {
   const K = KEY,
     L = K.lever,
     end = -S.headHeight - K.gap,
-    rim = -S.knob,
+    rim = -S.collar,
     round = (x, r, z0, z1) => cylinder([x, 0, z0], [x, 0, z1], r, 48),
     foot = end - K.floor,
     body = unionAll([
@@ -252,14 +265,10 @@ export function keySolid() {
         ),
       ),
     ]),
-    // straight walls, so that the triangle bears over its whole height, and a flare at the mouth to find it: two hulls,
-    // because one over both would run straight from the hole's end to the mouth
-    flare = 0.5,
-    wedge = (turn, ...rows) =>
-      hullPoints(rows.flatMap(([z, grow]) => triangle(grow, S.corner + grow, turn).map(([x, y]) => [x, y, z]))),
-    hole = [0, PI].flatMap((turn) => [
-      wedge(turn, [end, K.play], [rim + 0.01, K.play]),
-      wedge(turn, [rim - flare, K.play], [rim + 0.01, K.play + flare]),
+    // straight walls and a flare at the mouth to find the knob
+    hole = [0, PI / 3].flatMap((turn) => [
+      knobSolid(end, K.play, rim + 0.01, K.play, turn),
+      knobSolid(rim - 0.5, K.play, rim + 0.01, K.play + 0.5, turn),
     ]);
   return body.subtract(unionAll(hole));
 }
@@ -315,11 +324,11 @@ const PAST = 1;
 // for what stands out of the thread) is cut from flanges but never from the shell, `cut` goes through everything.
 //   at(s, t, z)    a point: along the seam, into this petal, height
 //   s, z           the screw's axis;   back(s), rear(s, t): the shell's rear at the seam and t away from it
-//   up             the seam's direction climbs (1) or falls (-1) in print
+//   up             the seam's direction climbs (1) or falls (-1) in print;   climb: by how much for each mm along it
 //   head           the seat side; else the threaded side
 //   gusset         the upper flange has a 45° gusset instead of a plain wall
 //   behind(x)      cuts a solid off at the shell's rear
-export function screwSide({ at, s, z, back, rear, up, head, radial, gusset, depth, wall, behind }) {
+export function screwSide({ at, s, z, back, rear, up, climb, head, radial, gusset, depth, wall, behind }) {
   const drop = back(s) - z,
     k = Math.hypot(1, (back(s + 1) - back(s - 1)) / 2),
     R = S.head + 2,
@@ -334,14 +343,17 @@ export function screwSide({ at, s, z, back, rear, up, head, radial, gusset, dept
       // loose tips and feather edges around that room would start in mid-air.
       const g = Math.max(depth, drop + R * k, drop + (S.head + 0.5) * k + (S.land + 0.5 / slope - wall) + 0.8),
         top = (S.head + 0.5) * Math.SQRT2 + 1.2;
+      // Where it is deeper than the flange it grows out of it at 45° in print. A step there would begin as a strand in mid-air,
+      // held at one end.
+      const ramp = g > depth ? [[-R - (g - depth + 0.3) / (0.95 * climb), depth - 0.3]] : [];
       pad = loft(
-        Array.from({ length: 7 }, (_, i) => {
-          const u = up * (-R + ((R + top) * i) / 6);
+        [...ramp, ...Array.from({ length: 7 }, (_, i) => [-R + ((R + top) * i) / 6, g])].map(([along, deep]) => {
+          const u = up * along;
           return [
-            [-PAST, -g],
-            [wall, -g],
-            [wall + g, 0],
-            [wall + g, 0.4],
+            [-PAST, -deep],
+            [wall, -deep],
+            [wall + deep, 0],
+            [wall + deep, 0.4],
             [-PAST, 0.4],
           ].map(([t, y]) => at(s + u, t, rear(s + u, t) + y));
         }),
@@ -367,8 +379,24 @@ export function screwSide({ at, s, z, back, rear, up, head, radial, gusset, dept
     // The cone runs on until it is as wide as the head's room: a flat step between them would print over air with many petals.
     const neck = S.land - (S.head - S.hole) / slope,
       wide = S.head + 0.5,
-      out = S.land + 0.5 / slope,
-      seat = bore(wide, out, wide, out + 30);
+      out = S.land + 0.5 / slope;
+    let seat = bore(wide, out, wide, out + 30);
+    // In a gusset the roof goes on rising from the shell to the open side. Closing over the knob's far side, the gusset would
+    // hang down there as a tip that begins in mid-air.
+    if (gusset) {
+      const top = up * wide * Math.SQRT2,
+        past = (t) =>
+          ring(
+            [
+              [0, 0],
+              [top, 0],
+              [top + up * 20, -20],
+              [0, -20],
+            ],
+            t,
+          );
+      seat = seat.union(hullPoints([...past(out), ...past(out + 30)]));
+    }
     return {
       pad: pad.subtract(seat),
       seat,

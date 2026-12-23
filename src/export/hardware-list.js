@@ -73,7 +73,7 @@ export function hardwareRows(m) {
         ? [
             {
               item: 'drive grease',
-              spec: 'silicone or PTFE grease',
+              spec: 'synthetic grease with PTFE, safe for ABS',
               quantity: 'a little',
               note: 'On the worm, the drive washer and the drive bolt.',
             },

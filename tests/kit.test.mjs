@@ -271,9 +271,9 @@ console.log('PASS manifest, guide, README and test instructions follow the joint
     order = [
       'Bare plastic does not reflect',
       'FIT_TEST',
-      'sector-scale-gauge',
+      'scale-gauge',
       'drive-worm-stub',
-      'One petal alone',
+      'One petal (',
       'PACKED',
     ].map((s) => readme.indexOf(s));
   assert(order.every((i) => i > 0));

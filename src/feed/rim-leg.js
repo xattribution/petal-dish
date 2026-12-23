@@ -199,9 +199,20 @@ export function legProfile(p, face, crownRadius = CROWN.radius, bent = false, pi
 // joint, before the two are hooked together: there the block is no deeper than the narrow half of the sleeve. Only the
 // block on the rim's side gets deeper, and the wide half of the sleeve wedges on it.
 //   half     length of the block on each side     taper   how much its depth grows per mm, on the rim's side
-//   sleeve   its length    wall, fit   of the sleeve    gap   around the hook
+//   sleeve   its length    wall   of the sleeve    gap   around the hook
+//   fit      of the sleeve's wide half, which wedges    slide   of its narrow half, which must pass over the outer block
 //   tilt     how far (radians) the outer piece leans in the sleeve before it bears
-export const JOINT = { half: 22, taper: 0.06, sleeve: 36, wall: 2, fit: 0.2, side: 0.3, gap: 0.1, tilt: 0.006 };
+export const JOINT = {
+  half: 22,
+  taper: 0.06,
+  sleeve: 36,
+  wall: 2,
+  fit: 0.2,
+  slide: 0.4,
+  side: 0.3,
+  gap: 0.2,
+  tilt: 0.012,
+};
 const hookOf = (thick) =>
   thick > 6 ? { neck: 4, start: 5, end: 11, head: 7.5 } : { neck: 2.6, start: 4, end: 9, head: 5 };
 // The depth of the block at the joint, for every joint of a leg the same, so that one kind of sleeve fits all.
@@ -424,7 +435,7 @@ export function sleeveBody(size, places) {
     L = JOINT.sleeve,
     ring = (z, more) => {
       const x = size.thick / 2 + JOINT.side / 2 + more,
-        y = (depthAt(depth, z - L / 2) + JOINT.fit) / 2 + more,
+        y = Math.max(depthAt(depth, z - L / 2) + JOINT.fit, depth + JOINT.slide) / 2 + more,
         c = more ? 1 : 0;
       return c
         ? [
@@ -444,7 +455,9 @@ export function sleeveBody(size, places) {
             [x, -y],
           ].map((q) => [...q, z]);
     };
-  return loft([0, L / 2, L].map((z) => ring(z, JOINT.wall))).subtract(loft([-1, L / 2, L + 1].map((z) => ring(z, 0))));
+  return loft([0, L / 2, L].map((z) => ring(z, JOINT.wall))).subtract(
+    loft([-1, L / 2 - (JOINT.slide - JOINT.fit) / JOINT.taper, L + 1].map((z) => ring(z, 0))),
+  );
 }
 // Where that sleeve sits on a leg, as a map from its own frame to the leg's plane (x = r, y across, z along the axis).
 export function sleevePlace(profile, f) {

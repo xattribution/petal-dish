@@ -18,6 +18,7 @@ export const PRESETS = [
       mountMode: 1,
       mountBase: 1,
       elevation: 45,
+      plateGap: 8, // room for an 8 mm brim; it costs no plate at this size
     },
   },
 ];

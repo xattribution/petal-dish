@@ -8,10 +8,11 @@ import { zip } from './zip.js';
 import { JOINT } from '../core/params.js';
 import { binarySTL, volume, plateSTL } from '../core/mesh.js';
 import { mountHole } from '../dish/datums.js';
-import { connectionCoupon, screwPlays, sectorGauge } from '../dish/coupons.js';
+import { connectionCoupon, screwPlays, scaleGauge } from '../dish/coupons.js';
 import { hardwareSchedule } from '../dish/hardware.js';
 import { SCREW } from '../dish/seam-screw.js';
 import { PACK, gapOf } from './pack.js';
+import { printSettings } from './print-settings.js';
 import { SEAM_MODES, and, fastening, places, seamSizes } from './fastening.js';
 import { LARGE_PETALS, guide, guideSections, mountText, hubDeparture } from './guide.js';
 export { guide, guideSections } from './guide.js';
@@ -217,21 +218,21 @@ export const assemblyPDF = (m) =>
     reflector: reflectorGuide(m),
     hardware: [...hardwareSchedule(m), ...mountHardware(m)],
   });
-// Instructions for the sector gauge (see sectorGauge in geometry.js): two caliper readings give the Z scale.
-export function sectorGaugeGuide(g) {
+// Instructions for the scale gauge (see scaleGauge in coupons.js): two caliper readings give the Z scale.
+export function scaleGaugeGuide(g) {
   const f = (x) => x.toFixed(2);
-  return `# Sector gauge: set the petal Z scale
+  return `# Scale gauge: set the petal Z scale
 
-Petals print standing on one seam flange, so one seam face lies on the bed and the other leans up at the petal's included angle. If your printer shrinks height (Z) by a different amount than width (XY), and most do, especially with fiber-filled ASA, every petal comes out with a slightly wrong angle. The error adds up around the ring and shows as a wedge-shaped gap that grows toward the rim: the seams meet at the hub but stand open at the rim, and only screws pull them shut. Correct it here, at the printer, rather than with fasteners.
+Petals print standing on one seam flange, so one seam face lies on the bed and the other leans up at the petal's included angle. If your printer shrinks height (Z) by a different amount than width (XY), and most do, especially with fiber-filled ASA, every petal comes out with a slightly wrong angle. The error adds up around the ring and shows as a wedge-shaped gap that grows toward the rim: the seams meet at the hub but stand open at the rim, and only screws pull them shut. Correct it here, at the printer, rather than with fasteners. If width shrinks more than height, the ring gets too full instead, and the last petal does not go in.
 
-\`sector-scale-gauge.stl\` is the outer 14 mm of an outer petal, oriented exactly as the petal prints. Print it with the same filament, profile and settings as the petals.
+\`scale-gauge.stl\` is a plain triangle, ${f(g.nominal.x)} mm long and ${f(g.nominal.z)} mm high. Print it standing, as it is exported, with the filament, profile and settings of the petals and an outer brim. Let it cool on the bed and cut the brim off.
 
-1. Measure its **length along the bed** (X, the largest horizontal span, just above the first layer to skip elephant's foot) and its **height** (Z, from the bed face to the top).
+1. Measure its **length** between the two upright end faces, about 4 mm above the bed side, and its **height** from the bed side to the flat top. Read both to 0.05 mm, away from the slicer's seam.
 2. Nominal at 100%: length **${f(g.nominal.x)} mm**, height **${f(g.nominal.z)} mm**. This file was exported at Z scale **${g.zScale}%**, so its modeled height is **${f(g.file.z)} mm**.
 3. New Z scale % = 100 × (measured length / ${f(g.nominal.x)}) × (${f(g.file.z)} / measured height). The modeled height already includes the current setting, so this works from any starting value.
-4. Enter that as **Petal Z scale**, rebuild, and print the petals. Re-check with a new gauge if you change filament or printer.
+4. Enter that as **Petal Z scale**, rebuild, and print the petals. Re-check with a new gauge if you change filament or printer. Leave the slicer's shrinkage compensation as it was for the gauge.
 
-Example: length ${f(g.nominal.x * 0.998)} and height ${f(g.file.z * 0.995)} gives ${((100 * 0.998) / 0.995).toFixed(2)}%.
+Example: length ${f(g.nominal.x * 0.998)} and height ${f(g.file.z * 0.995)} gives ${((100 * 0.998) / 0.995).toFixed(2)}%. A reading that is 0.1 mm off changes the result by 0.1%.
 
 The correction only scales the side-printed parts (petals, their rim supports and the seam strips) along the print's Z; flat-printed parts are unchanged. It does not fix bow from bed lift; ${LARGE_PETALS} covers that.
 `;
@@ -288,15 +289,23 @@ const fitTestReadme = (m, f, drive) => {
   const parts = [
     'These strips are real pieces of your petals around one fastener. Print strip A and strip B, hold their flat faces together at the angle of the dish, and join them. Do not press them flat on a table.',
   ];
+  const petal = printSettings(
+    m.parts.find((x) => x.kind === 'panel'),
+    m.p,
+  );
+  parts.push(
+    `Settings: the strips take those of a petal, ${petal.walls} walls and ${petal.infill}% infill, with an outer brim of 8 mm, because one of them is tall on a narrow foot.${f.methods.includes(5) ? ' The screws and the key take 6 walls, 100% infill and no brim.' : ''} STL files carry no settings, so enter them in the slicer.`,
+  );
   if (f.methods.includes(5))
     parts.push(
-      `## Printed screws\n\nPrint seam-screw-strip-A and -B, the three screws and the screw key. They differ in the clearance of the thread. One dot in the end of the head means ${screwPlays(m.p)[0].toFixed(2)} mm, two dots ${screwPlays(m.p)[1].toFixed(2)} mm, three dots ${screwPlays(m.p)[2].toFixed(2)} mm. This kit is set to ${m.p.screwPlay.toFixed(2)} mm.\n\n` +
+      `## Printed screws\n\nPrint seam-screw-strip-A and -B, the three screws and the screw key. The screws differ in the clearance of the thread. One dot in the end of the head means ${screwPlays(m.p)[0].toFixed(2)} mm, two dots ${screwPlays(m.p)[1].toFixed(2)} mm, three dots ${screwPlays(m.p)[2].toFixed(2)} mm. This kit is set to ${m.p.screwPlay.toFixed(2)} mm.\n\n` +
         [
           'Start each screw by hand. The right one turns freely with two fingers and does not rattle.',
-          'Put a coin about 1 mm thick between the strips at one end and close the seam with that screw: by hand as far as it goes, then with the screw key and one finger. The seam should close at the screw without white marks on the plastic.',
-          'The key should slide onto the head by hand and not slip when you press. If it does not go on, scrape the first-layer edge off the flat side of the screw. If that is not enough, print the key at 102% in its width and length.',
+          'Hold the strips together with nothing between them and turn that screw hand-tight. The two faces should be level, and no paper should slip in beside the screw. On the dish it goes the same way: press the seam shut first, then tighten. The screw holds it, it does not have to pull it closed.',
+          'The screw key is for screws your fingers do not reach. It should slide onto the head by hand and turn it. If it does not go on, scrape the first-layer edge off the flat side of the screw.',
           'Take it apart and join it ten times. It should turn as freely as before.',
           'If a screw with another number fits best, enter that number as **Screw clearance** and print only new screws. The petals do not change.',
+          'Look at the free rear edge of the strip that printed leaning: it should be flat. If it curls up, raise the part fan a little. Then bend that flange with pliers until it breaks. If it snaps off easily and leaves smooth layers, they did not bond: lower the part fan or print hotter. For ASA go in steps of 5 to 10% and stay near your profile. Repeat this test for another filament or printer.',
         ]
           .map((text, i) => `${i + 1}. ${text}`)
           .join('\n') +
@@ -322,9 +331,9 @@ export function kit(m, progress) {
   for (const p of m.parts) if (p.printIncluded !== false) add(`${p.id}_qty-${p.qty}.stl`, binarySTL(p.output), MESH);
   say('Writing the test prints');
   const drive = driveCoupon(m),
-    gauge = sectorGauge(m);
+    gauge = scaleGauge(m);
   for (const c of [...connectionCoupon(m), gauge, ...drive]) add(`FIT_TEST/${c.id}.stl`, binarySTL(c.output), MESH);
-  add('FIT_TEST/SECTOR-GAUGE.md', sectorGaugeGuide(gauge));
+  add('FIT_TEST/SCALE-GAUGE.md', scaleGaugeGuide(gauge));
   add('FIT_TEST/README.md', fitTestReadme(m, f, drive.length > 0));
   const meshes = new Map(),
     used = m.plates.filter((plate) => plate.placements.length).length;

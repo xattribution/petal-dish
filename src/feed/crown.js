@@ -5,7 +5,7 @@
 // printed with it: the collar of a feed at the focus, or the stem of the disc or the second reflector. A crown with
 // something below it prints upside down; then a 45 degree cone closes the bore, so nothing hangs in the air.
 // Frame: z along the dish axis, 0 at the crown's lower face.
-import { box, cylinder, loft, prism, revolve, subtractAll, unionAll } from '../core/solid.js';
+import { box, cylinder, hullPoints, loft, prism, revolve, subtractAll, unionAll } from '../core/solid.js';
 import { stockLength } from '../core/params.js';
 import { rz } from '../core/scene.js';
 import { CROWN, THREAD } from './leg-size.js';
@@ -50,7 +50,20 @@ export function crownBody({ angles, thick, radius, hole, below = null, pocket = 
     to = radius + 12,
     notch = radius - CROWN.notch,
     h = CROWN.ribHalf,
-    slot = box([(from + to) / 2, 0, F + 30], [(to - from) / 2, half, 30]),
+    // its mouth lies on the bed when the crown prints upside down: beveled, so that a wide first layer does not close it
+    slot = box([(from + to) / 2, 0, F + 30], [(to - from) / 2, half, 30]).union(
+      hullPoints(
+        [from, to].flatMap((x) =>
+          [
+            [half, H - 0.6],
+            [half + 1.6, H + 1],
+          ].flatMap(([y, z]) => [
+            [x, y, z],
+            [x, -y, z],
+          ]),
+        ),
+      ),
+    ),
     rib = prism(
       [
         [notch - h, F - 0.5],
@@ -99,6 +112,11 @@ export function crownBody({ angles, thick, radius, hole, below = null, pocket = 
         64,
       ),
     );
+    // The seat is a ceiling in print. A slot, then a square, one step each, turn it into short bridges.
+    const floor = Math.min(seat, end),
+      long = Math.sqrt(narrow * narrow - hole * hole);
+    if (narrow > hole + 0.5)
+      cuts.push(box([0, 0, floor - 0.12], [long, hole, 0.13]), box([0, 0, floor - 0.245], [hole, hole, 0.255]));
   }
   for (const a of adapters)
     cuts.push(

@@ -1,11 +1,11 @@
 // Seam flanges: where they run on a petal, and one flange's solids: the wall with its gusset, and at each fastening
 // station the seat and the thread of a printed screw, or the hole and seat of a bolt. petal.js joins them to the shell.
 import { seamBolt, usesScrews } from '../core/params.js';
-import { hullPoints, loft } from '../core/solid.js';
+import { hullPoints, loft, unionAll } from '../core/solid.js';
 import { SCREW, boreLevel, firstScrew, lastScrew, seamStations, screwDepth, screwSide } from './seam-screw.js';
 import { screwed } from '../core/connections.js';
 import { rimReach } from './stiffeners.js';
-import { backZ, rowBounds } from './datums.js';
+import { backZ, rootBottom, rowBounds } from './datums.js';
 const PI = Math.PI,
   TAU = 2 * PI;
 const washerR = (p) => (p.seamBolt === 4 ? 4.5 : 3.5);
@@ -123,7 +123,16 @@ export function flange(settings, frame, start, end, male, h, overlap = 0) {
     D = plain
       ? 17
       : Math.max(14, drop + washerR(p) + 0.5 + 5 * Math.max(0, across * Math.sign(o[0] * v[0] + o[1] * v[1]))),
-    dAt = (s) => (male && radial && !frame.onBoss ? Math.min(D, 0.5 + ((s - start) * (D - 0.5)) / rampEnd) : D);
+    // Next to the hub it comes out of the root boss no deeper than that, and grows from there at 45° in print: at its full
+    // depth it would begin as a strand in mid-air, 7 mm long and held at one end.
+    leave = (63 - W * Math.sin(h)) / Math.cos(h),
+    onBoss = (s) => back(s) - rootBottom(p) + Math.max(0, s - leave) * 0.95 * Math.sin(2 * h),
+    dAt = (s) =>
+      !male || !radial
+        ? D
+        : frame.onBoss
+          ? Math.min(D, onBoss(s))
+          : Math.min(D, 0.5 + ((s - start) * (D - 0.5)) / rampEnd);
   const stations = radial
     ? radialStations(p, start, end, { onBoss: Boolean(frame.onBoss), rampEnd: frame.onBoss ? 0 : rampEnd, D, h })
     : ringStations(start, end);
@@ -153,9 +162,16 @@ export function flange(settings, frame, start, end, male, h, overlap = 0) {
     });
   };
   const count = Math.max(2, Math.ceil((end - start + 2 * overlap) / p.resolution)),
-    rings = Array.from({ length: count + 1 }, (_, i) =>
-      profile(start - overlap + ((end - start + 2 * overlap) * i) / count),
-    );
+    places = Array.from({ length: count + 1 }, (_, i) => start - overlap + ((end - start + 2 * overlap) * i) / count);
+  // the ramp's two ends get sections of their own
+  if (male && radial && frame.onBoss) {
+    let full = leave;
+    while (full < end && onBoss(full) < D) full += 0.25;
+    for (const s of [leave, full])
+      if (s > places[0] && s < places.at(-1) && places.every((x) => Math.abs(x - s) > 0.3)) places.push(s);
+    places.sort((x, y) => x - y);
+  }
+  const rings = places.map(profile);
   let body = loft(rings);
   const ends = [];
   // An end face whose outward normal (along ±e) points down more than 45° in the side print is cut back at the smallest
@@ -201,6 +217,7 @@ export function flange(settings, frame, start, end, male, h, overlap = 0) {
       return backZ(q[0], q[1], p);
     },
     up: upU < 0 ? -1 : 1,
+    climb: Math.abs(upU),
     radial,
     wall: W,
   };
@@ -254,13 +271,16 @@ export function flange(settings, frame, start, end, male, h, overlap = 0) {
         [-r * 0.707, r * 0.707],
       ].map(([x, y]) => [c * x, c * y]);
     };
-    const pw = SB.padW,
+    // Under a leaning wall the pad's lower corner is the first of it to print. So it comes out of the wall gently.
+    const hangs = radial && male,
+      pw = SB.padW,
       padPoly = (s) => [
-        [s - sg * (pw - 5 * Math.tan(psi)), 0],
+        [s - sg * (hangs ? pw + 10 : pw - 5 * Math.tan(psi)), 0],
         [s + sg * (pw + 2), 0],
         [s + sg * (pw + 2), 3],
         [s + sg * pw, 5],
         [s - sg * pw, 5],
+        ...(hangs ? [[s - sg * (pw + 10), 3]] : []),
       ];
     const padCount = count,
       padEnvelope = loft(
@@ -280,7 +300,7 @@ export function flange(settings, frame, start, end, male, h, overlap = 0) {
     for (const s of stations) {
       const F = frameAt(s);
       // A full-depth curved bearing land joins the shell and flange without a notch.
-      // Its print-down end keeps the support-safe ramp; the other end blends into
+      // Its print-down end keeps the support-safe ramp, or runs out into the wall; the other end blends into
       // the 3 mm wall with a 2 mm chamfer. Bolt/washer datums remain unchanged.
       const pad = loft([-p.diameter, p.diameter].map((zz) => padPoly(s).map(([ss, t]) => point(ss, t, zz)))).intersect(
         padEnvelope,
@@ -302,7 +322,21 @@ export function flange(settings, frame, start, end, male, h, overlap = 0) {
       // so a bolt seat ends in a point, steeper than 45°.
       const at = (poly, t) => poly.map(([u, w]) => F(t, w, u)),
         bore = (poly) => hullPoints([...at(poly, 5), ...at(poly, 21), F(21 + 1.5 * R, 0, 0)]),
-        seat = bore(ring).union(bore(roof(R)));
+        up = upU < 0 ? -1 : 1,
+        top = up * R * Math.SQRT2,
+        // In a gusset the roof goes on rising to the open side, like that of a screw's seat (seam-screw.js).
+        open =
+          male && radial && !plain
+            ? [
+                bore([
+                  [0, 0],
+                  [top, 0],
+                  [top + up * 20, -20],
+                  [0, -20],
+                ]),
+              ]
+            : [],
+        seat = unionAll([bore(ring), bore(roof(R)), ...open]);
       add({ pad, seat, cut: extrude(round).union(extrude(roof(r))) });
     }
   }

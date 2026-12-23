@@ -116,7 +116,7 @@ function seamHardware(m) {
       item: 'printed seam screw',
       spec: screw.printIncluded === false ? 'reuse existing screws' : 'printed, in the kit',
       quantity: screw.qty,
-      note: `${screws} in the seams and ${screw.spares} spare. Start them by hand and finish with the printed screw key.`,
+      note: `${screws} in the seams and ${screw.spares} spare. Hand-tight; the printed screw key is for those your fingers do not reach.`,
     });
   for (const size of [3, 4])
     if (bolts[size]) {

@@ -365,7 +365,7 @@ export const PARAMS = {
   seamJoint: { def: 5, values: [0, 5], affects: ['dish', 'seams'], label: 'Seam method', tab: 'joints' },
   // Only the loose screw changes with it, never a petal.
   screwPlay: {
-    def: 0.3,
+    def: 0.4,
     min: 0.1,
     max: 0.6,
     affects: ['seams'],
