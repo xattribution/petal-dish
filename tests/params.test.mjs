@@ -168,7 +168,7 @@ assert(same(DISH_IGNORES, defaults, { printSelection: { feed: false } }));
 // A clamped hub decides these for itself, whatever a design says about them; a screwed one leaves them alone.
 {
   const own = { rootThrough: 1, mountThrough: 0, hubFlat: 0, hubFloat: 0.2, rootSeat: 1 },
-    connections = { families: { ring: { seamJoint: 0 } }, roots: { 0: 1 }, mounts: { 1: 0 } },
+    connections = { families: { ring: { seamJoint: 0 } }, roots: { 0: 0 }, mounts: { 1: 1 } },
     p = { ...defaults, ...own, connections };
   assert.equal(settled({ ...p, hubClamp: 0 }).connections, connections);
   const q = settled(p);
@@ -178,7 +178,10 @@ assert(same(DISH_IGNORES, defaults, { printSelection: { feed: false } }));
   );
   assert.deepEqual(q.connections, { families: connections.families }, 'the choices for single seams stay');
   assert(!('connections' in settled({ ...p, connections: { roots: { 0: 1 } } })), 'nothing is left of the hub');
-  assert.deepEqual(connections.roots, { 0: 1 }, 'what was given is not changed');
+  assert.deepEqual(connections.roots, { 0: 0 }, 'what was given is not changed');
+  // a choice for single joints that repeats the general one is none
+  const repeated = { families: { ring: { seamJoint: p.seamJoint } }, roots: { 0: 1 }, mounts: { 1: 1 } };
+  assert.deepEqual(settled({ ...p, hubClamp: 0, connections: repeated }).connections, { mounts: { 1: 1 } });
 }
 // Behind the hub nothing printed holds the feed: its length and its turn do nothing there, so they are not offered.
 for (const k of ['phaseOffset', 'phaseUnits', 'feedSkew', 'feedCollar'])

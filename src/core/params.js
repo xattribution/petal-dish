@@ -1,5 +1,5 @@
 // Parameters, limits and validation. Pure: no geometry kernel, so the page can use it without loading WASM.
-import { validateConnections } from './connections.js';
+import { ownChoices, validateConnections } from './connections.js';
 import { INTERFACE_REVISION } from './interface.js';
 import { SettingError } from './setting-error.js';
 import { feedProblem } from '../feed/polarization.js';
@@ -727,16 +727,15 @@ export const reaches = (k, mesh, p) =>
 // Seam methods: 0 bolts, 5 printed screws (dish/seam-screw.js). 1 to 4 stood for joints that are gone (config.js, OLD_SEAMS).
 export const usesScrews = (p) => p.seamJoint === 5;
 // A clamped hub decides these for itself: the mount bolts go through, its front is flat, and the petals are not fastened one
-// by one. build() works with the result, so nothing else has to ask.
+// by one. And a choice for single joints that only repeats the general one is none, so its petals are not variants. build()
+// works with the result, so nothing else has to ask.
 export function settled(p) {
-  if (!p.hubClamp) return p;
   const { connections, ...rest } = p,
-    { roots, mounts, ...seams } = connections ?? {};
-  return {
-    ...rest,
-    ...(Object.keys(seams).length ? { connections: seams } : {}),
-    ...{ rootThrough: 0, mountThrough: 1, hubFlat: 1, hubFloat: 0, rootSeat: 0 },
-  };
+    { roots, mounts, ...seams } = connections ?? {},
+    q = p.hubClamp ? { ...rest, rootThrough: 0, mountThrough: 1, hubFlat: 1, hubFloat: 0, rootSeat: 0 } : rest,
+    own = connections && ownChoices(p.hubClamp ? seams : connections, q);
+  if (!p.hubClamp && JSON.stringify(own) === JSON.stringify(connections)) return p;
+  return own ? { ...q, connections: own } : q;
 }
 // Seam bolt size: M3 (Ø3.4 bore, Ø10 seats) or M4 (Ø4.5 bore, Ø11 seats, larger pads).
 export const SEAM_BOLT = {
