@@ -131,6 +131,7 @@ In the 3D view, drag to orbit, use the middle button or Shift to pan, and scroll
 - [Feed optics and rod supports](docs/FEED-OPTICS.md)
 - [Aiming mount](docs/SIMPLE-MOUNT.md) · [Seam lever](docs/SEAM-LEVER.md) · [Wedge-key seams](docs/WEDGE-KEY.md)
 - [Roadmap](docs/ROADMAP.md) · [Design review](docs/DESIGN-REVIEW.md)
+- For people and AI agents who work on the code: [AGENTS.md](AGENTS.md) · [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Work log](docs/WORKLOG.md)
 - [Engineering limits](docs/ENGINEERING.md) · [Validation record](docs/VALIDATION.md)
 - [Self-hosting](docs/SELF-HOSTING.md)
 
