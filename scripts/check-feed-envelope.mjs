@@ -12,7 +12,7 @@ fs.mkdirSync(folder, { recursive: true });
 // Layouts whose optics do not work at a size: no room for a second reflector of 56 mm on a 260 mm dish, for a bowl that
 // hides its insert, for a disc that hides its feed.
 const REFUSED =
-  /exceeds 25%|must be at least 56 mm|over 30% of the dish|inside the hub|narrower cone|cover the mount nuts/;
+  /exceeds 25%|must be at least 56 mm|over 30% of the dish|inside the hub|narrower cone|cover the mount bolts/;
 const summary = [];
 function write(id, settings) {
   const cfg = { ...defaults, bedX: 400, bedY: 400, bedZ: 400, packPlates: 0, rimSupport: 0, ...settings };

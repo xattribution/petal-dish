@@ -366,7 +366,7 @@ for (const volume of VOLUMES) {
           // the optics may be impossible at this size; the legs and the mast never are
           assert.match(
             e.message,
-            /exceeds|bowl, over|disc, over|inside the hub|cover the mount nuts/,
+            /exceeds|bowl, over|disc, over|inside the hub|cover the mount bolts/,
             `${diameter} ${fd}`,
           );
         }

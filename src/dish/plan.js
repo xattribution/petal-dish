@@ -2,7 +2,7 @@
 // real petals where it is close.
 import { limits, validate } from '../core/params.js';
 import { SettingError } from '../core/setting-error.js';
-import { bounds, patch, packByFilament } from '../core/mesh.js';
+import { bounds, patch, countPlates } from '../core/mesh.js';
 import { solidScope, solid } from '../core/solid.js';
 import { legsFitPetals } from '../feed/leg-size.js';
 import { backZ, rootBottom, rowBounds } from './datums.js';
@@ -120,7 +120,8 @@ const disc = (name, r, height) => {
 const HUB = [disc('hub', 60, 16)],
   CLAMPED_HUB = [disc('hub', 60, 6), disc('hub-cap', 47, 10)];
 // `extras`: other printed parts to pack with them (accessories); each plastic gets beds of its own, as packAll does.
-export function estimatePlates(p, n, footprints, cell, extras = []) {
+// `enough`: how many plates there are, for whoever only asks whether they do; then the count may be too high beyond that.
+export function estimatePlates(p, n, footprints, cell, extras = [], enough = 0) {
   const parts = [
     ...(p.hubClamp ? CLAMPED_HUB : HUB),
     ...footprints.map((c, j) => ({
@@ -133,7 +134,7 @@ export function estimatePlates(p, n, footprints, cell, extras = []) {
     })),
     ...extras,
   ];
-  return packByFilament(parts, p, cell).length;
+  return countPlates(parts, p, cell, enough);
 }
 // The real petals (flanges, root boss, ring flanges) of a layout on the bed, null where one does not fit. Built once per
 // layout and kept (dishPart), so build() reuses the winner's meshes.
@@ -166,7 +167,7 @@ function fewestPieces(p, real) {
 // How much work the pieces of a layout are. 8 petals count for less than 6: they stand lower (their height on the bed is
 // the chord of one petal), so they sway less, lean at most 45°, and each has its center of mass over its foot. From 10
 // petals on the upper flange needs a gusset and more bolts, a tenth more plastic for the whole dish.
-const effort = ({ n, rows }) => (n === 6 ? 9 : n < 10 ? n : 1.1 * n) * rows;
+const effort = ({ n, rows }) => (n === 6 ? 9.2 : n < 10 ? n : 1.1 * n) * rows;
 // Which of two layouts to print: plates times pieces, so twice the pieces have to halve the plates. Every petal more is
 // a seam in the reflector and a row of bolts: at 600 mm on a 220 mm bed, 24 petals would save one plate of six over 16
 // and take 132 screws instead of 80. For the same product, fewer plates.
@@ -190,7 +191,8 @@ function leastPlates(p, real) {
     refined = ranked.filter(close).map((c) => ({ n: c.n, rows: c.rows, plates: estimatePlates(p, c.n, c.outlines) }));
   let pick = null;
   for (const c of [...refined.sort(better), ...ranked.filter((c) => !close(c)).sort(better)]) {
-    if (pick && better(c, pick) >= 0) break;
+    // an outline claims a plate too many now and then, so one that would win with a plate less is worth its real petals
+    if (pick && better({ ...c, plates: Math.max(1, c.plates - 1) }, pick) >= 0) continue;
     const petals = real(c.n, c.rows);
     if (!petals) continue;
     const checked = { ...c, plates: estimatePlates(p, c.n, petals) };
@@ -250,7 +252,7 @@ function noLayout(p) {
   if (why === 'ring')
     reason = `${rows} rings are too many for a ${p.diameter} mm dish: each would be ${mm(size)} deep, and flanges, bolts and tools need ${MIN_RING} mm.`;
   else if (why === 'joint')
-    reason = `With ${layout} the seam between two rings is ${mm(size)} wide, and its flange and bolts need ${minJoint(p)} mm.`;
+    reason = `With ${layout} the seam between two rings is ${Math.floor(size * 10) / 10} mm wide, and its flange and fasteners need ${minJoint(p)} mm.`;
   else if (why === 'screw')
     reason = ring
       ? `With ${layout} a petal is so short that the threads of the seam between two rings stand in the way of the printed screw beside them.`

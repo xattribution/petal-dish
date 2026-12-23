@@ -348,7 +348,7 @@ solidScope(() => {
   }
   assert(t.joints.length === 1);
 });
-// Where a wide cup would cover the mount nuts the design is refused.
+// Where a wide cup would cover the mount bolts the design is refused.
 for (const settings of [
   { diameter: 600, fd: 0.28, collectorDiameter: 80 },
   { diameter: 500, fd: 0.33, collectorDiameter: 80 },
@@ -356,7 +356,7 @@ for (const settings of [
 ])
   assert.throws(
     () => solidScope(() => mastParts({ feedMode: 3, ...settings })),
-    (e) => /cover the mount nuts/.test(e.message) && e.field === 'collectorAngle',
+    (e) => /cover the mount bolts/.test(e.message) && e.field === 'collectorAngle',
   );
 // Without the collar the legs still pass outside the index ring, at the least feed length and at any longer one.
 for (const settings of [

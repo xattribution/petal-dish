@@ -330,6 +330,12 @@ export function planLeg(p, faceFor, copies = 4) {
     const cut = plan(CROWN.radius, places);
     if (cut.fits) return cut;
   }
+  const beyond = faceFor(CROWN.radius) - p.diameter * p.fd;
+  if (p.feedMode === 1 && beyond > p.diameter / 2)
+    throw new SettingError(
+      `The feed is ${Math.round(beyond)} mm long, so the crown would stand that far beyond the focus and no legs reach it. Check the feed length and its unit.`,
+      'phaseOffset',
+    );
   throw new SettingError(
     `The legs that carry the feed do not fit a print bed of ${W} × ${H} mm. Use a larger printer or a smaller dish.`,
     'bedX',

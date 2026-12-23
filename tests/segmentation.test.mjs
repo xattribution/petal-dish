@@ -7,13 +7,14 @@ import { SettingError } from '../src/core/setting-error.js';
 assert.equal(defaults.segmentGoal, 1);
 const plates = (c) => build({ ...defaults, ...c }).plates.length;
 // The layouts that compete, each built for real: none has a smaller product of plates and pieces than the one chosen (6
-// petals count as 9, so 8 win a tie, and from 10 petals on a tenth more), and none with as many pieces or fewer takes
+// petals count as a little over 9, so 8 win a tie and where it is close, and from 10 petals on a tenth more), and none with as many pieces or fewer takes
 // fewer plates.
-const effort = (n, rows) => (n === 6 ? 9 : n < 10 ? n : 1.1 * n) * rows;
+const effort = (n, rows) => (n === 6 ? 9.2 : n < 10 ? n : 1.1 * n) * rows;
 for (const [c, rivals] of [
   [{}, ['6x1', '8x1', '10x1', '8x2']],
   [{ diameter: 500, bedX: 325, bedY: 320, bedZ: 325 }, ['6x1', '8x1', '10x1', '8x2']],
-  [{ diameter: 500 }, ['6x1', '6x2', '8x2', '10x1']],
+  [{ diameter: 500 }, ['6x1', '6x2', '8x1', '8x2', '10x1']],
+  [{ diameter: 600, bedX: 256, bedY: 256, bedZ: 256 }, ['8x1', '8x2', '10x2']],
   [{ diameter: 600 }, ['8x2', '12x2']],
   [{ rimSupport: 0 }, ['6x1', '8x1', '8x2']],
 ]) {
@@ -54,7 +55,7 @@ const refused = (c) => {
 for (const [c, field, text] of [
   // too many rings: no print volume helps, so the message must not ask for one
   [{ diameter: 500, rows: 8 }, 'rows', /^8 rings are too many for a 500 mm dish: each would be 26 mm deep.*66 mm/],
-  [{ diameter: 420, rows: 2, sectors: 16 }, 'rows', /seam between two rings is 25 mm wide.*36 mm/],
+  [{ diameter: 420, rows: 2, sectors: 16 }, 'rows', /seam between two rings is 24.7 mm wide.*36 mm/],
   [{ diameter: 600, rows: 1 }, 'rows', /petal is \d+ mm long, \d+ mm deep and \d+ mm high.*204 × 204 × 248 mm/],
   [{ diameter: 1200, rows: 1, sectors: 8 }, 'rows', /a seam is 555 mm long.*288 mm/],
   [{ diameter: 500, sectors: 6, bedZ: 200 }, 'sectors', /217 mm high/],
