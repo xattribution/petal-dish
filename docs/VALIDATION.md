@@ -2,7 +2,7 @@
 
 Each section records the checks of one version, at the time they were made. Where two sections differ, the later one holds. The numbers come from generated geometry, from tests of the software and from a slicer, not from measurements.
 
-Test prints of earlier revisions fit as designed. Nothing of revision 13 has been printed yet, and the geared drive, polarizers, feed collar, wedge keys, collector and tripod have never been printed.
+Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 13 has been printed yet, and the geared drive, polarizers, feed collar, wedge keys, collector and tripod have never been printed.
 
 ## 5.0 integral flanges
 
