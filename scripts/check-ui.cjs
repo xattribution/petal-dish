@@ -165,6 +165,23 @@ function open(hash = '', { modelContext } = {}) {
         .map((e) => e.firstChild.textContent)
         .join(' ') || page.text('error'),
     has: (part) => all('#parts .part-row').some((b) => b.dataset.id === part),
+    // a card of a setting in the form, or in the dialog for one joint at a time, by the value it stands for
+    card: (key, value) => {
+      const b = $(key === 'joint' ? 'connection-cards' : key + '-choices').querySelector(`[data-value="${value}"]`);
+      assert(b, `no card ${value} for ${key}`);
+      return b;
+    },
+    async pick(key, value) {
+      page.card(key, value).click();
+      await page.settle();
+    },
+    // a joint in that dialog, the first whose name starts like this
+    async joint(like) {
+      const select = $('connection-joint');
+      select.value = [...select.options].find((o) => o.value.startsWith(like)).value;
+      page.fire(select, 'change');
+      return select.value;
+    },
     tab: (id) => $('tab-' + id).click(),
     id: () => page.text('design-id'),
     code() {
@@ -181,6 +198,15 @@ function open(hash = '', { modelContext } = {}) {
   return page;
 }
 
+// Codes made by version 6.0, which still had these joints.
+const OLD = {
+  clips:
+    'P1.gwib6RnAhKFpxjsvPwnsFeSsAvQ3RACciwz0gNKgQHAGZthEkOegweBSlFkGCYeizFwnYIEDjn0g2wcYslDh4NKCgvwioClALlK6APOQSkgQH6ISnFcM9IDhDhUIykwCxhdCQXhiDkiDnrkOcso10gMGcklmXqpHamZ6BtjVUIGAzJJkYNYAGgjihWemgDKKYW0tAA',
+  levers:
+    'P1.gwib6RnAhKFpxjsvPwnsFbxWoHoO7FdQqDgDc3AiyLfQcHEpyiyDBExRZq4TsAQCJwcg2wcY1FDh4NKCgvwiYNIAcpESCjjZIBWZIFmISnDmMdADRgRUICgzCRiBCAXhiTkgDXrmOshJ2UgPGOolmXmpHqmZ6RlAGwxgAgGZJcnAvAI0EMQLz0wB5RzD2loA',
+  oneSeam:
+    'P1.VVRBDoIwEPwQrVAQ0KN6MNGD0QNnUKKbKJAGvfXvzrYl0Ft32m67Mzvr4FzGgK2OszDMzVYkZbqJRJGrlViXKhIqS0Jhs0DY1Jjpc777Tl3fWFKYrz28XTMPnrGDpp-jTNNnh9lkGwXrM0Tw8O07DL1GboTB-OTY7VkjxRKieOBKDWqYD1T1my_IIlq2tZJQYKSuPbb0fOGFeAIuNN7hGyTkqKIHuygx5g8',
+};
 const SECTIONS = {
   // Every kind of setting works through its control, and the page says what it leads to.
   async form(p) {
@@ -193,8 +219,15 @@ const SECTIONS = {
     assert.equal(p.all('#parts .part-row').length, plain.parts.length);
     assert(p.d.querySelector('#size-facts svg'));
     p.valid();
+    // a clamped hub has nothing to set but its bolts; the rest comes with the screwed one
+    const screwed = ['hubFlat', 'hubFloat', 'rootThrough', 'rootBolt', 'rootSeat', 'mountThrough'];
+    for (const k of screwed) assert(!p.shown(k), k + ' with a clamped hub');
+    assert(p.shown('mountBolt') && p.shown('mountSeat'));
     for (const [k, v] of [
       ['rearStyle', 1],
+      ['mountBolt', 3],
+      ['mountSeat', 1],
+      ['hubClamp', 0],
       ['hubFlat', 0],
       ['hubFlat', 1],
       ['hubFloat', 0.3],
@@ -208,6 +241,7 @@ const SECTIONS = {
       await p.set(k, v);
       p.valid();
     }
+    for (const k of screwed) assert(k === 'rootSeat' || p.shown(k), k + ' with a screwed hub');
     assert(!p.shown('mountSeat'), 'inserts have no nut seats');
     assert.match(p.text('stand-facts'), /60 mm circle.*M5 inserts/);
     assert.match(p.text('hardware'), /M3/);
@@ -271,53 +305,99 @@ const SECTIONS = {
     assert.notEqual(p.id(), base);
   },
   async seams(p) {
-    await p.set('seamJoint', 1);
+    const base = p.id();
+    assert.equal(p.$('seamJoint').value, '5');
+    assert.match(p.text('seam-facts'), /^Printed screws\d+, and \d+ spareTurned witha 6 mm hex key$/);
+    assert(p.has('seam-screw') && p.shown('screwPlay') && !p.shown('seamBolt'));
+    assert(!p.d.querySelector('.print-toggle[data-for=screw]').hidden);
+    // another clearance is another screw, not another petal
+    await p.set('screwPlay', 0.4);
     p.valid();
-    assert.match(p.text('seam-facts'), /Clips.*spare/);
-    assert(p.shown('clipFit') && !p.shown('seamBolt'));
-    await p.set('clipDetent', 0.3);
-    p.valid();
-    await p.set('clipDetent', 2);
-    assert.notEqual(p.problem(), '');
+    assert.notEqual(p.id(), base);
+    await p.set('screwPlay', 2);
+    assert.match(p.problem(), /^Screw clearance must be 0\.1 to 0\.6 mm/);
     assert(p.$('export-all').disabled);
-    await p.set('clipDetent', 0.3);
-    await p.set('seamJoint', 2);
-    await p.set('seamBolt', 4);
+    await p.set('screwPlay', 0.3);
     p.valid();
+    assert.equal(p.id(), base);
+    // screws that are there already: off the plates, and out of the weight
+    const include = p.d.querySelector('[data-print=screw]'),
+      weight = p.text('figure-weight');
+    include.checked = false;
+    p.fire(include, 'change');
+    await p.settle();
+    p.valid();
+    assert.notEqual(p.text('figure-weight'), weight);
+    assert.deepEqual((await resolved(p, 'printSelection')).screw, false);
+    include.checked = true;
+    p.fire(include, 'change');
+    await p.settle();
+    assert.equal(p.id(), base);
+    await p.set('seamJoint', 0);
+    p.valid();
+    assert.match(p.text('seam-facts'), /^Bolts\d+ M4 × 20$/);
     assert.match(p.text('hardware'), /M4 × 20/);
-    await p.set('seamJoint', 3);
+    assert(!p.has('seam-screw') && !p.shown('screwPlay') && p.shown('seamBolt'));
+    assert(p.d.querySelector('.print-toggle[data-for=screw]').hidden);
+    await p.set('seamBolt', 3);
     p.valid();
-    assert.match(p.text('seam-facts'), /Levers/);
-    assert(p.has('seam-lever-spring') && !p.shown('clipFit') && !p.shown('clipMaterial') && p.shown('seamBolt'));
+    assert.match(p.text('hardware'), /M3 × 16/);
     // the cards: a click drives the setting, one tab stop, arrow keys, and focus stays on the chosen one
     p.tab('joints');
     const cards = [...p.$('seamJoint-choices').children];
-    assert.equal(cards.length, 5);
-    cards[4].click();
-    await p.settle();
-    p.valid();
-    assert.equal(p.$('seamJoint').value, '4');
-    assert.equal(cards[4].getAttribute('aria-checked'), 'true');
-    for (const k of ['clipDetent', 'clipFit', 'clipAllowableStrain', 'clipMaterial', 'seamBolt'])
-      assert(!p.shown(k), k);
-    assert(p.has('wedge-key-wedge'));
-    assert(!p.d.querySelector('.print-toggle[data-for=wedge]').hidden);
-    assert(p.d.querySelector('.print-toggle[data-for=clip]').hidden);
-    await p.set('seamJoint', 0);
+    assert.deepEqual(
+      cards.map((b) => [b.dataset.value, b.textContent]),
+      [
+        ['5', 'Printed screws'],
+        ['0', 'Bolts'],
+      ],
+    );
     assert.deepEqual(
       cards.map((b) => b.tabIndex),
-      [0, -1, -1, -1, -1],
+      [-1, 0],
+    );
+    cards[0].click();
+    await p.settle();
+    p.valid();
+    assert.equal(p.$('seamJoint').value, '5');
+    assert.deepEqual(
+      cards.map((b) => b.getAttribute('aria-checked')),
+      ['true', 'false'],
+    );
+    assert.deepEqual(
+      cards.map((b) => b.tabIndex),
+      [0, -1],
     );
     cards[0].focus();
     p.key(cards[0], 'ArrowRight');
-    assert.equal(p.$('seamJoint').value, '1');
+    assert.equal(p.$('seamJoint').value, '0');
     await p.settle();
     p.valid();
     assert.equal(p.d.activeElement, cards[1]);
     assert.equal(cards[1].tabIndex, 0);
     p.key(cards[1], 'ArrowLeft');
     await p.settle();
-    assert.equal(p.$('seamJoint').value, '0');
+    assert.equal(p.$('seamJoint').value, '5');
+    assert.equal(p.d.activeElement, cards[0]);
+    // the hub's cards
+    assert.deepEqual(
+      [...p.$('hubClamp-choices').children].map((b) => [b.dataset.value, b.textContent]),
+      [
+        ['1', 'Clamped'],
+        ['0', 'Screwed'],
+      ],
+    );
+    assert(p.has('hub-cap'));
+    await p.pick('hubClamp', 0);
+    p.valid();
+    assert(!p.has('hub-cap') && p.has('hub') && p.shown('rootThrough'));
+    assert.match(p.text('hardware'), /insert/);
+    await p.pick('hubClamp', 1);
+    p.valid();
+    assert(p.has('hub-cap') && !p.shown('rootThrough'));
+    assert.doesNotMatch(p.text('hardware'), /insert/);
+    await p.set('seamBolt', 4);
+    assert.equal(p.id(), base);
     // the steps: one tab stop too
     const tab = p.$('tab-joints');
     tab.focus();
@@ -330,42 +410,65 @@ const SECTIONS = {
   },
   // One joint at a time.
   async joints(p) {
-    const base = p.id(),
-      open = async (scope, joint) => {
+    const open = async (scope, like) => {
         p.click('open-overrides');
         await p.choose('connection-scope', scope);
-        if (joint) await p.choose('connection-joint', joint([...p.$('connection-joint').options].map((o) => o.value)));
+        if (like) await p.joint(like);
       },
-      pick = async (i) => {
-        p.$('connection-cards').children[i].click();
-        await p.settle();
-      },
-      seam = (ids) => ids.find((id) => id.startsWith('seam:'));
+      pick = (value) => p.pick('joint', value),
+      offered = () => [...p.$('connection-scope').options].filter((o) => !o.disabled).map((o) => o.value),
+      base = p.id();
     assert.match(p.text('joint-count'), /all as above$/);
+    // a clamped hub holds all petals at once, and one ring has no seams between rings
+    assert.deepEqual(offered(), ['radial', 'specific']);
+    assert([...p.$('connection-joint').options].every((o) => o.value.startsWith('seam:')));
     // with one ring the petal seams are every seam: the choice sets the default, not an exception that hides it
     await open('radial');
     assert(!p.$('connection-inherit').hidden && p.$('connection-inherit').disabled);
-    await pick(1);
+    assert(p.$('connection-size-label').hidden, 'a printed screw has one size');
+    await pick(0);
     p.valid();
-    assert.equal(p.$('seamJoint').value, '1');
+    assert.equal(p.$('seamJoint').value, '0');
+    assert(!p.$('connection-size-label').hidden);
     assert.equal(p.text('seam-overrides'), '');
     assert.match(p.text('joint-count'), /all as above$/);
-    await pick(0);
-    assert.equal(p.$('seamJoint').value, '0');
-    await p.choose('connection-scope', 'root');
+    await pick(5);
+    assert.equal(p.$('seamJoint').value, '5');
+    p.click('joints-close');
+    assert.equal(p.id(), base);
+    // a screwed hub: every petal and every hole of the mount can differ
+    await p.pick('hubClamp', 0);
+    p.valid();
+    const screwed = p.id();
+    assert.deepEqual(offered(), ['radial', 'root', 'mount', 'specific']);
+    await open('root');
     assert(p.$('connection-inherit').hidden, 'a whole hub family has no default to go back to');
     // one root screw becomes a petal of its own
-    await open('specific', () => 'root:0');
+    await open('specific', 'root:0');
     await pick(1);
     p.valid();
     assert(p.all('#parts .part-row').some((b) => b.dataset.id.includes('variant')));
     p.click('connection-inherit');
     await p.settle();
-    assert.equal(p.id(), base);
-    // one seam: the notice under the cards leads to it and clears it
-    await open('specific', seam);
+    assert.equal(p.id(), screwed);
     await pick(1);
+    await p.joint('mount:1');
+    await pick(0);
     p.valid();
+    assert.match(p.text('joint-count'), /^2 of \d+ joints set by hand$/);
+    p.click('joints-close');
+    // the hub clamped again: what was chosen for one petal and one hole goes, and the page says so
+    await p.pick('hubClamp', 1);
+    await p.settle();
+    p.valid();
+    assert.match(p.message(), /2 choices for single joints were dropped/);
+    assert.equal(p.id(), base);
+    assert.match(p.text('joint-count'), /all as above$/);
+    // one seam: the notice under the cards leads to it and clears it
+    await open('specific', 'seam:');
+    await pick(0);
+    p.valid();
+    assert(p.has('seam-screw') && /Bolts/.test(p.text('seam-facts')), 'the others keep their screws');
     p.click('joints-close');
     assert.match(p.text('seam-overrides'), /^1 seam is set differently\./);
     p.click('seam-overrides-edit');
@@ -378,8 +481,8 @@ const SECTIONS = {
     assert.equal(p.text('seam-overrides'), '');
     assert.equal(p.id(), base);
     // a focal ratio keeps the choice; another ring count drops it with the joint, and says so
-    await open('specific', seam);
-    await pick(1);
+    await open('specific', 'seam:');
+    await pick(0);
     p.click('joints-close');
     await p.set('fd', 0.45);
     p.valid();
@@ -432,7 +535,9 @@ const SECTIONS = {
     assert.notEqual(p.problem(), '');
     assert(p.$('export-all').disabled);
     await p.start('dish');
-    // a collector stands on the flat hub front
+    // a collector stands on the flat hub front, which a clamped hub always has
+    await p.set('hubFlat', 0);
+    await p.set('hubClamp', 0);
     await p.set('hubFlat', 0);
     await p.set('feedMode', 3);
     assert.match(p.problem(), /flat/i);
@@ -496,11 +601,13 @@ const SECTIONS = {
     p.valid();
     await p.set('mountArcLock', 1);
     p.valid();
-    const floor = Number(p.$('elevation').min);
-    assert(floor < 0);
-    await p.set('seamJoint', 1);
-    assert(Number(p.$('elevation').min) > floor, 'clips stand further out, so the clamp stops earlier');
-    await p.set('seamJoint', 0);
+    for (const joint of [0, 5]) {
+      await p.set('seamJoint', joint);
+      assert.equal(p.$('elevation').min, '-10', 'no joint stands so far out that the clamp has to stop earlier');
+      await p.set('elevation', -10);
+      p.valid();
+    }
+    await p.set('elevation', 30);
     await p.set('mountArcLock', 0);
     await p.set('mountDrive', 1);
     for (const [k, v] of [
@@ -768,6 +875,30 @@ const SECTIONS = {
     assert.match(p.message(), /incomplete or damaged/);
     assert.equal(p.w.location.hash, here);
     await p.start('dish');
+    // a code of version 6.0 with snap clips and levers, and one seam of its own: loaded with printed screws, and it says so
+    for (const [old, says, one] of [
+      [OLD.clips, /Its snap clips became printed screws: this version no longer has them\./, false],
+      [OLD.levers, /Its seam levers became printed screws/, false],
+      [OLD.oneSeam, /Its seam levers became printed screws/, true],
+    ]) {
+      p.w.location.hash = '#' + old;
+      await wait(20);
+      await p.settle();
+      p.valid();
+      assert.match(p.message(), says);
+      assert.doesNotMatch(p.message(), /Left out|clipFit|clipDetent/);
+      assert.equal(p.$('hubClamp').value, '0', 'its hub stays as it was');
+      assert.equal(p.$('seamJoint').value, one ? '0' : '5');
+      assert(p.has('seam-screw') && p.has('hub') && !p.has('hub-cap'));
+      assert.equal(p.text('seam-overrides') !== '', one);
+      // what is shared from here on is the design as it is now
+      p.click('share-open');
+      assert.notEqual(p.$('config-code').value, old);
+      p.$('share').close();
+      await p.start('dish');
+      await p.choose('bedPreset', '220,220,250'); // one of them was for another printer
+      assert.equal(p.id(), base);
+    }
     const second = open('#P1.AAAA%');
     await second.ready();
     assert.match(second.message(), /incomplete or damaged/);
@@ -779,11 +910,11 @@ const SECTIONS = {
     const base = p.id();
     await p.set('diameter', 450);
     await wait(1050);
-    await p.set('seamJoint', 1);
+    await p.set('seamJoint', 0);
     const last = p.id();
     p.click('undo');
     await p.settle();
-    assert.equal(p.$('seamJoint').value, '0');
+    assert.equal(p.$('seamJoint').value, '5');
     assert.equal(p.$('diameter').value, '450');
     p.key(p.d.body, 'z', { ctrlKey: true });
     await p.settle();
@@ -855,12 +986,8 @@ const SECTIONS = {
     // a change that drops the choice for one joint: every step before it can be reached
     p.click('open-overrides');
     await p.choose('connection-scope', 'specific');
-    p.$('connection-joint').selectedIndex = [...p.$('connection-joint').options].findIndex((o) =>
-      o.value.startsWith('seam:'),
-    );
-    p.fire(p.$('connection-joint'), 'change');
-    p.$('connection-cards').children[1].click();
-    await p.settle();
+    await p.joint('seam:');
+    await p.pick('joint', 0);
     p.click('joints-close');
     p.valid();
     const own = p.id();
@@ -904,8 +1031,7 @@ const SECTIONS = {
     await p.choose('connection-scope', 'specific');
     p.$('connection-joint').selectedIndex = 2;
     p.fire(p.$('connection-joint'), 'change');
-    p.$('connection-cards').children[1].click();
-    await p.settle();
+    await p.pick('joint', 0);
     p.click('joints-close');
     assert.notDeepEqual([p.text('joint-count'), p.text('seam-overrides')], before);
     await undo();
@@ -959,14 +1085,13 @@ const SECTIONS = {
     p.$('connection-joint').selectedIndex = 2;
     p.fire(p.$('connection-joint'), 'change');
     const joint = p.$('connection-joint').value;
-    p.$('connection-size').value = '4';
+    p.$('connection-size').value = '3';
     p.fire(p.$('connection-size'), 'change');
-    assert.equal(p.$('connection-size').value, '4');
-    p.$('connection-cards').children[2].click();
-    await p.settle();
+    assert.equal(p.$('connection-size').value, '3');
+    await p.pick('joint', 0);
     p.click('joints-close');
     p.valid();
-    assert.deepEqual((await resolved(p, 'connections')).joints[joint], { seamBolt: 4, seamJoint: 2 });
+    assert.deepEqual((await resolved(p, 'connections')).joints[joint], { seamBolt: 3, seamJoint: 0 });
     await p.start('dish');
     // a position on a plate
     p.tab('printing');
@@ -987,14 +1112,15 @@ const SECTIONS = {
       for (let i = 0; i < 1200 && p.text('fit-plates') === 'Stop'; i++) await wait(100);
       return p.text('fit-status');
     };
+    await p.set('resolution', 10); // it builds many dishes
     await p.set('rimSupport', 0);
     await p.set('mountMode', 1);
-    p.$('plateBudget').value = '2';
+    p.$('plateBudget').value = '3';
     p.type('mountMode', 0);
     p.click('fit-plates');
     await wait(0);
     const early = await found();
-    assert.match(early, /^\d+ mm: .* 2 plates/);
+    assert.match(early, /^\d+ mm: .* 3 plates/);
     await p.settle();
     p.click('fit-plates');
     await wait(0);
@@ -1046,6 +1172,7 @@ const SECTIONS = {
     assert.equal(p.focus(), 'apply-plates');
     // the joints
     p.tab('joints');
+    await p.pick('hubClamp', 0);
     await p.press('open-overrides');
     p.$('joints-close').focus();
     p.click('joints-close');
@@ -1053,17 +1180,13 @@ const SECTIONS = {
     p.click('open-overrides');
     await p.choose('connection-scope', 'specific');
     const cards = p.$('connection-cards');
-    p.$('connection-joint').value = 'root:0';
-    p.fire(p.$('connection-joint'), 'change');
-    cards.children[1].focus();
-    cards.children[1].click();
-    await p.settle();
+    await p.joint('root:0');
+    p.card('joint', 1).focus();
+    await p.pick('joint', 1);
     await p.press('connection-inherit');
     assert(cards.contains(p.d.activeElement) && p.d.activeElement.getAttribute('aria-checked') === 'true');
-    p.$('connection-joint').value = [...p.$('connection-joint').options].find((o) => o.value.startsWith('seam:')).value;
-    p.fire(p.$('connection-joint'), 'change');
-    cards.children[1].click();
-    await p.settle();
+    await p.joint('seam:');
+    await p.pick('joint', 0);
     p.click('joints-close');
     await p.press('seam-overrides-clear');
     assert.equal(p.focus(), 'open-overrides');
@@ -1346,18 +1469,26 @@ const SECTIONS = {
   },
   // "Largest dish on N plates": the answer is offered, not forced, and one about other settings is dropped.
   async largest(p) {
+    await p.set('resolution', 10); // it builds many dishes
     await p.set('rimSupport', 0);
-    p.$('plateBudget').value = '2';
+    p.$('plateBudget').value = '3';
     p.click('fit-plates');
     assert.equal(p.text('fit-plates'), 'Stop');
     for (let i = 0; i < 400 && p.text('fit-plates') === 'Stop'; i++) await wait(100);
-    assert.match(p.text('fit-status'), /^\d+ mm: \d+ petals.* on [12] plates?\.$/);
+    assert.match(p.text('fit-status'), /^\d+ mm: \d+ petals.* on [1-3] plates?\.$/);
     assert.equal(p.$('diameter').value, '400');
     p.click('use-largest');
     await p.settle();
     p.valid();
-    assert(Number(p.$('diameter').value) >= 400, 'the 400 mm dish fits two plates, so the answer is at least that');
-    assert(Number(p.text('figure-plates')) <= 2);
+    assert(Number(p.$('diameter').value) >= 400, 'the 400 mm dish fits three plates, so the answer is at least that');
+    assert(Number(p.text('figure-plates')) <= 3);
+    // too few plates for any dish: it says so and offers nothing
+    await p.set('rimSupport', 0);
+    p.$('plateBudget').value = '2';
+    p.click('fit-plates');
+    for (let i = 0; i < 400 && p.text('fit-plates') === 'Stop'; i++) await wait(100);
+    assert.match(p.text('fit-status'), /^No dish of 260 mm or more fits 2 plates/);
+    assert.equal(p.d.getElementById('use-largest'), null);
     await p.start('dish');
     p.$('plateBudget').value = '4';
     p.click('fit-plates');
@@ -1382,6 +1513,7 @@ const SECTIONS = {
         assert.equal(p.text('fit-status'), '', why);
         assert.equal(p.d.getElementById('use-largest'), null, why);
       };
+    await p.set('resolution', 10); // it builds many dishes
     await p.set('rimSupport', 0);
     await p.choose('bedPreset', '325,320,325');
     await find();
@@ -1423,11 +1555,12 @@ const SECTIONS = {
     const tools = {},
       p = open('', { modelContext: { registerTool: async (t) => (tools[t.name] = t) } });
     await p.ready();
-    const done = await tools.configure_dish_geometry.execute({ diameter: 450, seamJoint: 1 });
+    const done = await tools.configure_dish_geometry.execute({ diameter: 450, seamJoint: 0 });
     assert.equal(done.diameter, 450);
     await p.settle();
     p.valid();
     assert.equal(p.$('diameter').value, '450');
+    assert.equal(p.$('seamJoint').value, '0');
     assert(await tools.inspect_dish_geometry.execute({}));
     await assert.rejects(tools.configure_dish_geometry.execute({ nonsense: 1 }), /Unknown setting/);
     p.close();

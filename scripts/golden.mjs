@@ -12,10 +12,11 @@ const SHARDS = 4;
 const big = { bedX: 325, bedY: 320, bedZ: 325 };
 const DESIGNS = {
   default: {},
-  clips: { seamJoint: 1, mountMode: 1, mountDrive: 0, azimuthKnob: 0, mountArcLock: 1 },
-  both600: { diameter: 600, ...big, seamJoint: 2, feedMode: 1 },
-  levers: { seamJoint: 3, seamBolt: 4 },
-  wedge: { seamJoint: 4, mountMode: 1, mountDrive: 0, azimuthKnob: 0, mountSides: 2 },
+  arcLock: { mountMode: 1, mountDrive: 0, azimuthKnob: 0, mountArcLock: 1 },
+  screwedHub: { diameter: 600, ...big, hubClamp: 0, feedMode: 1 },
+  bolts: { seamJoint: 0, hubClamp: 0 },
+  boltsM3: { seamJoint: 0, seamBolt: 3, mountMode: 1, mountDrive: 0, azimuthKnob: 0, mountSides: 2 },
+  deepRings: { diameter: 600, sectors: 12, rows: 2, fd: 0.25, ...big },
   cassegrain: {
     diameter: 500,
     ...big,
@@ -37,9 +38,9 @@ const DESIGNS = {
     mountSides: 1,
   },
   facets: { rearStyle: 1, ribs: 3, diameter: 500 },
-  through: { rootThrough: 1, mountThrough: 0, hubFlat: 0, rootBolt: 5, mountBolt: 3 },
+  through: { hubClamp: 0, rootThrough: 1, mountThrough: 0, hubFlat: 0, rootBolt: 5, mountBolt: 3 },
   big: { diameter: 1000, ...big, feedMode: 1 },
-  override: { diameter: 600, ...big, connections: { families: { ring: { seamJoint: 1 } }, joints: {} } },
+  override: { diameter: 600, ...big, connections: { families: { ring: { seamJoint: 0 } }, joints: {} } },
   bare: { rimSupport: 0, rimBand: 2, zScale: 100.4, staggerRings: 0, diameter: 600, ...big },
   fewestPlates: { segmentGoal: 1, diameter: 600, ...big },
   disc: { diameter: 500, ...big, feedMode: 4, frequencyGHz: 12.2, polarization: 2, mountMode: 1 },

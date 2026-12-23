@@ -99,8 +99,10 @@ to_minus_y = Rx(90)   # +Z -> -Y
 ch_scr = union([place(capscrew(ch_len), T([ch_x, L, z]) @ to_minus_y) for z in INFO['CH_SCREWS']])   # cradle frame
 ch_ins = union([place(insert_at(ins_len), T([ch_x, L - plate_t + inset - 0.5, z]) @ to_minus_y) for z in INFO['CH_SCREWS']])
 ch_ring = union([place(cone(4.8, 4.8, ins_len) - cone(ins_d / 2, ins_d / 2, ins_len), T([ch_x, L - plate_t + inset, z]) @ to_minus_y) for z in INFO['CH_SCREWS']])
-# hub bolts behind the cradle plate: M4 socket head Ø7 x 4 on a Ø9 x 1 washer, shank through the plate (cradle frame)
-hub_bolts = union([place(cone(2, 2, plate_t + 8) + place(cone(4.5, 4.5, 1), T([0, 0, -1])) + place(cone(3.5, 3.5, 4), T([0, 0, -5])),
+# hub bolts behind the cradle plate, shank through the plate (cradle frame). Screwed hub: M4 socket head Ø7 x 4 on a Ø9 x 1
+# washer. Clamped hub, whose bolts come from the front: a nut on that washer, and up to 10.5 mm of bolt. Both at once.
+hub_bolts = union([place(cone(2, 2, plate_t + 8) + place(cone(4.5, 4.5, 1), T([0, 0, -1])) + place(cone(3.5, 3.5, 4), T([0, 0, -5])) +
+                         place(hexp(7, 3.2), T([0, 0, -2.6])) + place(cone(2, 2, 10.5), T([0, 0, -10.5])),
                          T([30 * math.cos(math.radians(a)), L - plate_t, 30 * math.sin(math.radians(a))]) @ Rx(-90)) for a in (45, 135, 225, 315)])
 # arc lock (cradle frame at el = 0): M6 hex head in the cheek pocket, bolt, Ø12 washer + nyloc outside the upright
 ay, az_ = arc_r * math.cos(math.radians(arc_phi)), arc_r * math.sin(math.radians(arc_phi))
@@ -115,10 +117,10 @@ st_scr = union([place(capscrew(30, 4.25, 5.0, 2.5), T([x, y, top]) @ Rx(180)) fo
 prof = [(0, zAt(45) - 16), (60, zAt(45) - 16)] + [(r, zAt(r) - 17) for r in range(60, 201, 10)] + [(r, zAt(r)) for r in range(200, -1, -10)]
 dish_mesh = trimesh.creation.revolve(np.array(prof), sections=96)
 dish0 = mani(dish_mesh.copy().apply_transform(T([0, vertex_u, 0]) @ Rx(-90)))
-# with snap clips: a full ring 26 mm deep from r 66 (clips sit only on the seams, so a ring is conservative)
-CLIP_RANGE = (-7.5, EL_RANGE[1])
-profc = [(0, zAt(45) - 16), (60, zAt(45) - 16), (60, zAt(60) - 17), (66, zAt(66) - 17)] + [(r, zAt(r) - 26) for r in range(66, 201, 10)] + [(200, zAt(200) - 26)] + [(r, zAt(r)) for r in range(200, -1, -10)]
-dishc = mani(trimesh.creation.revolve(np.array(profc), sections=96).apply_transform(T([0, vertex_u, 0]) @ Rx(-90)))
+# with printed seam screws: a full ring 30 mm deep from r 85, where the innermost screw of two rings can sit (the screws and
+# their pads are only at the seams and at most 30 mm behind the front, so a ring is conservative)
+profs = [(0, zAt(45) - 16), (60, zAt(45) - 16), (60, zAt(60) - 20), (85, zAt(85) - 20)] + [(r, zAt(r) - 30) for r in range(85, 196, 10)] + [(200, zAt(200) - 30)] + [(r, zAt(r)) for r in range(200, -1, -10)]
+dishs = mani(trimesh.creation.revolve(np.array(profs), sections=96).apply_transform(T([0, vertex_u, 0]) @ Rx(-90)))
 ELS = (EL_RANGE[0], 0, 45, EL_RANGE[1])
 
 # ---- joints (every variant uses the same joint geometry; the arc and stand variants are checked too) ----
@@ -150,7 +152,7 @@ hw_world = [("azimuth bolt", az_bolt + az_head), ("wing nut", el_wing), ("stand 
 v = [vol(up_scr, h) for _, h in hw_world] + [vol(ch_scr, hub_bolts), vol(ch_scr, el_bolt0), vol(ch_scr, arc_hw0), vol(up_scr, base), vol(st_scr, upright)]
 check(max(v) < 0.5, f"joint screws clear the azimuth bolt, wing nut, stand screws, hub bolts, elevation bolt and arc bolt (max {max(v):.2f} mm³)")
 v = [vol(hub_bolts, cheek0), vol(hub_bolts, cradle0)]
-check(max(v) < 0.5, f"hub M4 bolts (head + washer behind the plate) clear the cheek ({max(v):.2f} mm³)")
+check(max(v) < 0.5, f"hub M4 bolts (head or nut, washer and bolt end behind the plate) clear the cheek ({max(v):.2f} mm³)")
 
 # ---- clamp faces ----
 print("-- clamps (default)")
@@ -174,20 +176,19 @@ fixed = yoke + upright + az_head + el_wing
 travel(fixed, cradle0 + cheek0 + ch_scr + hub_bolts, "default")
 dh = [th for th in np.arange(EL_RANGE[0], EL_RANGE[1] + 0.1, 2.5) if vol(at_el(dish0, th), yk_all + base) > 0.5]
 check(not dh, f"dish envelope clears the yoke, upright and base from {EL_RANGE[0]}° to {EL_RANGE[1]}° {dh[:4]}")
-dc = [th for th in np.arange(CLIP_RANGE[0], CLIP_RANGE[1] + 0.1, 2.5) if vol(at_el(dishc, th), yk_all + base) > 0.5]
-check(not dc, f"with seam clips: dish clears the yoke, upright and base from {CLIP_RANGE[0]}° to {CLIP_RANGE[1]}° {dc[:4]}")
+dc = [th for th in np.arange(EL_RANGE[0], EL_RANGE[1] + 0.1, 2.5) if vol(at_el(dishs, th), yk_all + base) > 0.5]
+check(not dc, f"with seam screws: dish clears the yoke, upright and base from {EL_RANGE[0]}° to {EL_RANGE[1]}° {dc[:4]}")
 
 # ---- azimuth sweep ----
 bad = []
-for th in sorted({EL_RANGE[0], CLIP_RANGE[0], 0, 45, 90}):
+for th in sorted({EL_RANGE[0], 0, 45, 90}):
     turning = yk_all + az_head + el_wing + up_scr + at_el(cradle0 + cheek0 + el_bolt0 + ch_scr + hub_bolts, th)
     for A in range(15, 360, 15):
         v = vol(place(turning + at_el(dish0, th), Rz(-A)), base)
         if v > 0.5: bad.append((th, A, round(v, 1)))
-        if th >= CLIP_RANGE[0]:
-            v = vol(place(turning + at_el(dishc, th), Rz(-A)), base)
-            if v > 0.5: bad.append(('clips', th, A, round(v, 1)))
-check(not bad, f"azimuth sweep 15–345° at el {EL_RANGE[0]}/0/45/90: everything that turns clears the base, with clips from {CLIP_RANGE[0]}° {bad[:6]}")
+        v = vol(place(turning + at_el(dishs, th), Rz(-A)), base)
+        if v > 0.5: bad.append(('screws', th, A, round(v, 1)))
+check(not bad, f"azimuth sweep 15–345° at el {EL_RANGE[0]}/0/45/90: everything that turns clears the base, with seam screws too {bad[:6]}")
 low = dish_mesh.copy().apply_transform(T([0, 0, Z_el]) @ Rx(EL_RANGE[0]) @ T([0, vertex_u, 0]) @ Rx(-90)).bounds[0][2]
 print(f"     dish rim reaches {-low:.0f} mm below the base bottom ({yoke_z - low:.0f} mm below the yoke without the base) at {EL_RANGE[0]}°")
 
@@ -239,8 +240,8 @@ drv = union([place(cyl(5, 300), T([x, y, top + 150.2])) for x, y in INFO['STAND'
 d0 = vol(drv, upright + yoke_s); d1 = [th for th in (EL_RANGE[0], 0, 30, 60, 90) if vol(drv, upright + yoke_s + at_el(cradle0 + cheek0 + dish0, th)) < 0.5]
 check(d0 < 0.5, f"stand screws: a Ø10 driver reaches every head straight down with the upright fitted ({d0:.2f} mm³); with the dish fitted at el {d1}")
 travel(yoke_s + upright + el_wing, cradle0 + cheek0 + ch_scr + hub_bolts, "no base")
-dh = [th for th in np.arange(CLIP_RANGE[0], EL_RANGE[1] + 0.1, 2.5) if vol(at_el(dishc, th), yoke_s + upright) > 0.5]
-check(not dh, f"no base: dish (with clips) clears the yoke and upright {dh[:4]}")
+dh = [th for th in np.arange(EL_RANGE[0], EL_RANGE[1] + 0.1, 2.5) if vol(at_el(dishs, th), yoke_s + upright) > 0.5]
+check(not dh, f"no base: dish (with seam screws) clears the yoke and upright {dh[:4]}")
 ca = contact(yoke_s, place(cyl(70, 2), T([0, 0, yoke_z - 1])), [0, 0, -1])
 check(ca > 8000, f"no base: yoke bottom bears {ca/100:.0f} cm² on a flat stand")
 
@@ -265,13 +266,13 @@ yk_d = yoke_d + upright + upright_l
 travel(yk_d + az_head + wings, cradle_d + cheek0 + cheek_l + ch_scr + mir(ch_scr) + hub_bolts, "both sides")
 travel(yoke_d + upright_a + upright_l + az_head + wings, cradle_d + cheek0_a + cheek_l + ch_scr + mir(ch_scr) + hub_bolts + arc_hw0, "both sides, arc lock on the right")
 dh = [th for th in np.arange(EL_RANGE[0], EL_RANGE[1] + 0.1, 2.5) if vol(at_el(dish0, th), yk_d + base) > 0.5]
-dc = [th for th in np.arange(CLIP_RANGE[0], CLIP_RANGE[1] + 0.1, 2.5) if vol(at_el(dishc, th), yk_d + base) > 0.5]
-check(not dh and not dc, f"both sides: the dish clears both uprights, the yoke and the base from {EL_RANGE[0]}° ({CLIP_RANGE[0]}° with clips) to {EL_RANGE[1]}° {dh[:4]} {dc[:4]}")
+dc = [th for th in np.arange(EL_RANGE[0], EL_RANGE[1] + 0.1, 2.5) if vol(at_el(dishs, th), yk_d + base) > 0.5]
+check(not dh and not dc, f"both sides: the dish, with seam screws too, clears both uprights, the yoke and the base from {EL_RANGE[0]}° to {EL_RANGE[1]}° {dh[:4]} {dc[:4]}")
 bad = []
-for th in sorted({EL_RANGE[0], CLIP_RANGE[0], 0, 45, 90}):
+for th in sorted({EL_RANGE[0], 0, 45, 90}):
     turning = yk_d + az_head + wings + up_scr + mir(up_scr) + at_el(cradle_d + cheek0 + cheek_l + bolts0 + ch_scr + mir(ch_scr) + hub_bolts, th)
     for A in range(15, 360, 30):
-        if vol(place(turning + at_el(dish0 if th < CLIP_RANGE[0] else dishc, th), Rz(-A)), base) > 0.5: bad.append((th, A))
+        if vol(place(turning + at_el(dish0 + dishs, th), Rz(-A)), base) > 0.5: bad.append((th, A))
 check(not bad, f"both sides: everything that turns clears the base all the way round {bad[:6]}")
 ov = max(vol(place(yk_d, Rz(a)), base) for a in (0, 37, 90, 200)); ca = contact(yoke_d, base, [0, 0, -1])
 check(ov < 0.5 and ca > 3000, f"both sides: the dual yoke turns on the base without overlap ({ov:.2f} mm³); azimuth contact {ca/100:.0f} cm²")

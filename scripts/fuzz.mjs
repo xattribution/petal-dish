@@ -10,7 +10,15 @@ import { build, defaults, hardwareSchedule } from '../src/dish/geometry.js';
 import { PARAMS, applies, validate } from '../src/core/params.js';
 import { SettingError } from '../src/core/setting-error.js';
 import { plateRows, manualPlates } from '../src/core/mesh.js';
-import { modelConfig, configOf, configId, encodeConfig, readConfig, resolveConfig } from '../src/core/config.js';
+import {
+  PRINT_KEYS,
+  modelConfig,
+  configOf,
+  configId,
+  encodeConfig,
+  readConfig,
+  resolveConfig,
+} from '../src/core/config.js';
 import { guide, hardwareCSV, manifest } from '../src/export/exports.js';
 import { hardwareRows } from '../src/export/hardware-list.js';
 import { estimateModel } from '../src/export/estimate.js';
@@ -81,7 +89,7 @@ function settings(seed) {
       mounts: { [pick([0, 1, 2, 3])]: pick([0, 1]) },
     };
   }
-  if (r() < 0.15) p.printSelection = { [pick(['feed', 'mount', 'clip', 'lever', 'wedge'])]: false };
+  if (r() < 0.15) p.printSelection = { [pick(PRINT_KEYS)]: false };
   return p;
 }
 
@@ -145,14 +153,26 @@ function faults(m) {
       say('the packing is refused as a hand arrangement: ' + e.message);
     }
   }
-  // Hardware: one fastener set per bolted seam station, one screw per petal root.
+  // Hardware: one fastener set per bolted seam station, one screw per petal root unless the hub is clamped, and a printed
+  // screw at every other station.
   const rows = hardwareSchedule(m),
     count = (item) => rows.filter((h) => h.item === item).reduce((s, h) => s + h.quantity, 0),
-    screws = count('seam screw');
-  if (count('root screw') !== m.layout.n) say(`${count('root screw')} root screws for ${m.layout.n} petals`);
+    screws = count('seam screw'),
+    roots = p.hubClamp ? 0 : m.layout.n,
+    seamScrew = m.parts.find((q) => q.kind === 'screw'),
+    stations =
+      m.instances
+        .filter((x) => x.part.kind === 'panel')
+        .reduce((s, x) => s + x.part.spec.flanges.reduce((k, f) => k + f.stations.length, 0), 0) / 2;
+  if (count('root screw') !== roots) say(`${count('root screw')} root screws for ${m.layout.n} petals`);
+  if (count('external mount screw') !== 4) say(`${count('external mount screw')} bolts at the mount`);
+  if (screws + (seamScrew?.installed ?? 0) !== stations)
+    say(`${screws} bolts and ${seamScrew?.installed ?? 0} printed screws for ${stations} places`);
+  if (count('printed seam screw') !== (seamScrew?.qty ?? 0))
+    say(`${count('printed seam screw')} printed screws listed`);
   if (count('seam nut') !== screws || count('seam washer') !== 2 * screws)
     say(`${screws} seam screws, ${count('seam nut')} nuts, ${count('seam washer')} washers`);
-  if (m.bolts !== screws + m.layout.n) say(`${m.bolts} bolts in the model, ${screws} + ${m.layout.n} in the list`);
+  if (m.bolts !== screws + roots) say(`${m.bolts} bolts in the model, ${screws} + ${roots} in the list`);
   const list = hardwareRows(m);
   for (const h of [...rows, ...list])
     if (typeof h.quantity === 'number' && !(Number.isInteger(h.quantity) && h.quantity > 0))
