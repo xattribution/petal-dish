@@ -109,7 +109,12 @@ export const BASE = Object.freeze({
 export const RETIRED = Object.freeze(['clipFit', 'clipDetent', 'clipMaterial', 'clipAllowableStrain']);
 // Seam methods of earlier versions, by the value of seamJoint, and what a design that had them gets now. The numbers are
 // never used again.
-export const OLD_SEAMS = Object.freeze({ 1: 'snap clips', 2: 'bolts or snap clips', 3: 'seam levers', 4: 'wedge keys' });
+export const OLD_SEAMS = Object.freeze({
+  1: 'snap clips',
+  2: 'bolts or snap clips',
+  3: 'seam levers',
+  4: 'wedge keys',
+});
 const NEW_SEAM = 0;
 // Preset deflate dictionary: the text codes are made of, most common last. It roughly halves a typical code.
 const DICT = new TextEncoder().encode(
