@@ -12,7 +12,7 @@ What was done, why, how it was checked, and what is open. Newest first. Add an e
 2. The key is a new part, `screw-key`, one in every kit with printed screws and one in the fit test.
 3. Guides, fit test and page name the key. The warning about screws that need a ball-end key is gone: the printed key reaches all of them.
 
-**How it was decided:** three independent studies: where each drive rounds off, what fingers can do on so small a head and where they reach it, and a rival whose job was to beat the triangle. The first version had no knob; the study of the hand showed that this costs half of the finger torque. The second had the lever far back, where it swings freely; the study of the mechanics showed that one finger would tip the key off. Both are in D-19.
+**How it was decided:** three independent studies: where each drive rounds off, what fingers can do on so small a head and where they reach it, and a rival whose job was to beat the triangle. The first version had no knob; the study of the hand showed that this costs half of the finger torque. The second had the lever far back, where it swings freely; the study of the mechanics showed that one finger would tip the key off. Both are in D-19. A reviewer then measured the key's hole: a convex hull had turned its straight walls into a taper, so only the triangle's edge would have carried the load. The stress models had assumed straight walls. The test now measures the gap along the depth.
 
 **How it was checked:** `tests/seam-screw.test.mjs` puts the key on every kind of screw of 16 dishes, turns it and takes it off. The smallest swing is 90°, and 60° are enough. It also keeps the lever close enough behind the head. See [VALIDATION.md](VALIDATION.md).
 

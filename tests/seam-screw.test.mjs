@@ -449,6 +449,19 @@ solidScope(() => {
   closed(key.mesh(), 'the key');
   for (let i = 0; i < 6; i++) assert(bite(60 * i) < 1e-6, `the key fits turned by ${60 * i}°`);
   for (const side of [-1, 1]) assert(bite(8 * side) > 2 && bite(30 * side) > 20, 'it cannot turn on the grip');
+  // Its walls stand straight, the same small gap from the triangle at every height: with a taper only the triangle's edge
+  // would bear, and it would be dented.
+  const gap = (z) => {
+    const section = (s) => s.trim([0, 0, 1], z).trim([0, 0, -1], -z - 0.05),
+      room =
+        section(cylinder([0, 0, z - 1], [0, 0, z + 1], SCREW.head, 96))
+          .subtract(key)
+          .raw.volume() / 0.05,
+      three = section(screw).raw.volume() / 0.05;
+    return [room, three];
+  };
+  const [[low, solidLow], [high, solidHigh]] = [-SCREW.headHeight + 0.7, -SCREW.knob - 0.7].map(gap);
+  assert(Math.abs(solidLow - solidHigh) < 0.5 && Math.abs(low - high) < 0.5, `the hole tapers: ${low}, ${high} mm²`);
   // its rim lands on the knob before the hole's end meets the triangle
   assert(Math.abs(boxOf(key).max[2] + SCREW.knob) < 1e-6);
   const pushed = (d) =>

@@ -37,7 +37,7 @@ Six small edges carry all of its force, and printed plastic gives way under them
 | Drive | Bears on | Highest stress in the head at 1 N·m | Rounds off at |
 |---|---|---|---|
 | 6 mm hex key in a socket, as it was | 1.7 mm from each edge | 37 MPa | 1.5 N·m, and holds 0.9 after that |
-| Triangle, 6.4 mm tall, with the printed key | 5 mm on each side | 10 MPa | about 4 N·m, well above the 2 at which the key's lever bends |
+| Triangle, 6.4 mm tall, with the printed key | 5 mm on each side | 10 MPa | about 3.5 N·m, well above the 2 at which the key's lever bends |
 
 The triangle stands on the flat the screw is printed on. With that side given it reaches further out than a square or a hex, and none of its faces hangs over. A flat tab would reach as far but needs half a turn for each stroke. The key's hole is a star of two triangles. A plain triangle would need 120° for each stroke, and beside some screws the lever only swings through 90°.
 

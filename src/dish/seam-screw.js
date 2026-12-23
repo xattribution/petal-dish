@@ -252,16 +252,15 @@ export function keySolid() {
         ),
       ),
     ]),
-    // a little wider at its mouth, to find the triangle
-    hole = [0, PI].map((turn) =>
-      hullPoints(
-        [
-          [end, K.play],
-          [rim - 0.5, K.play],
-          [rim + 0.01, K.play + 0.5],
-        ].flatMap(([z, grow]) => triangle(grow, S.corner + grow, turn).map(([x, y]) => [x, y, z])),
-      ),
-    );
+    // straight walls, so that the triangle bears over its whole height, and a flare at the mouth to find it: two hulls,
+    // because one over both would run straight from the hole's end to the mouth
+    flare = 0.5,
+    wedge = (turn, ...rows) =>
+      hullPoints(rows.flatMap(([z, grow]) => triangle(grow, S.corner + grow, turn).map(([x, y]) => [x, y, z]))),
+    hole = [0, PI].flatMap((turn) => [
+      wedge(turn, [end, K.play], [rim + 0.01, K.play]),
+      wedge(turn, [rim - flare, K.play], [rim + 0.01, K.play + flare]),
+    ]);
   return body.subtract(unionAll(hole));
 }
 // The petal's thread between z = a and b, with a 45° mouth at both ends that also takes the first layer's flare.
