@@ -137,7 +137,7 @@ In the 3D view, drag to orbit, use the middle button or Shift to pan, and scroll
 
 ## Status and limits
 
-This is an **engineering prototype**. Every strength, gain and polarization figure is calculated, and nothing here is a load, weather or RF rating. Test prints of earlier revisions fit as designed. Nothing of revision 13 has been printed yet, and the geared drive, polarizers, feed collar, wedge keys, collector and tripod have never been printed. Printed plastic needs a conductive finish and a proper RF feed before it works as an antenna. Parts of interface revision 13 do not mate with older kits, so export and print the whole kit after changing settings. PETG is fine for indoor fit tests. Use ASA outdoors, printed in an enclosure.
+This is an **engineering prototype**. Every strength, gain and polarization figure is calculated, and nothing here is a load, weather or RF rating. Petals of an earlier revision were printed and assembled with bolts; its snap clips did not hold. Nothing of revision 13 has been printed yet, and the geared drive, polarizers, feed collar, wedge keys, collector and tripod have never been printed. Printed plastic needs a conductive finish and a proper RF feed before it works as an antenna. Parts of interface revision 13 do not mate with older kits, so export and print the whole kit after changing settings. PETG is fine for indoor fit tests. Use ASA outdoors, printed in an enclosure.
 
 ## Develop
 
@@ -157,7 +157,7 @@ The sources live in `src/`; `dist/` holds only build output.
 
 | Folder | What is in it |
 |---|---|
-| `src/core/` | Settings with their limits and help text, codes, joints, the solid kernel, meshes. No DOM, no part shapes |
+| `src/core/` | Settings with their limits and rules, codes, joints, the solid kernel, meshes. No DOM, no part shapes |
 | `src/dish/` | Petals, hub, seams, rim, ribs |
 | `src/feed/` | Optics, polarizers, rods and feed holders |
 | `src/mount/` | Base, yoke, geared drive, tripod, load figures |

@@ -19,6 +19,8 @@ The sun-noise test is the best value. It needs only the receiver, and it checks 
 
 ## Next
 
+**One new joint between petals, and a feed support that leaves the petals alone.** Under way: see D-14 and D-15 in [DECISIONS.md](DECISIONS.md) and the newest entry in [WORKLOG.md](WORKLOG.md). Done when a 500 mm dish goes together without seam screws, every petal of a ring is the same part, and a printed fit test confirms it.
+
 **Fine azimuth.** Elevation now has a gear; azimuth is still turned by hand and clamped. A 500 mm dish at 12 GHz has a 3.5° beam and loses half a decibel at 0.7° off, which is about 3 mm at the rim. The same worm can drive a ring gear under the yoke, with a clutch so the dish can still be swung round quickly. Done when both axes can be set to 0.1° with one hand.
 
 **Aim from a satellite name.** Pick a satellite, give a position, and get azimuth, elevation and skew for the scales on the mount and the feed collar, along with the hand to set on the polarizer. The math is short and works offline. PETAL Locate already covers finding a position.

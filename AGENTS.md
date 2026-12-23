@@ -36,7 +36,14 @@ npm run docs                   # the default guides in docs/DEFAULT-*.md
 npm run golden -- save         # before a refactoring; `npm run golden` afterward lists every part that changed
 ```
 
-`npm run test:pdf`, `test:hosting`, `test:scad`, `test:collector` and `test:feed-envelope` cover the manual, the installer, the SCAD snapshot, the collector's rays and the feed parts. They need Python, and `test:scad` needs OpenSCAD.
+More checks: `npm run test:pdf` (manual), `test:hosting` (installer; downloads Caddy once) and `test:feed-envelope` (feed parts) need Python with numpy, trimesh and manifold3d. `test:scad` (SCAD snapshot) needs OpenSCAD. `test:collector` (the collector's rays) needs only Node.
+
+To see how a shape prints, write the parts in their print position and scan them for overhangs:
+
+```bash
+node scripts/export-parts.mjs '{"diameter": 500, "bedX": 325, "bedY": 320}'   # to tmp/print
+python3 scripts/check-printability.py tmp/print/petal-*.stl
+```
 
 ## Rules that are easy to break
 
@@ -44,18 +51,18 @@ npm run golden -- save         # before a refactoring; `npm run golden` afterwar
 - **`dist/` is generated and committed.** The Linux installer and the Docker image serve it as it is in the repository. After changing `src/`, run `npm run build` and commit `dist/` and `src/core/version.js` with it. Never edit `dist/` by hand.
 - **Codes are forever.** A design code (`P1.…`) must load as the same design in every later version. In `src/core/config.js` no value in `BASE` and nothing in `DICT` may change. A new setting enters `BASE` with the value that reproduces the designs made before it existed.
 - **Settings live in one table**, `PARAMS` in `src/core/params.js`: default, range, unit, when it applies and which meshes it can reach (`affects`). A wrong `affects` serves a stale mesh. `tests/memo.test.mjs` builds every setting warm and cold to catch that.
-- **Petals print standing on one seam flange.** Nothing may stick out of that face, and no face may lean more than about 45° without support. Check new shapes with `scripts/check-printability.py`. The geometry is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#how-a-petal-prints).
+- **Petals print standing on one seam flange.** Nothing may stick out of that face, and no face may lean more than about 45° without support. Check new shapes as shown above. The geometry is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#how-a-petal-prints).
 - **Parts that mate have a revision.** Raise `INTERFACE_REVISION` in `src/core/interface.js` when old and new petals, hubs or joints no longer fit each other, and say so in the release text.
 - **Calculated is not measured.** Nothing of the current revision has been printed or load-tested. Texts say "calculated". Never write that something holds, fits or works unless a person printed it, and record what they found in `docs/DECISIONS.md`.
-- **Generated or huge files:** do not print `dist/app.bundle.js`, `dist/*.html` or `src/mount/mount-meshes.js` to a terminal.
-- **README.md:** the line that links Self-hosting and the heading "Status and limits" after it are left alone until the PETAL Locate pull request is merged, so that it merges cleanly.
+- **Generated or huge files:** do not print `dist/app.bundle.js`, `dist/*.html` or any `src/**/*-meshes.js` to a terminal.
+- **README.md:** the line that links Self-hosting and the heading "Status and limits" after it are left alone until [pull request 18](https://github.com/xattribution/petal-dish/pull/18) (PETAL Locate, a separate tool) is merged, so that it merges cleanly.
 
 ## How the owner wants it
 
 These come from real feedback. They outrank general advice.
 
 - **Less hardware is better.** Fewer bought parts, fewer kinds of parts, nothing fiddly. A joint has to pull parts together, not hope they fit.
-- **Clean and obvious in the hand.** The owner printed the snap clips and called them and the levers janky. They are gone. Do not bring them back.
+- **Clean and obvious in the hand.** The owner printed the snap clips and called them and the toggle levers janky. They are being removed; until that lands, this branch still contains them (`seamJoint` 1 to 4). Do not extend them or bring them back.
 - **Every petal of a ring is the same part**, and nothing is drilled through the reflecting face.
 - **Show, do not tell.** The page has no explaining paragraphs. Help sits behind an (i). Results are drawings and numbers.
 - **Look:** selected things are filled solidly. Colors are CSS variables. No stripe along the left edge of a row or card, no gold or amber, no tinted half-selected states, no product name as a page heading, no wall of chips or cards. It must work on a folding phone, closed and open.
@@ -67,6 +74,7 @@ These come from real feedback. They outrank general advice.
 2. **Write the test that fails first** when you fix a bug. Never skip or weaken a test to get green.
 3. **Change one thing per commit**, with a message that says what is different for the person using it.
 4. **Verify in the real page** (`dist/petal-6.0-offline.html` in a browser), not only in tests.
-5. **Leave a trail.** Before you stop, add an entry to `docs/WORKLOG.md`, and to `docs/DECISIONS.md` if you decided something. Say what you did not check.
+5. **Deliver.** Commit to the branch named in the newest work log entry and push it. The owner merges pull requests, nobody else. Never force-push.
+6. **Leave a trail.** Before you stop, add an entry to `docs/WORKLOG.md`, and to `docs/DECISIONS.md` if you decided something. Say what you did not check.
 
 If you have access to the owner's CrewBridge knowledge base, the project's home there is the note **Makani Specter _Index**. The files in this repository are the source; the notes there summarize them and say who is working on what.

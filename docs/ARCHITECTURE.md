@@ -20,8 +20,8 @@ flowchart LR
 
 | Step | Code | What it does |
 |---|---|---|
-| Settings | `src/core/params.js` | One table (`PARAMS`) with every setting. `validate()` throws a `SettingError` with the field and a value that would work |
-| Codes | `src/core/config.js` | A design as text (`P1.…`) and its short ID. The ID leaves out where the dish points |
+| Settings | `src/core/params.js` | One table (`PARAMS`) with every setting. `validate()` throws a `SettingError` with the field and, where there is one, a value that would work. Help texts are in `src/app/form-layout.js` |
+| Codes | `src/core/config.js` | A design as text (`P1.…`) and its short ID. The ID leaves out the aim: azimuth, elevation, polarization and feed angle (`AIM`) |
 | Plan | `src/dish/plan.js` | Tries petal and ring counts, estimates plates from quick outlines, packs the best ones for real |
 | Petals, hub | `src/dish/petal.js`, `flange.js`, `hub.js`, `datums.js`, `stiffeners.js` | Solids. `datums.js` holds the heights and holes that parts share |
 | Joints | `src/core/connections.js`, `src/dish/seams.js` | Which joint each seam has. Every joint can be set on its own |
@@ -37,38 +37,55 @@ flowchart LR
 
 `build(settings)` returns `m`:
 
-- `m.p`: the settings, complete and validated. `m.layout`: `{n, rows}`.
-- `m.parts`: one entry per different part: `id`, `name`, `kind` (`panel`, `hub`, `feed`, `mount`, …), `qty`, `mesh` (as assembled), `output` (as printed, on the bed), `spec`.
-- `m.instances`: where each copy sits in the dish: `part`, an angle `a`, sometimes a `matrix`.
-- `m.plates`: `placements` with `copy`, `x`, `y`, `yaw`.
-- `m.feed`, `m.mount`, `m.warnings`, `m.bolts`.
+- `m.p`: the settings, complete and validated. `m.layout`: `{n, rows}`: petals per ring and rings.
+- `m.parts`: one entry per different part: `id`, `name`, `kind` (`panel`, `hub`, `feed`, `mount`, …), `qty`, `mesh` (as assembled), `output` (as printed, with the breakaway wall), `print` (the same without it), `spec`.
+- A petal's `spec.flanges[]` says where its joints are: `frame` `{o, e, v}`, `start`, `end`, `stations` (mm along `e`), `levels` (z), `male`, `family` (`radial` or `ring`), `joint`, `bolt`.
+- `m.instances`: one entry per copy: `part` (the object, not its id), an angle `a` in radians about z, sometimes a `matrix` that is applied before it. Mount parts are in the mount's own frame. `scenePoint()` in `src/core/scene.js` gives the final place of a point of any part.
+- `m.plates`: `placements` with `part`, `copy`, `x`, `y`, and `yaw` in degrees.
+- `m.feed`, `m.mount`, `m.warnings`, and `m.bolts`: seam bolts plus one hub screw per petal.
 
 A mesh is `{v: [[x, y, z], …], f: [[a, b, c], …]}` in millimeters. `src/core/solid.js` wraps the Manifold kernel. WASM memory is not garbage collected, so solids are made inside `solidScope()`, which frees them at the end.
 
 ## Coordinates
 
 - **Dish:** z along the axis, 0 at the vertex of the parabola, positive toward the focus. The reflecting face is `z = r² / 4F`.
-- **Seam:** a flange has an origin `o`, a direction `e` along the seam (away from the hub), and `v` across the seam into its own petal.
+- **Seam:** a flange has an origin `o`, a direction `e` along the seam, and `v` across the seam into its own petal. A **radial** seam runs from the hub to the rim, and `e` points away from the hub. A **ring** seam lies between two rings, and `e` runs around the dish.
 - **Station** (one fastening point on a seam): X across the seam into the petal, Y toward the shell, U along the seam. `stationFrame()` in `seams.js` turns it into dish coordinates.
 
 ## How a petal prints
 
 This decides most shapes. With n petals and h = 180°/n:
 
-- The petal stands on one of its two seam faces, the **bed side** (`male: false`). That whole face is the first layer. Pockets in it are fine. Anything that sticks out of it is impossible.
-- The other seam face, the **upper side** (`male: true`), leans. Its outward normal stands 2h away from straight up: 60° for 6 petals, 45° for 8, 22.5° for 16.
-- Going outward along the upper seam climbs by sin 2h. So a lip on the rim side of a pocket in that face is a ceiling, and one on the hub side is not.
-- A face prints without support when its normal points down by less than about 45° (`n.z ≥ -0.68` in the code). Short bridges between two walls are fine.
+- The petal stands on one of its two radial seam faces, the **bed side** (`male: false`). That whole face is the first layer. A pocket in it is fine if its ceiling spans at most 10 mm one way or is sloped. Anything that sticks out of it is impossible.
+- The other radial seam face, the **upper side** (`male: true`), leans. Its outward normal stands 2h away from straight up: 60° for 6 petals, 45° for 8, 22.5° for 16.
+- A *ceiling* is a face that points down in print. It prints without support when it leans at most about 45° from vertical. `flange.js` aims for a normal with `n.z ≥ -0.68`. `check-printability.py` flags faces below -0.717, but lets small ones pass down to 61° from vertical, and flat bridges up to 10 mm between two walls.
+- **Undercuts in the upper face.** Going outward along the seam climbs by sin 2h. The underside of a lip that is parallel to the face has `n.z = -cos 2h`: -0.50 for 6 petals, -0.71 for 8 (the limit), -0.81 for 10, -0.92 for 16. On the hub side of a pocket a sloped lip prints for every count, and it grows out of the wall. On the rim side it starts in mid-air at its free edge. The pocket's own rim-side end has `n.z = -sin 2h` (-0.87 for 6, -0.71 for 8) and has to be sloped as well.
+- **Ring seams** stand almost upright: along the seam the climb is cos(h ± h/2), 0.83 to 0.98 for 8 petals. The upper end of a pocket there is a ceiling and needs a slope or a roof. On a ring seam `male: true` is the outer edge of the inner ring and `male: false` the inner edge of the outer ring; neither lies on the bed.
 - Printers shrink differently in height and width. In this position that changes the petal's angle, and the errors add up to a gap at the rim. The setting *Petal Z scale* and the sector gauge in the fit tests correct it.
 
 ## Assembly limits
 
-- With one ring, a dish can be built as two halves that are then pushed together square-on, because opposite seams lie in one plane.
-- With two or more staggered rings, an outer petal slides in radially, at an angle h to its seams. Features that stick out across a seam must allow that slide. Parts pushed in from the back afterward have no such limit.
+- With one ring, the last two seams close by pushing two finished halves straight together, because opposite seams lie in one plane. So a joint may stick out across the seam.
+- With two or more staggered rings, an outer petal slides in radially, at an angle h to its seams. A joint that sticks out across a seam must allow that slide. Parts pushed in from the back afterward have no such limit.
 
 ## Speed and memory
 
-The dish, the feed and the mount are each kept between builds, keyed on the settings that can reach them (`src/core/memo-keys.js`, from `affects`, `when` and `only` in the settings table). Turning the dish or changing the plates does not rebuild petals.
+The dish, the feed and the mount are each kept between builds, keyed on the settings that can reach them (`src/core/memo-keys.js`, from `affects`, `when` and `only` in the settings table). Turning the dish, moving parts between plates or changing the gap on a plate does not rebuild petals. Changing the size of the printer does, because the split into petals depends on it.
+
+## Adding or changing a joint between petals
+
+A joint reaches far. These places know about it:
+
+| Part of the job | Files |
+|---|---|
+| Setting and codes | `src/core/params.js` (`seamJoint`), `connections.js` (allowed values), `config.js` (`PRINT_KEYS` if it has loose parts, `BASE` for new settings), `interface.js` if parts stop mating |
+| Shape in the petal | `src/dish/flange.js`, `petal.js` (`ribKeepOut`), `plan.js` (flange depth in the estimate); a new file for a loose part |
+| Fitting on the dish | `src/build.js` (one joint throughout) and `installConnections()` in `src/dish/seams.js` (joints set one at a time) |
+| Test print, lists, words | `src/dish/coupons.js`, `hardware.js`, `warnings.js`; in `src/export/`: `fastening`, `guide`, `manual`, `exports`, `hardware-list`, `filament`, `print-settings`, `draw` |
+| Page | in `src/app/`: `form-layout.js` (`SEAM_JOINTS`), `icons.js`, `design-facts.js`, `part-colors.js` |
+| Tests | `connections`, `seam-bolts`, `structure`, `rings`, `integration`, `params`, `kit`, `memo`; `scripts/golden.mjs`, `fuzz.mjs`, `check-ui.cjs` |
+
+`seamJoint` values so far: 0 bolts, 1 snap clips, 2 bolts and clips, 3 levers (the owner's "toggles"), 4 wedge keys (a T-key and a wedge). 1 to 4 are being removed. Do not give their numbers to anything else: old codes contain them.
 
 ## The page and its worker
 

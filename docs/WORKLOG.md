@@ -10,17 +10,17 @@ What was done, why, how it was checked, and what is open. Newest first. Add an e
 
 **Done so far**
 
-- Clips, levers and T-key wedges are removed from the sources on a side copy. Six bolted designs come out identical to before, part by part. Tests, documents and pictures still describe the old joints; they change together with the new joint.
-- These documents.
+- Clips, levers and wedge keys are removed from the sources in a local copy (branch `strip-joints`, not pushed, because tests and old codes do not work there yet). It lands here together with the new joint. Six bolted designs came out identical: every mesh, plate and screw count, compared by hash. This branch still contains the old joints.
+- These documents, corrected after an agent without any background read them against the code. `scripts/export-parts.mjs` writes the parts in print position.
 
-**Running:** five designs for the joint and three for the feed support, each with solids, print checks and loads, then judged by reviewers who try to break them. Requirements and candidates: D-14 and D-15.
+**Running:** five designs for the joint (four named ones and one free) and three for the feed support (rim, hub, free), each with solids, print checks and loads, then judged by reviewers who try to break them. Requirements and candidates: D-14 and D-15.
 
 **Next**
 
-1. Pick a joint, check its lips and pocket with a stress model, build it into the flanges, with a fit test and the bolt as a fallback at the same spot.
+1. Pick a joint, check its lips and pocket with a finite element model (gmsh and scikit-fem) at 300 N per point, stress to stay below 10 MPa for good and with a factor of 2 to breaking across layers, build it into the flanges, with a fit test and the bolt as a fallback at the same spot.
 2. Pick the feed support per layout and build it, so that every petal of a ring is the same part.
 3. Old codes load and say what their joints became. Raise the interface revision if bolted petals change.
-4. Update tests, guides, pictures and the page, then run every check in [VALIDATION.md](VALIDATION.md).
+4. Update tests, guides, pictures and the page, then run `npm test`, `test:ui`, `test:pdf`, `test:scad`, `test:hosting`, `test:collector`, `test:feed-envelope`, `fuzz` and `format:check`, and record the results in [VALIDATION.md](VALIDATION.md).
 
 ## 2026-12-22: version 6.0
 
@@ -46,6 +46,6 @@ What was done, why, how it was checked, and what is open. Newest first. Add an e
 - An estimate must be confirmed by the real thing before it is shown as an answer.
 - A joint that looks right on paper is not a joint. Print the fit test first.
 
-## 2026-11: revision 12
+## 2026-11: still interface revision 12
 
 Wedge keys, the petal Z scale with its sector gauge, tripod sockets, the first overhaul of the page, and a design review that first explained why the snap clips do not hold. See [DESIGN-REVIEW.md](DESIGN-REVIEW.md).
