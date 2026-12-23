@@ -104,6 +104,13 @@ export const BASE = Object.freeze({
   plasticEr: 2.75,
   filament: 0,
 });
+// Settings of earlier versions. Their codes still load: what one of these said is left out without a word, because the part
+// it shaped is gone. BASE keeps their values, so an old code still says what it left out.
+export const RETIRED = Object.freeze(['clipFit', 'clipDetent', 'clipMaterial', 'clipAllowableStrain']);
+// Seam methods of earlier versions, by the value of seamJoint, and what a design that had them gets now. The numbers are
+// never used again.
+export const OLD_SEAMS = Object.freeze({ 1: 'snap clips', 2: 'bolts or snap clips', 3: 'seam levers', 4: 'wedge keys' });
+const NEW_SEAM = 0;
 // Preset deflate dictionary: the text codes are made of, most common last. It roughly halves a typical code.
 const DICT = new TextEncoder().encode(
   '"segmentGoal":"rootBolt":"mountBolt":"jointBolt":"clampBolt":"standBolt":"legBolt":"rootSeat":"mountSeat":"headSeat":"nutSeat":"standSeat":"hubFloat":"rodClearance":"feedPayload":"phaseUnits":"autoSecondary":"secondaryWaves":"phaseOffset":"secondaryPosition":"backFocus":"collectorDiameter":"collectorAngle":"bowlDiameter":"mastDiameter":"legDiameter":"legSplay":"insertDiameter":"clipFit":"clipDetent":"clipMaterial":"clipAllowableStrain":"margin":"gap":"resolution":"rearStyle":"facetSize":"packPlates":"staggerRings":"plateGap":"seamBolt":"hubFlat":"rootThrough":"mountThrough":"mountArcLock":"mountSides":"mountBase":"azimuth":"elevation":"frequencyGHz":"rodDiameter":"feedLegs":"thickness":"sectors":"rows":"seamJoint":"c":{"families":{"radial":{"seamBolt":3,"seamJoint":"joints":{"roots":{"mounts":{"ring":{"pl":[["petal-1-mount:1",1,["petal-2:1",1,["hub:1",1,["mount-yoke:1",["feed-carrier:1",["clip:1",["seam-lever-","s":["clip","feed","lever","mount"],"fd":0.42,"feedMode":1,"mountMode":1,"diameter":600,"diameter":1000,"bedX":325,"bedY":320,"bedZ":325},"bedX":300,"bedY":300,"bedZ":330},"p":{"bedX":300,"bedY":300,"bedZ":330,"diameter":{"a":"5.3","p":{"bedX":',
@@ -293,20 +300,32 @@ export function readConfig(input) {
   if (/\bP1(\.|$)/i.test(text)) throw damaged();
   throw Error('Paste a PETAL code, a link with one, or a configuration file.');
 }
-// Settings to build from a configuration (validated), its hand arrangement, and any settings this version lacks.
+// Settings to build from a configuration (validated), its hand arrangement, any settings this version lacks, and the names
+// of the seam methods that are gone (`replaced`).
 export function resolveConfig(cfg) {
   const params = { ...defaults };
   for (const k in BASE) if (k in defaults) params[k] = BASE[k];
-  const unknown = [];
+  const unknown = [],
+    replaced = new Set();
   for (const [k, v] of Object.entries(cfg.p))
     if (k in defaults) params[k] = v;
-    else unknown.push(k);
+    else if (!RETIRED.includes(k)) unknown.push(k);
   if (cfg.c) params.connections = structuredClone(cfg.c);
+  for (const seam of [
+    params,
+    ...Object.values(params.connections?.families ?? {}),
+    ...Object.values(params.connections?.joints ?? {}),
+  ])
+    if (OLD_SEAMS[seam.seamJoint]) {
+      replaced.add(OLD_SEAMS[seam.seamJoint]);
+      seam.seamJoint = NEW_SEAM;
+    }
   params.printSelection = Object.fromEntries(PRINT_KEYS.map((k) => [k, !(cfg.s || []).includes(k)]));
   validate(params);
   return {
     params,
     rows: cfg.pl ? cfg.pl.map(([copy, plate, x, y, yaw]) => ({ copy, plate, x, y, yaw })) : null,
     unknown,
+    replaced: [...replaced],
   };
 }

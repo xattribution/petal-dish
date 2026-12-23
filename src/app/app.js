@@ -571,13 +571,14 @@ function prepare(text) {
   const cfg = readConfig(text);
   return { cfg, ...resolveConfig(cfg) };
 }
-async function load({ cfg, params, rows, unknown }) {
+async function load({ cfg, params, rows, unknown, replaced }) {
   fillForm({ params, rows });
   edited(null);
   const m = await generate();
   if (!m) throw Error(problem?.text || 'This design does not build.');
   const text = [`Loaded ${shown.id}.`];
   if (unknown.length) text.push(`Left out ${unknown.join(', ')}, which this version does not have.`);
+  if (replaced.length) text.push(`Its ${replaced.join(' and ')} became bolts: this version no longer has them.`);
   if (cfg.noArrangement || (rows && !m.manualPacking)) text.push('The plates were packed again.');
   if (configId(cfg) !== shown.id) text.push(`Its ID was ${configId(cfg)} where the code was made.`);
   text.push(start.printerDifference(params));
