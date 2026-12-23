@@ -51,12 +51,13 @@ const cases = [
   ],
   ['rings', { diameter: 600, rows: 2 }],
 ];
-// The strings of a PDF, page after page, without where they stand.
+// The strings of a PDF, page after page, without where they stand. A compressed page may end in any byte, also in a
+// carriage return, so only the line feed before "endstream" is not part of it.
 const strings = (pdf) =>
   [
     ...Buffer.from(pdf)
       .toString('latin1')
-      .matchAll(/stream\r?\n([\s\S]*?)\r?\nendstream/g),
+      .matchAll(/stream\r?\n([\s\S]*?)\nendstream/g),
   ]
     .map(([, stream]) => inflateSync(Buffer.from(stream, 'latin1')).toString('latin1'))
     .flatMap((page) =>
