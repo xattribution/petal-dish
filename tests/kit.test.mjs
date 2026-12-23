@@ -410,7 +410,7 @@ for (const [name, o, check] of [
       ])
         assert(bambu.includes(`key="${key}" value="${value}"`), `${key} ${value}`);
       assert.equal(text(inner['Metadata/Slic3r_PE_model.config']).match(/layer_height/g).length, 1, 'the disc alone');
-      assert.match(readme, /\| feed-disc \| ASA \| 4 \| 100% \|/);
+      assert.match(readme, /\| (feed-leg, )?feed-disc \| ASA \| 4 \| 100% \|/);
       assert(readme.includes(`feed-disc takes ${layer} mm layers`) && pdf.includes(`${layer} mm layers`));
       assert(text(f['FEED-SUPPORT.md']).includes(`layer height to ${layer} mm`), 'the feed guide says the same');
       assert.equal(
@@ -428,7 +428,9 @@ for (const [name, o, check] of [
         /washers and nuts sit on top of the foot, and the Ø10 mm seats in the hub front under it stay empty/,
       );
       assert(!/front seats|seats 5 mm deep in the hub front for the washers/.test(g), 'one place for the nuts');
-      assert(pdf.includes('lower hole datum') && pdf.includes('upper hole datum') && !/endpoint/.test(pdf));
+      assert(
+        pdf.includes('Legs / feed placement') && pdf.includes(`${q.feed.legCount} printed legs, a crown and a cap`),
+      );
     },
   ],
   [
