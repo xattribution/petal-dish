@@ -427,7 +427,7 @@ export function instructionPDF(m, { sections, reflector, hardware }) {
     },
     B,
   );
-  if (m.connectionCounts) {
+  if (m.p.connections) {
     page('Connection map / matching variants');
     text(
       'Keep variant petals at these azimuths. Each seam lists its two matching pieces. CONNECTIONS.csv contains the same joint map.',

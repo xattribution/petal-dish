@@ -427,7 +427,7 @@ export const PARAMS = {
   },
   // The petals' records name the size at every seam, also where the method has no bolt.
   seamBolt: {
-    def: 3,
+    def: 4,
     values: [3, 4],
     affects: ['dish', 'seams'],
     when: (p) => anySeam(p, [0]),

@@ -159,7 +159,7 @@ export function manifest(m) {
     mount_bcd_mm: 60,
     mount: m.mount || { enabled: false },
     seam_fastening: f.methods.length > 1 ? 'mixed' : SEAM_MODES[f.methods[0]],
-    seam_methods: m.connectionCounts
+    seam_methods: m.p.connections
       ? Object.fromEntries(
           f.methods.map((k) => [
             SEAM_MODES[k],
@@ -304,7 +304,7 @@ const fitTestReadme = (m, f, drive) => {
     parts.push(
       `## Bolts\n\nJoin seam-bolt strips A and B with one ${and(seamSizes(f).map((s) => 'M' + s))} screw, two washers and a nut. The nut must reach its seat with the wrench you have.`,
     );
-  if (m.connectionCounts) parts.push('CONNECTIONS.csv says which seam takes which.');
+  if (m.p.connections) parts.push('CONNECTIONS.csv says which seam takes which.');
   if (drive) parts.push(driveTestGuide());
   return `# Fit test\n\n${parts.join('\n\n')}\n`;
 };
