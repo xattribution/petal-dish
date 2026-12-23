@@ -1329,6 +1329,11 @@ kbd {
   .bottom .gap {
     display: none;
   }
+  /* the bar scrolls sideways: what belongs to the view at hand comes first */
+  .bottom .explosion {
+    order: -1;
+    flex: none;
+  }
   .bottom button {
     white-space: nowrap;
     flex: none;

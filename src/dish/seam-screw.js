@@ -37,7 +37,14 @@ export function seamStations(p, start, end, { onBoss, rim, clear, first, most })
     last = rim ? end - clear : end,
     count = Math.max(1, Math.ceil((last - from) / S.span - 1e-9) - (rim ? 0 : 1)),
     step = (last - from) / (rim ? count : count + 1);
-  return Array.from({ length: count }, (_, i) => Math.min(Math.max(first, from + step * (i + 1)), most));
+  const all = Array.from({ length: count }, (_, i) => Math.min(Math.max(first, from + step * (i + 1)), most)),
+    kept = [all.pop()];
+  // From the outside in: where the seam is hardly long enough for one more, it would stand on its neighbor and is left out.
+  while (all.length) {
+    const s = all.pop();
+    if (kept[0] - s >= 3 * S.head) kept.unshift(s);
+  }
+  return kept;
 }
 // The closest to the dish axis a screw can sit on a radial seam. Turned all the way out, its tip is still over the gusset
 // under its seat, and its knob before the boss and the foot on the petal's other flange, which stands at the angle `open`, a
@@ -59,7 +66,8 @@ export function firstScrew(open, focal) {
 }
 // The furthest out a screw can sit on a radial seam that ends at a seam between rings (`end`, along the seam): the threaded
 // bosses of that seam stand on the same petal, and the knob has to pass them on its way in. `bosses`: where they stand, as
-// {at: [along, across], e: [along, across]}, a point on the ring seam and its direction away from the radial seam.
+// {at: [along, across], e: [along, across], threaded}, a point on the ring seam and its direction away from the radial seam;
+// where that seam is bolted, a nut and the end of a bolt stand there instead.
 export function lastScrew(end, bosses) {
   const half = S.head + 0.6,
     // from the seated knob's face to its end when the screw is out
@@ -78,15 +86,11 @@ export function lastScrew(end, bosses) {
           return Math.max(...on(a)) > Math.min(...on(b)) && Math.max(...on(b)) > Math.min(...on(a));
         }),
       ),
-    stands = bosses.map(({ at, e }) => {
+    stands = bosses.map(({ at, e, threaded }) => {
       // into the petal, away from the ring seam; on the side away from the radial seam the boss has a 45 degree ramp
-      const point = (u, t) => [at[0] + u * e[0] - t * e[1], at[1] + u * e[1] + t * e[0]];
-      return [
-        point(-S.bossR, 0),
-        point(S.bossR + 7, 0),
-        point(S.bossR + 7, S.boss + 0.4),
-        point(-S.bossR, S.boss + 0.4),
-      ];
+      const point = (u, t) => [at[0] + u * e[0] - t * e[1], at[1] + u * e[1] + t * e[0]],
+        [near, far, deep] = threaded ? [S.bossR, S.bossR + 7, S.boss + 0.4] : [5.5, 5.5, 13];
+      return [point(-near, 0), point(far, 0), point(far, deep), point(-near, deep)];
     });
   let s = end - 12;
   while (

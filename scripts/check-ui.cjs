@@ -208,7 +208,7 @@ const OLD = {
   mixed: 'P1.gwib6RkAhTHjERoPuGLRsLYW1SVGpmYwl8CYQJeAmWhBggg8oJGQNAUMUiSzwTZBE51FbS0A',
   // snap clips and sixteen petals too narrow for a printed screw; levers in petals too large for the printer
   narrow:
-    'P1.gwib6RnAhKFpxjsvPwnNK8amQANBnnYGZtBEkGeg3nYpyiyD-LsoM9cJWMCAYxvI9gGGJFQ4uLSgIL8IGPMgLjgJARlICQLMg6YxQzMQB6mcBElC9INzjIEeMPShAkGZSVCzIPzwxByQBj1zHeT0a6QHDOqSzLxUj9TM9AygdQYwgYDMkmRgBgEaCOKFZ6aAsothbS0A',
+    'P1.gwib6RnAhKFpxjsvPwnNK2CzQZ52BmbQRJBnoN52Kcosg_i7KDPXCVjAgGMbyPYBhiRUOLi0oCC_CBjzIC44CQEZSAkCzIOmMUMzEAepnARJQvSDc4yBHjD0oQJBmUlQsyD88MQckAY9cx3k9GukBwzqksy8VI_UzPQMoHUGMIGAzJJkYAYBGgjihWemgLKLYW0tAA',
   tooLarge:
     'P1.gwib6RnAhKFpxjsvPwnNK5Ygs0GedgZm0ESQZ6DedinKLIP4uygz1wlYwIBjG8j2AYYkVDi4tKAgvwgY8yAuOAkBGUgJApw8oGnMDMRGKiZBKiHawRnGQA8Y-FCBoMwkqFEQfnhiDkiDnrkOcvI10gOGdElmXqpHamZ6BtA2A5hAQGZJMjB_AA0E8cIzU0C5xbC2FgA',
   oneSeam:
@@ -998,8 +998,8 @@ const SECTIONS = {
     await wait(20);
     await p.settle();
     p.valid();
-    assert.match(p.message(), /Its snap clips became bolts: its petals are too narrow for printed screws\./);
-    assert.deepEqual([p.$('seamJoint').value, p.text('model-title')], ['0', '350 mm, 16 petals']);
+    assert.match(p.message(), /Its snap clips became bolts: printed screws do not fit its petals\./);
+    assert.deepEqual([p.$('seamJoint').value, p.text('model-title')], ['0', '300 mm, 16 petals']);
     await p.press('undo');
     await p.settle();
     p.valid();

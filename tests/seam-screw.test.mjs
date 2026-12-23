@@ -33,6 +33,7 @@ const DESIGNS = [
   { ...big, diameter: 600, sectors: 12, rows: 2 },
   { ...big, diameter: 500, sectors: 14, rows: 1, rimBand: 0 },
   { ...big, diameter: 400, sectors: 16, rows: 1, fd: 0.8 },
+  { ...big, diameter: 350, sectors: 16, rows: 1 },
   { ...huge, diameter: 1200, sectors: 16, rows: 2, staggerRings: 0 },
   // tall ribs in petals just wide enough for the screws, and on a deep dish, where their sides are wide
   { ...big, diameter: 380, sectors: 12, rows: 1, ribs: 3, ribHeight: 6, ringHeight: 6 },
@@ -385,7 +386,7 @@ for (const c of [
       count = (item) => rows.filter((h) => h.item === item).reduce((sum, h) => sum + h.quantity, 0);
     assert.deepEqual(
       ['external mount screw', 'external mount nut', 'external mount washer', 'root screw', 'blind insert'].map(count),
-      [4, 4, p.mountMode ? 4 : 8, 0, 0],
+      [4, 4, 4, 0, 0],
       label,
     );
     console.log(

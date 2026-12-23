@@ -355,7 +355,7 @@ export function feedGeometry(p, layout, settle = true) {
         ? mastGeometry(p, disc.cupRim, p.feedOuter, layout.n, disc.shadowAngle)
         : null,
     plan = planLeg(p, (radius) => crownFaceFor(p, ctx, radius), count),
-    profile = legProfile(p, plan.face, plan.radius),
+    profile = legProfile(p, plan.face, plan.radius, false, plan.places.length + 1),
     stemHeight = stemFor(p, ctx, plan.radius),
     outer = layout.rows - 1,
     phase = p.staggerRings ? ((outer % 2) * Math.PI) / layout.n : 0,
@@ -688,7 +688,7 @@ function addLegs(p, g, { add, printMesh }) {
   const { places, turns } = g.leg,
     size = legSize(p.diameter),
     seated = legProfile(p, g.crownFace, g.crownRadius),
-    free = legProfile(p, g.crownFace, g.crownRadius, true),
+    free = legProfile(p, g.crownFace, g.crownRadius, true, places.length + 1),
     at = g.legs.map(({ angle }) => ({ a: angle })),
     printed = legPieces(free, places).map((s, i) => printMesh(rotateBed(s.mesh(), turns[i])));
   legPieces(seated, places).forEach((s, i) => {

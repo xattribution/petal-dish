@@ -26,6 +26,23 @@ export function seamChoice(p, frame, start, end, angle = 0) {
     ...config?.joints?.[id],
   };
 }
+// Whether a seam of one family is joined by printed screws somewhere: petal to petal (radial) or between two rings (ring).
+// `from` and `to` narrow it to the seams whose middle lies that far from the axis.
+export function screwed(p, family, from = 0, to = Infinity) {
+  const { families, joints } = p.connections ?? {};
+  if ((families?.[family]?.seamJoint ?? p.seamJoint) === 5) return true;
+  return Object.entries(joints ?? {}).some(([id, choice]) => {
+    if (choice.seamJoint !== 5) return false;
+    // the ID holds both ends in tenths of a millimeter; a radial seam points away from the axis
+    const [a, b] = id
+        .replace('seam:', '')
+        .split('/')
+        .map((q) => q.split(',').map((x) => x / 10)),
+      middle = Math.hypot(a[0] + b[0], a[1] + b[1]) / 2,
+      radial = Math.abs(a[0] * b[1] - a[1] * b[0]) < 0.02 * Math.hypot(...a) * Math.hypot(...b);
+    return radial === (family === 'radial') && middle >= from && middle <= to;
+  });
+}
 export const rootChoice = (p, index) => p.connections?.roots?.[index] ?? p.rootThrough;
 export const mountChoice = (p, index) => p.connections?.mounts?.[index] ?? p.mountThrough;
 // Whether two choices for a seam say the same. A printed screw has one size, so the bolt size beside it says nothing.

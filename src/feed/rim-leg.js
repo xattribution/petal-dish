@@ -74,7 +74,7 @@ export function legSprings(p, size, length, angle) {
 }
 // The outline of a leg whose crown has its lower face at height `face` and the given radius. `bent`: as printed, the tip
 // PRESET above its seat; otherwise as it sits on the dish.
-export function legProfile(p, face, crownRadius = CROWN.radius, bent = false) {
+export function legProfile(p, face, crownRadius = CROWN.radius, bent = false, pieces = 1) {
   const m = rimSection(p),
     { R, front, bend: C } = m,
     size = legSize(p.diameter),
@@ -102,7 +102,10 @@ export function legProfile(p, face, crownRadius = CROWN.radius, bent = false) {
   }
   const root = [rootR, z],
     k = legSprings(p, size, length, Math.atan2(u[1], -u[0])),
-    raised = Math.min(PRESET.share * length, (PRESET.lift * (u[1] ** 2 * k.along + k.bend)) / (k.bend * -u[0])),
+    raised =
+      Math.min(PRESET.share * length, (PRESET.lift * (u[1] ** 2 * k.along + k.bend)) / (k.bend * -u[0])) +
+      // the play of the joints comes on top, or it would use up what is meant to pull the hook tight
+      (JOINT.tilt * length * (pieces - 1)) / 2,
     preset = bent ? raised : 0,
     lift = (f) => (preset * f * f * (3 - f)) / 2,
     // a point of the blade: `f` of the way to its tip, `across` its center line
@@ -197,7 +200,8 @@ export function legProfile(p, face, crownRadius = CROWN.radius, bent = false) {
 // block on the rim's side gets deeper, and the wide half of the sleeve wedges on it.
 //   half     length of the block on each side     taper   how much its depth grows per mm, on the rim's side
 //   sleeve   its length    wall, fit   of the sleeve    gap   around the hook
-export const JOINT = { half: 22, taper: 0.06, sleeve: 36, wall: 2, fit: 0.2, side: 0.3, gap: 0.1 };
+//   tilt     how far (radians) the outer piece leans in the sleeve before it bears
+export const JOINT = { half: 22, taper: 0.06, sleeve: 36, wall: 2, fit: 0.2, side: 0.3, gap: 0.1, tilt: 0.0035 };
 const hookOf = (thick) =>
   thick > 6 ? { neck: 4, start: 5, end: 11, head: 7.5 } : { neck: 2.6, start: 4, end: 9, head: 5 };
 // The depth of the block at the joint, for every joint of a leg the same, so that one kind of sleeve fits all.
@@ -315,7 +319,7 @@ export function planLeg(p, faceFor, copies = 4) {
     H = p.bedY - 2 * p.margin,
     plan = (radius, places) => {
       const face = faceFor(radius),
-        bent = legProfile(p, face, radius, true),
+        bent = legProfile(p, face, radius, true, places.length + 1),
         turns = pieceOutlines(bent, places).map((points) => bedTurn(points, W, H, copies));
       return { radius, face, places, turns, fits: turns.every((t) => t.fits) };
     };

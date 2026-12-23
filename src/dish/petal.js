@@ -1,6 +1,6 @@
 // One petal: the shell cut to its sector and ring, joined with its seam flanges, stiffeners and root boss, with a gap in
 // the front lip where a feed's leg can stand. Also the signature that tells which petals of a dish with per-joint connections are identical.
-import { seamChoice } from '../core/connections.js';
+import { screwed, seamChoice } from '../core/connections.js';
 import { SEAM_BOLT } from '../core/params.js';
 import { patch, zAt } from '../core/mesh.js';
 import { solidScope, solid, cylinder, loft } from '../core/solid.js';
@@ -136,9 +136,10 @@ export function panelSolid(p, n, rows, j, angle = 0) {
     p.gap,
   );
   body = chamferSeams(body, p, h, Math.max(1, a - 5), R + 5, (s) => zAt(s, p));
+  const ringScrews = screwed(p, 'ring');
   const makeFlange = (frame, start, end, ...args) => {
     const choice = seamChoice(p, frame, start, end, angle),
-      f = flange({ ...p, ...choice }, frame, start, end, ...args);
+      f = flange({ ...p, ...choice, ringScrews }, frame, start, end, ...args);
     return { ...f, id: choice.id, family: choice.family, joint: choice.seamJoint, bolt: choice.seamBolt };
   };
   const flanges = flangeFrames(p, n, rows, j).map(([frame, start, end, ...args]) =>

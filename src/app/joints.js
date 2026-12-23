@@ -213,7 +213,7 @@ export function createJoints({ form, changed, getModel, showJoint }) {
   };
   return {
     settings() {
-      const connections = ownChoices(set, general());
+      const connections = ownChoices(set, general(), sameSeam);
       return connections ? { connections: structuredClone(connections) } : {};
     },
     restore(connections) {
@@ -229,6 +229,8 @@ export function createJoints({ form, changed, getModel, showJoint }) {
         old = select.value,
         catalog = connectionCatalog(m),
         ids = new Set(catalog.map((j) => j.id));
+      // a choice that has become the general one is none, and does not come back with the next change
+      if (settled) set = ownChoices(set, general(), sameSeam) ?? {};
       let dropped = 0;
       for (const [group, id] of [
         ['joints', (x) => x],

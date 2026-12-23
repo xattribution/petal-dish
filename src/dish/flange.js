@@ -3,6 +3,7 @@
 import { seamBolt, usesScrews } from '../core/params.js';
 import { hullPoints, loft } from '../core/solid.js';
 import { SCREW, boreLevel, firstScrew, lastScrew, seamStations, screwDepth, screwSide } from './seam-screw.js';
+import { screwed } from '../core/connections.js';
 import { rimReach } from './stiffeners.js';
 import { backZ, rowBounds } from './datums.js';
 const PI = Math.PI,
@@ -35,14 +36,19 @@ const ringStations = (start, end) => {
   const count = Math.max(1, Math.ceil((end - start) / SCREW.span - 1e-9));
   return Array.from({ length: count }, (_, i) => start + ((end - start) * (i + 0.5)) / count);
 };
-// The bosses of the ring seam at the outer end of a radial seam, as that seam sees them: [along it, across into the petal].
+// What stands in the way at the ring seam at the outer end of a radial seam, as that seam sees it: [along it, across into
+// the petal]. `threaded`: whether that seam has bosses for screws, or nuts and the ends of bolts.
 function ringBosses(p, end, h) {
   const turn = p.staggerRings ? h / 2 : h, // from the radial seam to the middle of the ring seam beside it
     b = (end + 1) * Math.cos(turn),
     half = b * Math.tan(turn),
     middle = [b * Math.cos(turn), b * Math.sin(turn)],
     e = [-Math.sin(turn), Math.cos(turn)];
-  return ringStations(-half, half).map((u) => ({ at: [middle[0] + u * e[0], middle[1] + u * e[1]], e }));
+  return ringStations(-half, half).map((u) => ({
+    at: [middle[0] + u * e[0], middle[1] + u * e[1]],
+    e,
+    threaded: p.ringScrews ?? screwed(p, 'ring'),
+  }));
 }
 // Whether printed screws find their places on the radial seams of every ring, and how far from the axis the first may sit.
 // 14 and 16 petals on a small dish leave no room to put them in, or none between two of them; and on short petals the
@@ -52,8 +58,9 @@ export function screwRoom(p, n, rows) {
     first = firstScrew(2 * h, p.diameter * p.fd);
   let why = null;
   for (let j = 0; j < rows && !why; j++) {
-    const [, start, end] = flangeFrames(p, n, rows, j)[0],
-      rim = j === rows - 1,
+    const [, start, end] = flangeFrames(p, n, rows, j)[0];
+    if (!screwed(p, 'radial', start, end)) continue;
+    const rim = j === rows - 1,
       most = rim ? end - screwRim(p) : lastScrew(end, ringBosses(p, end, h)),
       all = radialStations({ ...p, seamJoint: 5 }, start, end, { onBoss: j === 0, rampEnd: 0, D: 17, h });
     if (Math.max(first, start + SCREW.head) > (rim ? most : end - 12)) why = 'narrow';

@@ -145,33 +145,44 @@ function seamHardware(m) {
 // A clamped hub: only the four mount bolts. The same four nuts lie in the plate while the dish is put together and in the
 // back of the mount's cradle afterward; a stand of your own takes them behind it, each with a washer.
 const CRADLE = 12;
-export const clampScrew = (m) => {
-  const M = m.p.mountBolt;
-  // through the cradle to the end of the nut, which lies flush in its back
-  return m.p.mountMode ? Math.ceil(mountGrip(m) + WASHER_T[M] + CRADLE + 1.2) : mountScrew(m) + CRADLE;
-};
+// On the printed mount the bolt ends at least 5 mm behind the cradle: the nut has to catch before it is in its pocket, and
+// stay on when the bolts are opened by 4 mm to change a petal. Without it, the length that clamps the petals alone.
+export const clampScrew = (m) =>
+  m.p.mountMode ? Math.ceil(mountGrip(m) + WASHER_T[m.p.mountBolt] + CRADLE + 5) : mountScrew(m);
+// Socket heads have thread over 2 d + 12 mm at least. Whether that reaches a nut whose face lies `face` below the head.
+const threaded = (M, length, face) => length - (2 * M + 12) <= face;
 function clampHardware(m) {
   const M = m.p.mountBolt,
     mounted = Boolean(m.p.mountMode),
-    length = mountScrew(m);
+    length = stockLength(clampScrew(m)),
+    // before a mast is on, the head lies in the cap, and the nut in the plate or in the back of the cradle
+    face = hubMountGrip(m.p, m.layout.n) + WASHER_T[M] - Math.min(FASTENER[M].nutH + 0.2, 3.5),
+    short = !threaded(M, length, mounted ? face + CRADLE : face),
+    adapter = stockLength(mountScrew(m) + CRADLE);
   return [
     {
       item: 'external mount screw',
-      spec: `M${M} × ${stockLength(clampScrew(m))} ${mounted ? 'socket head' : 'for a 12 mm adapter plate'}`,
+      spec: `M${M} × ${length} socket head${short ? ', thread up to the head' : ''}`,
       quantity: 4,
-      note: `From the front through the cap, the plate and ${mounted ? 'the cradle' : 'your adapter'}. They hold the petals too: about 0.5 N·m, no more.${mounted ? '' : ` Without an adapter M${M} × ${stockLength(length)} is enough.`}`,
+      note:
+        `From the front through the cap${mounted ? ', the plate and the cradle' : ' and the plate'}. They hold the petals too: about 0.5 N·m, no more. ` +
+        (mounted
+          ? threaded(M, length, face)
+            ? ''
+            : 'With thread up to the head they also clamp the petals while the dish is off its mount.'
+          : `For a stand of your own add its thickness: M${M} × ${adapter} for 12 mm, with thread up to the head.`),
     },
     {
       item: 'external mount nut',
       spec: `M${M}`,
       quantity: 4,
-      note: `In the pockets behind the plate while you put the dish together, then ${mounted ? 'in those in the back of the cradle' : 'behind your adapter'}.`,
+      note: `In the pockets behind the plate${mounted ? ' while you put the dish together, then in those in the back of the cradle' : ', or behind a stand of your own'}.`,
     },
     {
       item: 'external mount washer',
       spec: `M${M}`,
-      quantity: mounted ? 4 : 8,
-      note: mounted ? 'One under each head.' : 'One under each head and each nut.',
+      quantity: 4,
+      note: `One under each head.${mounted ? '' : ' A stand of your own takes four more, under the nuts behind it.'}`,
     },
   ];
 }

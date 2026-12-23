@@ -19,6 +19,7 @@ import {
   hadRods,
   handRows,
 } from '../src/core/config.js';
+import { INTERFACE_REVISION } from '../src/core/interface.js';
 import { VERSION } from '../src/core/version.js';
 const ID = /^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$/,
   ALL = { feed: true, mount: true, screw: true };
@@ -301,16 +302,23 @@ for (const [text, message] of [
   assert.deepEqual(replaced, ['snap clips', 'seam levers']);
   assert.equal(cfg.p.seamJoint, 1, 'the code read stays as it was');
 }
-// Which designs had a feed on metal rods.
-for (const [cfg, old] of [
-  [{ p: { feedMode: 1 } }, true],
-  [{ p: { feedMode: 1, seamJoint: 3 } }, true],
-  [{ p: {} }, false],
-  [configOf({ ...defaults, feedMode: 1 }), false],
-  [configOf({ ...defaults, feedMode: 1, hubClamp: 0 }), false],
-  [{ p: { feedMode: 1 }, c: { families: { ring: { seamJoint: 5 } } } }, false],
-])
-  assert.equal(hadRods(cfg), old, JSON.stringify(cfg));
+// Which designs had a feed on metal rods: those whose code or parameters.json is from before revision 14.
+{
+  const now = configOf({ ...defaults, feedMode: 1, hubClamp: 0, seamJoint: 0 }),
+    parameters = { ...now.p, feedMode: 1 };
+  assert.equal(readConfig(encodeConfig(now)).revision, INTERFACE_REVISION);
+  assert.equal(
+    hadRods(readConfig(encodeConfig(now))),
+    false,
+    'a new design with a screwed hub and bolts is no old one',
+  );
+  assert.equal(hadRods(readConfig(JSON.stringify({ parameters, interface_revision: 14 }))), false);
+  assert.equal(hadRods(readConfig(JSON.stringify({ parameters, interface_revision: 13 }))), true);
+  assert.equal(hadRods({ p: { feedMode: 1 } }), true);
+  assert.equal(hadRods({ p: {} }), false);
+  // the revision is beside the design, not part of it
+  assert.equal(configId(readConfig(encodeConfig(now))), configId(now));
+}
 // The app's defaults need no code in the address bar, and they include the rim band, so their code carries it.
 assert(isBaseline(configOf({ ...defaults, printSelection: ALL })));
 {

@@ -293,9 +293,7 @@ for (const cfg of [
     total = (item) => list.filter((x) => x.item === item).reduce((sum, x) => sum + x.quantity, 0);
   assert.deepEqual(
     ['external mount screw', 'external mount nut', 'external mount washer', 'root screw'].map(total),
-    m.p.hubClamp
-      ? [4, 4, m.p.mountMode ? 4 : 8, 0]
-      : [4, m.p.mountThrough ? 4 : 0, m.p.mountThrough ? 8 : 4, m.layout.n],
+    m.p.hubClamp ? [4, 4, 4, 0] : [4, m.p.mountThrough ? 4 : 0, m.p.mountThrough ? 8 : 4, m.layout.n],
   );
   if (!m.p.mountThrough) {
     const washer = manifest(m).hardware.find((x) => x.item === 'external mount washer');
@@ -411,7 +409,8 @@ console.log('PASS unique coupons and screw orientation');
     ),
   );
   // A clamped hub: the bolt goes in from the front, with a washer under its head, through the foot of a mast, cap and plate.
-  // Behind them comes the cradle, 12 mm thick, with the nut flush in its back, or a stand with a washer and the nut on it.
+  // The nut lies in the back of the plate, or of the 12 mm cradle: there the bolt ends 5 mm or more behind it, so that the nut
+  // can be turned on and stays on when the bolts are opened by 4 mm.
   for (const o of [
     {},
     { mountBolt: 3 },
@@ -426,7 +425,7 @@ console.log('PASS unique coupons and screw orientation');
       front = bounds(m.parts.find((x) => x.id === 'hub-cap').mesh).max[2],
       head = m.feed?.mast ? front + m.feed.mast.flange : front - (p.mountSeat ? 0 : p.mountBolt === 5 ? 6 : 5),
       [washer, nut] = { 3: [0.5, 2.4], 4: [0.8, 3.2], 5: [1, 4.7] }[p.mountBolt],
-      need = head - (rootBottom(p) - 6) + 12 + washer + (p.mountMode ? 1.2 : washer + nut + 1.5),
+      need = head - (rootBottom(p) - 6) + washer + (p.mountMode ? 12 + 5 : washer + nut + 1.5),
       length = Number(row(m).spec.match(/^M\d × (\d+)/)[1]);
     assert(length >= need - 1e-6 && length < need + 6, `${JSON.stringify(o)}: ${length} mm for ${need.toFixed(1)} mm`);
     assert(row(m).note.includes('hold the petals too') && row(m).quantity === 4);

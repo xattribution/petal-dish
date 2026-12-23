@@ -510,9 +510,9 @@ function feedLengthText(m) {
   return `Put the PHASE CENTER of the feed at the focus, ${fix(m.focal)} mm from the vertex of the dish. For most open round feeds that is the mouth, or a few millimeters inside it. The feed points toward the main dish. ${g.provisional ? 'PROVISIONAL: the feed length below the crown is still 0, so the crown stands at the focus and the legs are too short. Enter the length before you print them.' : `The mouth stands ${length.toFixed(1)} mm below the underside of the crown.`} ${FEED_LENGTH_HELP} Get it right within 5 mm.`;
 }
 // How the mast's foot is held. With a clamped hub its bolts are those that hold the petals, put in from the front.
-const footText = (m, t) =>
+const footText = (m, t, g = m.feed) =>
   m.p.hubClamp
-    ? `Put the dish together first${m.mount ? ' and on its mount' : ''}, without the mast. ${m.mount ? 'Set the elevation to 90°, so that it faces up.' : 'Lay it on its back with the ends of the bolts hanging free.'} Open the four bolts of the hub from the front until the ${t.flange} mm foot of the mast fits under their washers. Set the foot over the heads, turn the mast clockwise until the bolts stop it, and tighten them again, about 0.5 N·m.`
+    ? `Put the dish together first${m.mount ? ' and on its mount' : ''}, without the mast. ${m.mount ? 'Set the elevation to 90°, so that it faces up.' : 'Lay it on its back with the ends of the bolts hanging free.'} Open the four bolts of the hub from the front until the ${t.flange} mm foot of the mast fits under their washers. Set the foot over the heads${g.collar ? `, the 0 of the cup a little counterclockwise of ${g.zeroAzimuth ? 'the side away from' : 'where'} the small notch in the front of the hub${g.zeroAzimuth ? '' : ' points'}` : ''}. Turn the mast clockwise until the bolts stop it${g.collar ? `: the 0 then faces ${g.zeroAzimuth ? 'away from' : 'the same way as'} the notch` : ''}. Tighten the bolts again, about 0.5 N·m.${m.mount ? '' : ' On a stand of your own hold the nuts behind it with a wrench.'}`
     : `Bolt the foot of the mast to the hub front with the four mount bolts. Their nuts sit on its ${t.flange} mm flange.`;
 // The mast, for the disc and the bowl.
 function mastSteps(m, seat) {

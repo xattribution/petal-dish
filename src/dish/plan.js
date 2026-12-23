@@ -24,7 +24,7 @@ const candidates = (p) =>
     .sort((x, y) => x.n * x.rows - y.n * y.rows || x.rows - y.rows);
 // What a flange needs for its bolts and tools: the depth of a ring, and the width of a petal where two rings meet.
 const MIN_RING = 66,
-  minJoint = (p) => (p.staggerRings ? 36 : 62);
+  minJoint = (p) => (p.staggerRings ? 37 : 62);
 const ringDepth = (p, n, rows) => (p.diameter / 2 - 45 / Math.cos(PI / n)) / rows,
   jointWidth = (p, n, b) => 2 * b * Math.tan(PI / n / (p.staggerRings ? 2 : 1)),
   usable = (p) => [p.bedX - 2 * p.margin, p.bedY - 2 * p.margin, p.bedZ - 2];
@@ -41,14 +41,8 @@ function layoutLimit(p, n, rows) {
     if (seam > Math.hypot(...usable(p).slice(0, 2))) return { why: 'seam', size: seam };
     if (j < rows - 1 && jointWidth(p, n, b) < minJoint(p)) return { why: 'joint', size: jointWidth(p, n, b) };
   }
-  const { families, joints } = p.connections ?? {};
-  if (
-    (families?.radial?.seamJoint ?? p.seamJoint) === 5 ||
-    Object.values(joints ?? {}).some((choice) => choice.seamJoint === 5)
-  ) {
-    const { first, fits, why } = screwRoom(p, n, rows);
-    if (!fits) return { why: 'screw', size: first, ring: why === 'ring' };
-  }
+  const { first, fits, why } = screwRoom(p, n, rows);
+  if (!fits) return { why: 'screw', size: first, ring: why === 'ring' };
   return null;
 }
 // The rear of a petal as the packer needs to see it: the shell, deepest along the edges that carry a flange or the rim
@@ -260,7 +254,7 @@ function noLayout(p) {
     reason = `With ${layout} the seam between two rings is ${Math.floor(size * 10) / 10} mm wide, and its flange and fasteners need ${minJoint(p)} mm.`;
   else if (why === 'screw')
     reason = ring
-      ? `With ${layout} a petal is so short that the threads of the seam between two rings stand in the way of the printed screw beside them.`
+      ? `With ${layout} a petal is so short that the fasteners of the seam between two rings stand in the way of the printed screw beside them.`
       : `With ${n} petals each is so narrow that a printed screw can only be put in from ${mm(size)} off the middle outward, too far for a ${p.diameter} mm dish.`;
   else if (why === 'seam')
     reason = `${even} ${layout} a seam is ${mm(size)} long. The longest that fits on this print bed is ${mm(Math.hypot(bedX, bedY))}.`;

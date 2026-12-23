@@ -1,5 +1,6 @@
 // The page: one design, shown as a form, a 3D model, a parts list and downloads. This file ties them together and holds
 // the design on screen; each area has a module of its own. The geometry runs in a worker (engine-client.js).
+import { INTERFACE_REVISION } from '../core/interface.js';
 import { VERSION, BUILD_ID } from '../core/version.js';
 import { PARAMS, defaults, limits, isAllowed, validate } from '../core/params.js';
 import { binarySTL, plateRows, manualPlates } from '../core/mesh.js';
@@ -591,7 +592,7 @@ async function load({ cfg, params, rows, unknown, replaced }) {
     rim = replaced.includes(OLD_RIM);
   let m = await put({ params, rows }),
     bolted = false;
-  // Petals can be too narrow for the printed screws that took the place of an old joint. Then bolts work.
+  // The printed screws that took the place of an old joint may not fit petals that narrow or that short. Then bolts work.
   if (!m && seams.length) {
     m = await put(resolveConfig(cfg, BOLTED), true);
     bolted = Boolean(m);
@@ -600,7 +601,7 @@ async function load({ cfg, params, rows, unknown, replaced }) {
   const old = [];
   if (seams.length)
     old.push(
-      `Its ${seams.join(' and ')} became ${bolted ? 'bolts: its petals are too narrow for printed screws' : 'printed screws: this version no longer has them'}.`,
+      `Its ${seams.join(' and ')} became ${bolted ? 'bolts: printed screws do not fit its petals' : 'printed screws: this version no longer has them'}.`,
     );
   if (rim || hadRods(cfg))
     old.push(
@@ -613,7 +614,10 @@ async function load({ cfg, params, rows, unknown, replaced }) {
   if (cfg.noArrangement || (rows && !m.manualPacking)) text.push('The plates were packed again.');
   if (configId(cfg) !== shown.id) text.push(`Its ID was ${configId(cfg)} where the code was made.`);
   text.push(start.printerDifference(params));
-  if (cfg.app && cfg.app !== VERSION) text.push(`Made with version ${cfg.app}, whose parts may differ.`);
+  if (cfg.app && (cfg.app !== VERSION || cfg.revision !== INTERFACE_REVISION))
+    text.push(
+      `Made with ${cfg.app === VERSION ? 'an earlier build of ' : ''}version ${cfg.app}, whose parts may differ.`,
+    );
   return text.filter(Boolean).join(' ');
 }
 async function open(text) {

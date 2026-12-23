@@ -8,6 +8,7 @@ import { deflateSync, inflateSync } from 'fflate';
 import { defaults, validate } from './params.js';
 import { ownChoices, sameSeam } from './connections.js';
 import { rimForLegs } from '../feed/leg-size.js';
+import { INTERFACE_REVISION } from './interface.js';
 import { VERSION } from './version.js';
 export const TAG = 'P1.';
 export const BASE = Object.freeze({
@@ -228,10 +229,13 @@ export function configId(cfg) {
 export const encodeConfig = (cfg) =>
   TAG +
   b64(
-    deflateSync(new TextEncoder().encode(canon({ a: VERSION, c: cfg.c, p: cfg.p, pl: cfg.pl, s: cfg.s })), {
-      level: 9,
-      dictionary: DICT,
-    }),
+    deflateSync(
+      new TextEncoder().encode(canon({ a: VERSION, c: cfg.c, i: INTERFACE_REVISION, p: cfg.p, pl: cfg.pl, s: cfg.s })),
+      {
+        level: 9,
+        dictionary: DICT,
+      },
+    ),
   );
 // What the PDF, manifest and SCAD snapshot record for a model.
 export function configInfo(m) {
@@ -269,6 +273,7 @@ function decodeCode(code) {
     ...(cfg.s ? { s: cfg.s } : {}),
     ...(cfg.pl ? { pl: cfg.pl } : {}),
     app: typeof cfg.a === 'string' ? cfg.a : null,
+    revision: Number.isFinite(cfg.i) ? cfg.i : null,
   };
 }
 // The configuration in a pasted code, a link that carries one, an exported configuration file, or a kit's
@@ -296,6 +301,7 @@ export function readConfig(input) {
       return {
         ...cfg,
         app: typeof j.generator === 'string' ? j.generator.replace(/^PETAL /, '').split(' ')[0] : null,
+        revision: Number.isFinite(j.interface_revision) ? j.interface_revision : null,
         noArrangement: Boolean(j.manual_packing),
       };
     }
@@ -323,13 +329,9 @@ export function readConfig(input) {
   if (/\bP1(\.|$)/i.test(text)) throw damaged();
   throw Error('Paste a PETAL code, a link with one, or a configuration file.');
 }
-// Whether a design is from when the feed hung on aluminum rods and stood on a metal tube. Its code does not say so: the
-// version in it is 6.0 before and after. A clamped hub, a printed screw and its clearance came with the printed legs, so a
-// design with a feed and none of these counts as old, even a new one with a screwed hub and bolts at every seam.
-export const hadRods = ({ p, c }) =>
-  p.feedMode > 0 &&
-  !('hubClamp' in p || 'screwPlay' in p) &&
-  ![p, ...Object.values(c?.families ?? {}), ...Object.values(c?.joints ?? {})].some((x) => x.seamJoint === NEW_SEAM);
+// Whether a configuration that was read is from when the feed hung on aluminum rods and stood on a metal tube: before
+// interface revision 14, the first that codes carry.
+export const hadRods = ({ p, revision }) => p.feedMode > 0 && !(revision >= 14);
 // Settings to build from a configuration (validated), its hand arrangement, any settings this version lacks, and what this
 // version put in the place of something else (`replaced`): the names of seam methods that are gone, and OLD_RIM. `seam` is
 // what takes the place of those methods.
