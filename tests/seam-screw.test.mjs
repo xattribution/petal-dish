@@ -2,13 +2,14 @@
 //   screws  every screw sits without cutting into a petal, stops when it is driven further, comes out by turning back and
 //           has a free way in; the thread is right-handed in every petal, and the shell in front of it stays whole; a plain
 //           M4 bolt fits with its two bushes
+//   key     it goes on behind every screw, turns with it far enough to be set back, and comes off
 //   petals  closed, one body, no overlap, and the last one slides in from outside
 //   hub     the cap presses on every petal alike, and a petal comes out once the cap is lifted
 //   codes   designs with joints that no longer exist load with printed screws
 import assert from 'node:assert/strict';
 import { build, defaults, hardwareSchedule } from '../src/dish/geometry.js';
 import { rootBottom, mountHole } from '../src/dish/datums.js';
-import { BUSH, SCREW, boltBushes, screwPlace, screwSolid } from '../src/dish/seam-screw.js';
+import { BUSH, KEY, SCREW, boltBushes, keySolid, screwPlace, screwSolid } from '../src/dish/seam-screw.js';
 import { CLAMP } from '../src/dish/hub-clamp.js';
 import { rimReach } from '../src/dish/stiffeners.js';
 import { FASTENER } from '../src/core/params.js';
@@ -96,6 +97,7 @@ for (const c of DESIGNS) {
   assert.deepEqual([p.seamJoint, p.hubClamp], [5, 1], 'printed screws and a clamped hub are the default');
   let checked = 0,
     toRim = 0,
+    least = 360,
     widest = 0;
   solidScope(() => {
     for (const part of m.parts) closed(part.mesh, `${label} ${part.id}`);
@@ -120,10 +122,27 @@ for (const c of DESIGNS) {
     assert.equal(hardwareSchedule(m).find((h) => h.item === 'printed seam screw').quantity, part.qty);
     assert(part.spares >= 2 && m.bolts === 0, label);
 
+    // the key is no part of the dish; where the page shows it, it touches nothing
+    const [shown] = m.tools;
+    assert.deepEqual(
+      [m.tools.length, shown.part.id, shown.part.installed, shown.part.qty],
+      [1, 'screw-key', 0, 1],
+      label,
+    );
+    assert(!m.instances.some((i) => i.part === shown.part), label);
+    assert(
+      hits(
+        solid(shown.part.mesh).transform((q) => localPoint(shown, q)),
+        petals,
+      ) < 0.01,
+      label + ': the key shown',
+    );
+
     // every screw where the model puts it
     const bush = boltBushes(),
+      key = keySolid(),
       body = solid(part.mesh),
-      // the screw's room when it only moves: its knob and its thread as plain cylinders
+      // the screw's room when it only moves: its head and its thread as plain cylinders
       outline = cylinder([0, 0, -SCREW.headHeight], [0, 0, SCREW.rise], SCREW.head, 48).union(
         cylinder([0, 0, 0], [0, 0, SCREW.length], SCREW.outer, 48),
       ),
@@ -227,6 +246,29 @@ for (const c of DESIGNS) {
             back += step[0];
             down += step[1];
           }
+          // The key: slid on from behind, on a screw that may have stopped at any angle, its lever swings through 60° and
+          // some more, so that it can always be set back by one of its six positions.
+          const keyAt = (turn, back) =>
+              key.transform(([x, y, z]) => {
+                const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
+                return rz(put([cos * x - sin * y, sin * x + cos * y, z - back]), here.i.a);
+              }),
+            fits = (deg, back) => hits(keyAt((deg * TAU) / 360, back), petals) < 0.01,
+            // on and off there, all the way along the axis; from there it is behind the dish
+            loose = (deg) => [2, 4, 6, KEY.over + 1].every((back) => fits(deg, back)),
+            open = Array.from({ length: 36 }, (_, i) => fits(i * 10, 0));
+          // the widest free swing, and in it the outermost angles where the key goes on and comes off
+          let swing = -1;
+          for (let i = 0; i < 36; i++) {
+            if (!open[i] || open[(i + 35) % 36]) continue;
+            let [from, to] = [i, i];
+            while (open[(to + 1) % 36] && to < i + 36) to++;
+            while (from < to && !loose(from * 10)) from++;
+            while (from < to && !loose(to * 10)) to--;
+            swing = Math.max(swing, (to - from) * 10);
+          }
+          assert(swing >= 70, `${what}: the key swings only ${swing}° from where it goes on to where it comes off`);
+          least = Math.min(least, swing);
           // the other hand does not turn out: half a pitch off after a quarter turn
           assert(hits(at(TAU / 4, SCREW.pitch / 4 + CLEAR), others) > 5, what + ': a right-handed thread');
           // a plain M4 bolt: one bush in the seat, one on the end of the thread
@@ -268,7 +310,7 @@ for (const c of DESIGNS) {
     }
   });
   console.log(
-    `PASS printed screws ${label} ${n} × ${rows}: ${m.seams.screws} screws, ${checked} kinds of place, at most ${widest.toFixed(0)} mm apart, the last ${toRim.toFixed(1)} mm from the rim`,
+    `PASS printed screws ${label} ${n} × ${rows}: ${m.seams.screws} screws, ${checked} kinds of place, at most ${widest.toFixed(0)} mm apart, the last ${toRim.toFixed(1)} mm from the rim, the key swings ${least}° at least`,
   );
 }
 
@@ -394,6 +436,26 @@ for (const c of [
     );
   });
 }
+
+// The key holds the grip in six positions and in no other.
+solidScope(() => {
+  const key = keySolid(),
+    screw = screwSolid(),
+    turned = (deg) => {
+      const [cos, sin] = [Math.cos((deg * TAU) / 360), Math.sin((deg * TAU) / 360)];
+      return key.transform(([x, y, z]) => [cos * x - sin * y, sin * x + cos * y, z]);
+    },
+    bite = (deg) => turned(deg).intersect(screw).raw.volume();
+  closed(key.mesh(), 'the key');
+  for (let i = 0; i < 6; i++) assert(bite(60 * i) < 1e-6, `the key fits turned by ${60 * i}°`);
+  for (const side of [-1, 1]) assert(bite(8 * side) > 2 && bite(30 * side) > 20, 'it cannot turn on the grip');
+  // it covers most of the triangle, and stops on its end and not on the knob
+  assert(KEY.over > 0.9 * (SCREW.headHeight - SCREW.knob));
+  assert(boxOf(key).max[2] < -SCREW.knob - 0.2, 'the key ends short of the knob');
+  // between the triangle and the shell
+  assert(KEY.cup < SCREW.head + SCREW.room - 0.5);
+  console.log('PASS the key fits the head every 60°');
+});
 
 // The clearance of the screw is in the screw alone: a printed dish never has to be printed again for it.
 {

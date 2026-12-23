@@ -7,7 +7,7 @@ const hw2 = (d, w = 5) => `<path d="${d}" fill="none" stroke="var(--icon-hw2)" s
 const solid = (d, v = '--icon-hw') => `<path d="${d}" fill="var(${v})"/>`;
 
 const FLANGES = line('M12 43h96M38 43V20h18v23m8 0V20h18v23');
-// The side of a fat screw's thread, from its tip at the left to the cone under the knob.
+// The side of a fat screw's thread, from its tip at the left to the cone under the knob; behind the knob the part for the key.
 const TEETH = [0, 1, 2, 3, 4, 5].map((i) => 24 + 7 * i);
 const THREAD = `M20 31V25${TEETH.map((x) => `L${x} 19L${x + 3.5} 24`).join('')}L64 24V38${[...TEETH]
   .reverse()
@@ -17,7 +17,10 @@ const THREAD = `M20 31V25${TEETH.map((x) => `L${x} 19L${x + 3.5} 24`).join('')}L
 export const seamIcon = (method) =>
   svg(
     method
-      ? line('M8 52h104') + line('M50 12v40M62 12v40', 6) + solid(THREAD) + solid('M64 24L80 13H98V49H80L64 38z')
+      ? line('M8 52h104') +
+          line('M50 12v40M62 12v40', 6) +
+          solid(THREAD) +
+          solid('M64 24L80 13H92V20H104V42H92V49H80L64 38z')
       : FLANGES + hw('M24 30h72m-65-8v16m58-16v16', 6),
   );
 // 1 the petals' noses between a plate and a cap, 0 each petal screwed to the hub

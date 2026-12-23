@@ -20,7 +20,7 @@ Use one filament, one printer and one set of settings for all petals. A petal fr
 | --- | --- | --- | --- |
 | Petals | 6, more for a shell over 5 mm | 15% | up to 8 mm |
 | Hub and mount | 6 | 40% | only on tall narrow parts |
-| Seam screws | 6 | 100% | none |
+| Seam screws and their key | 6 | 100% | none |
 | Worm of the mount | 6 | 100% | none |
 | Feed support | 4 | 30% | none |
 | Legs of the feed | 4 | 100% | none |

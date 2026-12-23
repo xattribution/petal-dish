@@ -110,8 +110,11 @@ export function createStage({ narrow, flash, blocked, viewed, picked, dropped })
     aim: (elevation, azimuth) => viewer?.aim(elevation, azimuth),
     select(id) {
       if (!viewer) return;
+      const tool = [viewer.selected, id].some((x) => model?.tools.some((t) => t.part.id === x));
       viewer.selected = id;
       viewer.jointSelection = null;
+      // a tool is only there while it is selected
+      if (tool) viewer.rebuild();
       viewer.draw();
     },
     showJoint(j) {

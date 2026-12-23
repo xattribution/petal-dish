@@ -316,7 +316,7 @@ const SECTIONS = {
   async seams(p) {
     const base = p.id();
     assert.equal(p.$('seamJoint').value, '5');
-    assert.match(p.text('seam-facts'), /^Printed screws\d+, and \d+ spareTurned witha 6 mm hex key$/);
+    assert.match(p.text('seam-facts'), /^Printed screws\d+, and \d+ spareTurned withfingers, then the printed key$/);
     assert(p.has('seam-screw') && p.shown('screwPlay') && !p.shown('seamBolt'));
     assert(!p.d.querySelector('.print-toggle[data-for=screw]').hidden);
     // another clearance is another screw, not another petal

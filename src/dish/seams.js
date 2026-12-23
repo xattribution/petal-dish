@@ -1,7 +1,7 @@
 // The seams of the assembled dish: where their stations are, that both petals agree on each, what holds it, and the printed
 // screws in their places.
 import { affine, rz } from '../core/scene.js';
-import { SCREW, screwPlace, screwPrint, screwSolid, keyRoom } from './seam-screw.js';
+import { SCREW, keyPlace, keySolid, screwPlace, screwPrint, screwSolid } from './seam-screw.js';
 import { solidScope } from '../core/solid.js';
 import { dishPart } from './memo.js';
 // Station frame from the exported flange spec: (X across the seam, Y toward the shell, U along the seam) -> dish coordinates.
@@ -20,7 +20,8 @@ export function stationFrame(f, i) {
 // On radial seams a screw goes in from the upper petal, on ring seams from the outer one (flange.js).
 const takesHead = (f) => (f.family === 'radial' ? f.male : !f.male);
 export const spareScrews = (n) => Math.max(2, Math.ceil(n / 10));
-// Fits every seam of the dish and counts what it takes: m.seams = {screws, bolts: {3: n, 4: n}}. add: build.js's, for a new part.
+// Fits every seam of the dish and counts what it takes: m.seams = {screws, bolts: {3: n, 4: n}}, and
+// where the key is shown: m.tools. add: build.js's, for a new part.
 export function fitSeams(m, add) {
   const { p, instances } = m,
     panels = instances.filter((i) => i.part.kind === 'panel'),
@@ -76,6 +77,20 @@ export function fitSeams(m, add) {
         screwPrint,
       );
     Object.assign(part, { installed: screwed.length, spares });
+    // the key that tightens them, shown on the outermost screw of one seam
+    const key = add(
+        'screw-key',
+        'Screw key',
+        dishPart(p, 'screw-key', () => solidScope(() => keySolid().mesh())),
+        1,
+        [],
+        'screw',
+        -1,
+      ),
+      [first] = screwed,
+      at = screwed.filter((x) => x.ins === first.ins && x.f === first.f).reduce((a, b) => (b.k > a.k ? b : a));
+    key.installed = 0;
+    m.tools.push({ part: key, a: at.ins.a, row: at.ins.part.row, matrix: affine(keyPlace(at.f, at.k)) });
     for (const { ins, f, k } of screwed)
       instances.push({ part, a: ins.a, row: ins.part.row, matrix: affine(screwPlace(f, k)) });
   }
@@ -83,12 +98,3 @@ export function fitSeams(m, add) {
   // metal screws in the dish itself: the seams', and one for each petal at the hub
   m.bolts = fitted.bolts[3] + fitted.bolts[4] + (p.hubClamp ? 0 : m.layout.n);
 }
-// The least room (mm) a hex key has behind a screw on its seat: behind the ones nearest the hub.
-export const screwKeyRoom = (m) =>
-  Math.min(
-    ...m.parts.flatMap((part) =>
-      (part.spec?.flanges ?? [])
-        .filter((f) => f.joint === 5 && f.family === 'radial' && f.stations.length)
-        .map((f) => keyRoom((2 * Math.PI) / m.layout.n, m.focal, f.stations[0])),
-    ),
-  );

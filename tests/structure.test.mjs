@@ -446,7 +446,7 @@ console.log('PASS tangent facet thickness bound and complete kit export');
     names = Object.keys(files);
   assert.equal(man.seam_bolt, 'M4');
   assert.equal(man.seam_screw, null);
-  assert(!names.some((n) => /seam-screw|M4-bush/.test(n)), 'no screws in a bolted kit');
+  assert(!names.some((n) => /seam-screw|screw-key|M4-bush/.test(n)), 'no screws in a bolted kit');
   assert(names.includes('FIT_TEST/seam-bolt-M4-strip-A.stl') && names.includes('FIT_TEST/seam-bolt-M4-strip-B.stl'));
   console.log('PASS bolted kit, manifest and M4 bolt size');
 }
@@ -461,10 +461,11 @@ console.log('PASS tangent facet thickness bound and complete kit export');
     screw = m.parts.find((p) => p.id === 'seam-screw');
   for (const p of m.parts) assert(names.includes(`${p.id}_qty-${p.qty}.stl`), 'kit has the ' + p.id);
   assert.deepEqual(
-    names.filter((n) => /^FIT_TEST\/(seam-|M4-)/.test(n)).sort(),
+    names.filter((n) => /^FIT_TEST\/(seam-|screw-|M4-)/.test(n)).sort(),
     [
       'M4-bush-boss',
       'M4-bush-seat',
+      'screw-key',
       'seam-screw-play-0.20',
       'seam-screw-play-0.30',
       'seam-screw-play-0.40',

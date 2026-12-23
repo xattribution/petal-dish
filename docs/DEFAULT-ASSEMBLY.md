@@ -12,7 +12,7 @@ Use dry PETG for an indoor fit article; use ASA for outdoor trials only with a c
 
 Seams: printed screws. Petals to hub: held between a plate and a cap by the four M4 mount bolts.
 
-**Printed screws.** 16 screws with an 11 mm thread turn straight into the petals; the kit has 2 spare. A cone under the knob sits in a cone in the petal and lines the two up, so nothing has to be measured. Print the screws lying on their flat side, solid, in ASA: standing up they are half as strong. If they turn too hard or wobble, change **Screw clearance** and print new screws. The petals stay as they are. A plain M4 × 25 bolt fits the same holes with the two bushes from FIT_TEST, M4-bush-seat in the cone and M4-bush-boss on the threaded end.
+**Printed screws.** 16 screws with an 11 mm thread turn straight into the petals; the kit has 2 spare. A cone under the head sits in a cone in the petal and lines the two up, so nothing has to be measured. Print the screws lying on their flat side, solid, in ASA: standing up they are half as strong. If they turn too hard or wobble, change **Screw clearance** and print new screws. The petals stay as they are. A plain M4 × 25 bolt fits the same holes with the two bushes from FIT_TEST, M4-bush-seat in the cone and M4-bush-boss on the threaded end.
 
 **Clamped hub.** Every petal has a hooked nose at its inner end. A plate behind and a cap in front hold all of them at once, drawn together by the four M4 mount bolts. No screws and no inserts in the petals. Should you ever want them, the plate has the holes and each petal the pilot for an M4 root screw with a heat-set insert.
 
@@ -24,7 +24,7 @@ Seams: printed screws. Petals to hub: held between a plate and a cap by the four
 4. Put the plate over the bolts, pockets up, and turn a nut onto each one until it drops into its pocket. Leave everything loose: the petals must still move.
 5. At every seam start the fasteners by hand, the one at the outer end first. A printed screw goes in from the side with the cone and takes about three turns.
 6. Run a fingertip along the front edge of each seam. The two faces should feel level. Shift the petals where they do not.
-7. Tighten the outer fasteners, then the inner ones, always the seam across from the last one next. For printed screws hold a 6 mm hex key near its bend and turn with two fingers, about 1 N·m. A long lever breaks them.
+7. Tighten the outer fasteners, then the inner ones, always the seam across from the last one next. Push the screw key over the head of a printed screw from behind and press on the end of its lever with one finger, about 1 N·m. It fits in six positions: take it off and set it back when the lever meets the dish.
 8. Turn the dish over and tighten the four bolts from the front: snug, about 0.5 N·m. The nuts cannot turn in their pockets.
 9. To fix the dish to a stand of your own, lay it face down, take the nuts off, put the ends of the bolts through the stand and turn the nuts on behind it, each with a washer.
 10. After the first hot day tighten every screw once more. Printed plastic settles.

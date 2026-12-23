@@ -2,7 +2,7 @@
 
 A 500 mm dish of 8 petals takes 16 printed screws, all alike, and the four bolts that hold it on its mount. Nothing else: no nuts along the seams, no inserts, no screws at the petals' roots.
 
-![A screwed seam from behind and in section, and the clamped hub](joints.png)
+![A screwed seam from behind, with the printed key on the outer screw, the same seam in section, and the clamped hub](joints.png)
 
 | Dish | Seam hardware with bolts before | Now | At the hub before | Now |
 |---|---|---|---|---|
@@ -19,7 +19,7 @@ One fat screw goes in from the side, through a plain hole with a conical seat in
 | | |
 |---|---|
 | Thread | 11 mm outside, 8.8 mm core, 3.5 mm pitch, right-hand, 45° flanks so that the petal's thread prints without sagging |
-| Knob | 16 mm, with six grips and a socket for a 6 mm hex key |
+| Head | a round knob for the fingers, 16 mm wide and 3.6 mm tall, and behind it a triangle for the printed key, 5.4 mm tall. No hex |
 | Seat | a cone of 35° half angle, 16 mm wide at the face of a 6 mm thick land |
 | Boss | 17.2 mm wide, 11 mm deep, tied to the shell by a 6 mm foot at 45° |
 | Clearance | 0.3 mm on the radius. The setting **Screw clearance** changes the screw only |
@@ -28,7 +28,20 @@ One fat screw goes in from the side, through a plain hole with a conical seat in
 
 **Where they sit.** The last screw is as close to the rim as its knob allows, because that is where a petal's angle error shows. Further in, one every 92 mm at most, counted from the hub. A seam between two rings has one in its middle.
 
-**Turning them.** Start by hand, about three turns. Finish with a 6 mm hex key held near its bend and two fingers: about 1 N·m, which presses the seam with 130 to 290 N depending on friction. A long lever twists the screw off at 3 to 4 N·m.
+**Turning them.** Fingers on the knob run the screw in, about three turns, and tighten it to a third or half of what it needs. The printed key does the rest: push it over the triangle from behind and press on the end of its lever with one finger. That is about 1 N·m, and it presses the seam with 130 to 290 N depending on friction. The key fits in six positions, so it is taken off and set back where the lever meets the dish. The lever is short, and its waist bends at about 2 N·m; the screw twists off at 3 to 4 N·m. The key is in the kit and in the fit test. If it is lost, print another.
+
+### Why not a hex key
+
+Six small edges carry all of its force, and printed plastic gives way under them. The model below turns each drive until the plastic yields, at 35 MPa:
+
+| Drive | Bears on | Highest stress in the head at 1 N·m | Rounds off at |
+|---|---|---|---|
+| 6 mm hex key in a socket, as it was | 1.7 mm from each edge | 37 MPa | 1.5 N·m, and holds 0.9 after that |
+| Triangle, 5.4 mm tall, with the printed key | 5 mm on each side | 10 MPa | about 5 N·m; the screw itself gives way first |
+
+The triangle stands on the flat the screw is printed on. With that side given, no other shape inside the 16 mm reaches further out, and none of its faces hangs over. The key's hole is a star of two triangles. A plain triangle would need 120° for each stroke, and beside some screws the lever only swings through 110°.
+
+Fingers alone reach about 0.4 to 0.5 N·m on a 16 mm knob, by a model fitted to measured knobs. That is why the round part stayed: a triangle over the whole height would leave them half of that.
 
 **If it does not fit.** The fit test prints three screws with different clearance. Enter the number of the one that turns best and print new screws. A petal never has to be printed again for that.
 

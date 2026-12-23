@@ -585,6 +585,7 @@ export class Viewer {
       this.objects.push(o);
     };
     for (const inst of m.instances) put(inst);
+    for (const inst of m.tools) if (inst.part.id === this.selected) put(inst);
   }
   // The space a part takes over the mount's whole elevation range. Framing uses it, so aiming never changes the zoom.
   sweep(o) {

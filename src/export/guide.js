@@ -7,8 +7,7 @@ import { FASTENER, insertPilot, stockDown, stockLength, JOINT, seamBolt } from '
 import { zAt } from '../core/mesh.js';
 import { rootHole, mountHole, hubFace } from '../dish/datums.js';
 import { mountScrew, rootScrew } from '../dish/hardware.js';
-import { BUSH, KEY_LEG, SCREW } from '../dish/seam-screw.js';
-import { screwKeyRoom } from '../dish/seams.js';
+import { BUSH, SCREW } from '../dish/seam-screw.js';
 import { filamentOf } from './filament.js';
 import { gapOf } from './pack.js';
 import { printSettings } from './print-settings.js';
@@ -24,7 +23,7 @@ const M = (sizes) => and(sizes.map((s) => 'M' + s));
 function seamFit(m, f, method) {
   if (method === 5) {
     const screw = m.parts.find((x) => x.id === 'seam-screw');
-    return `**Printed screws.** ${screw.installed} screws with an ${2 * SCREW.outer} mm thread turn straight into the petals${screw.printIncluded === false ? '. They are left out of this kit: use the ones you have' : `; the kit has ${screw.spares} spare`}. A cone under the knob sits in a cone in the petal and lines the two up, so nothing has to be measured. Print the screws lying on their flat side, solid, in ${filamentOf(screw, m.p).name}: standing up they are half as strong. If they turn too hard or wobble, change **Screw clearance** and print new screws. The petals stay as they are. A plain M4 × ${BUSH.bolt} bolt fits the same holes with the two bushes from FIT_TEST, M4-bush-seat in the cone and M4-bush-boss on the threaded end.`;
+    return `**Printed screws.** ${screw.installed} screws with an ${2 * SCREW.outer} mm thread turn straight into the petals${screw.printIncluded === false ? '. They are left out of this kit: use the ones you have' : `; the kit has ${screw.spares} spare`}. A cone under the head sits in a cone in the petal and lines the two up, so nothing has to be measured. Print the screws lying on their flat side, solid, in ${filamentOf(screw, m.p).name}: standing up they are half as strong. If they turn too hard or wobble, change **Screw clearance** and print new screws. The petals stay as they are. A plain M4 × ${BUSH.bolt} bolt fits the same holes with the two bushes from FIT_TEST, M4-bush-seat in the cone and M4-bush-boss on the threaded end.`;
   }
   const sizes = seamSizes(f, [method]);
   return `**Bolts.** ${bySize(sizes, (s, B) => B.screw)} screws with a washer under the head and under the nut. Each nut lies loose on a flat seat. Hold it with a ${bySize(sizes, (s, B) => B.driver + ' mm')} wrench or nut driver and turn the screw from the other side.`;
@@ -137,7 +136,6 @@ function assembly(m, f) {
     M = p.mountBolt,
     mast = m.feed?.mast,
     // the screw nearest the hub has the least room for a key, between the two flanges of its petal
-    tight = screws && screwKeyRoom(m) < KEY_LEG,
     seat = Math.round((zAt(p.diameter / 2, p) + (p.rimBand ? p.rimLip : 0) - zAt(45, p)) / 5) * 5;
   const steps = [
     'Scrape the first-layer edge off the seam faces of every petal. The rest of the faces stays as printed.',
@@ -164,7 +162,7 @@ function assembly(m, f) {
         ]
       : []),
     'Run a fingertip along the front edge of each seam. The two faces should feel level. Shift the petals where they do not.',
-    `Tighten the outer fasteners, then the inner ones, always the seam across from the last one next.${screws ? ` For printed screws hold a 6 mm hex key near its bend and turn with two fingers, about 1 N·m. A long lever breaks them.${tight ? ' The ones next to the hub have little room behind them: they need a key with a ball end.' : ''}` : ''}`,
+    `Tighten the outer fasteners, then the inner ones, always the seam across from the last one next.${screws ? ' Push the screw key over the head of a printed screw from behind and press on the end of its lever with one finger, about 1 N·m. It fits in six positions: take it off and set it back when the lever meets the dish.' : ''}`,
     ...(p.hubClamp && m.mount
       ? [
           `Leave the dish face down and take the four nuts off again: the bolts now take the mount as well. Set the cradle over them, its ${p.mountSides === 2 ? 'cheeks' : 'cheek'} already fitted, and turn the nuts into the pockets in its back. A strip of tape over each keeps it there.${m.feed ? ' The small notch in the front of the hub has to point to the side, toward the cheek or away from it.' : ''}`,

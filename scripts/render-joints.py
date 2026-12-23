@@ -6,7 +6,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
 VIEWS = json.loads((ROOT / 'tmp/joints/scene.json').read_text())
-COLOR = dict(petal=(214, 218, 224), next=(176, 184, 196), screw=(255, 92, 26), cap=(96, 116, 158), plate=(124, 146, 190), bolt=(236, 238, 241))
+COLOR = dict(petal=(214, 218, 224), next=(176, 184, 196), screw=(255, 92, 26), key=(52, 60, 76), cap=(96, 116, 158), plate=(124, 146, 190), bolt=(236, 238, 241))
 BACK, SS = (250, 250, 251), 2
 
 

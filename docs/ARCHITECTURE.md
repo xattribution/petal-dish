@@ -41,6 +41,7 @@ flowchart LR
 - `m.parts`: one entry per different part: `id`, `name`, `kind` (`panel`, `hub`, `screw`, `feed`, `mount`), `qty`, `mesh` (as assembled), `output` (as printed, with the breakaway wall), `print` (the same without it), `spec`. A feed's leg prints bent and is drawn seated, so its `output` is not its `mesh` turned over.
 - A petal's `spec.flanges[]` says where its joints are: `frame` `{o, e, v}`, `start`, `end`, `stations` (mm along `e`), `levels` (z), `male`, `family` (`radial` or `ring`), `joint`, `bolt`.
 - `m.instances`: one entry per copy: `part` (the object, not its id), an angle `a` in radians about z, sometimes a `matrix` that is applied before it. Mount parts are in the mount's own frame. `scenePoint()` in `src/core/scene.js` gives the final place of a point of any part.
+- `m.tools`: the same for parts that are no part of the dish, such as the key of the printed screws. The page shows one while it is selected; nothing else reads them.
 - `m.plates`: `placements` with `part`, `copy`, `x`, `y`, and `yaw` in degrees.
 - `m.seams`: `{screws, bolts: {3, 4}}`. `m.bolts`: bought screws in the dish itself. `m.feed`, `m.mount`, `m.warnings`.
 

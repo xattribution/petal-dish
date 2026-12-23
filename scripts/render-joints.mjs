@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { build } from '../src/dish/geometry.js';
 import { cylinder, solid, solidScope, unionAll } from '../src/core/solid.js';
 import { rz } from '../src/core/scene.js';
-import { screwPlace, screwSolid } from '../src/dish/seam-screw.js';
+import { keyPlace, keySolid, screwPlace, screwSolid } from '../src/dish/seam-screw.js';
 
 const m = build({ diameter: 500, bedX: 325, bedY: 320, bedZ: 325, packPlates: 0 }),
   panel = m.parts.find((q) => q.kind === 'panel'),
@@ -29,7 +29,8 @@ solidScope(() => {
     there = [petal(1), petal(-1)].reduce((a, b) =>
       a.intersect(bite).raw.volume() > b.intersect(bite).raw.volume() ? a : b,
     );
-  view('seam', [mesh('petal', here), mesh('next', there), ...screws.map((s) => mesh('screw', s))], {
+  const key = keySolid().transform(keyPlace(seam, seam.stations.length - 1));
+  view('seam', [mesh('petal', here), mesh('next', there), ...screws.map((s) => mesh('screw', s)), mesh('key', key)], {
     center: at.map((x, i) => x * (i < 2 ? 0.84 : 1)),
     span: 170,
     look: [axis[0] * -0.55 + along[0] * 0.25, axis[1] * -0.55 + along[1] * 0.25, -0.75],

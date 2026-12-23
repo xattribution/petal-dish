@@ -262,7 +262,7 @@ console.log('PASS shopping list: every item of the hardware lists, merged, group
     f = await unzip(kit(q));
   for (const n of ['README.md', 'ASSEMBLY.md', 'FIT_TEST/README.md'])
     assert(!/printed (seam )?screw|seam-screw/i.test(text(f[n])), n + ' speaks of printed screws');
-  assert(!Object.keys(f).some((n) => /seam-screw|M4-bush/.test(n)));
+  assert(!Object.keys(f).some((n) => /seam-screw|screw-key|M4-bush/.test(n)));
 }
 console.log('PASS manifest, guide, README and test instructions follow the joint overrides');
 // README: the reflecting surface comes first, then the order of printing.
@@ -498,6 +498,7 @@ for (const [name, o, check] of [
   for (const [id, name] of [
     ['hub-cap', 'Hub cap'],
     ['seam-screw', 'Seam screw'],
+    ['screw-key', 'Screw key'],
   ])
     assert.equal(plainName(parts.find((part) => part.id === id)), name);
   assert.equal(plainName({ name: 'Rod · Ø12 lock-nut' }), 'Rod D12 lock nut');

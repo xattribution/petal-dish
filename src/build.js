@@ -113,6 +113,7 @@ export function build(input) {
       layout,
       parts,
       instances,
+      tools: [],
       ringPhases: Array.from({ length: rows }, (_, j) => (p.staggerRings ? ((j % 2) * PI) / n : 0)),
       depth: zAt(p.diameter / 2, p),
       focal: p.diameter * p.fd,

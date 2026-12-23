@@ -47,7 +47,7 @@ Heights run along the dish axis from the vertex of the parabola.
 4. Every outer petal has a gap in the middle of its front lip. The first leg goes on the petal that the small notch in the front of the hub points at, the others on every second petal from there.
 5. Take a leg by its blade and hold it outside the rim, leaning about 15° outward. Pass the tail under the edge of the dish and swing the leg in until its jaw drops into the gap. It now stands by itself. Fit all legs but one this way.
 6. Bring in the crown from the open side and hold it up under the tips, turned so that the pointer on its stem faces the same way as that notch. Fit the last leg. Keep a hand under the crown: nothing holds it until the cap is on.
-7. Lay the cap on the tips and press it down, about 8 mm, until every tip has dropped over the rib in its slot. That pulls the hooks tight. Screw the cap on by hand until it is tight. The gap below it is then half a millimeter all around; if it is wider, a tip still stands on its rib.
+7. Lay the cap on the tips and press it down, about 9 mm, until every tip has dropped over the rib in its slot. That pulls the hooks tight. Screw the cap on by hand until it is tight. The gap below it is then half a millimeter all around; if it is wider, a tip still stands on its rib.
 8. Mark each leg and its slot with a pen, so that each goes back to the same place.
 
 To take it apart, hold the crown while you undo the cap, lift the tips out and swing the legs outward.

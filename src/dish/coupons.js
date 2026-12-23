@@ -5,7 +5,7 @@ import { solidScope, solid, cylinder } from '../core/solid.js';
 import { rz } from '../core/scene.js';
 import { printZ, sidePrint } from './orient.js';
 import { stationFrame } from './seams.js';
-import { boltBushes, screwPrint, screwSolid } from './seam-screw.js';
+import { boltBushes, keySolid, screwPrint, screwSolid } from './seam-screw.js';
 const PI = Math.PI;
 // Sector gauge: the outer 14 mm of an outer petal, printed exactly like the petal. Its length along the bed (X) shows
 // the printer's XY scale and its height (Z) the Z scale, so the two calipered numbers give the Z scale that keeps every
@@ -105,6 +105,7 @@ export function connectionCoupon(m) {
         plays = screwPlays(m.p),
         bush = boltBushes();
       plays.forEach((play, i) => small(`seam-screw-play-${play.toFixed(2)}`, screwSolid(play, i + 1), screwPrint));
+      small('screw-key', keySolid());
       small('M4-bush-seat', bush.seat);
       small('M4-bush-boss', bush.plug);
     }

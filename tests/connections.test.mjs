@@ -76,6 +76,7 @@ for (const staggerRings of [0, 1]) {
     'seam-screw-play-0.20',
     'seam-screw-play-0.30',
     'seam-screw-play-0.40',
+    'screw-key',
     'M4-bush-seat',
     'M4-bush-boss',
   ])

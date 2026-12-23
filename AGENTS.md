@@ -63,6 +63,7 @@ These come from real feedback. They outrank general advice.
 
 - **Less hardware is better.** Fewer bought parts, fewer kinds of parts, nothing fiddly. A joint has to pull parts together, not hope they fit.
 - **Clean and obvious in the hand.** The owner printed the snap clips and called them and the toggle levers janky. They are gone. Do not bring them back, and read D-14 before you invent another joint.
+- **No hex sockets in printed parts.** "In plastic Allen is terrible": it rounds. What a hand turns gets a shape for the fingers, and a big flat-sided shape if a tool has to finish (D-19). Metal screws keep their hex.
 - **Every petal of a ring is the same part**, and nothing is drilled through the reflecting face.
 - **Show, do not tell.** The page has no explaining paragraphs. Help sits behind an (i). Results are drawings and numbers.
 - **Look:** selected things are filled solidly. Colors are CSS variables. No stripe along the left edge of a row or card, no gold or amber, no tinted half-selected states, no product name as a page heading, no wall of chips or cards. It must work on a folding phone, closed and open.

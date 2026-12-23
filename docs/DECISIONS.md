@@ -6,6 +6,24 @@ Why things are the way they are, what else was considered, and how sure we are. 
 
 ## Settled
 
+### D-19 The printed screw has a knob for the fingers and a triangle for a printed key
+
+**Status:** decided December 2026. **How sure:** *calculated*, and *checked* on solids for 16 dishes. Not printed yet.
+
+**Was:** a socket for a 6 mm hex key in the end of the knob. The owner: "in plastic Allen is terrible", it will be rounded. The calculation agrees: the socket's edges yield at 1.5 N·m and then hold only 0.9, and the screw needs 1. **Now:** the 9 mm of the head are split. The 3.6 mm next to the seat stay a round knob with grips. Behind it stands a triangle, and a printed key with a star-shaped hole and a short lever turns it. The petals did not change.
+
+| Considered | Why not |
+|---|---|
+| Triangle over the whole height | Strongest and simplest, but fingers get about half the torque of the knob |
+| Round knob with a cross slot and a printed cross key | Best for fingers, but only two walls carry the load, with twice the stress, and it takes 90° for each stroke |
+| Flat tab, like a thumb screw | Good for fingers. Needs 180° for each stroke, and the shell, 1 mm away, does not allow that |
+| Square, or a 7.7 mm hex on the outside | The flat the screw is printed on keeps them small: half the margin or less, and hardly anything for fingers |
+| Holes for a rod | Any rod works, also one that is long enough to twist the screw off |
+| Coin or screwdriver slot | Thin tools chew the edges, 180° for each stroke |
+| A key with a plain triangular hole | 120° for each stroke. Beside the rim band and in the gussets of dishes with 10 petals and more the lever swings through 110° |
+
+What the reviewers added: the lever stands back from the cup, a slim neck so that a tilted key does not rub, rounder corners for a thicker wall in the key, and a waist in the lever that bends before the screw breaks.
+
 ### D-18 Everything but the petals is laid out on the plates by its outline
 
 **Status:** decided December 2026. **How sure:** *checked* on 28 designs for four printers: 159 plates became 145, never more.
@@ -46,7 +64,7 @@ Flat printed legs hook over the rim band from outside, in the middle of a petal,
 
 **Status:** decided December 2026. **How sure:** *checked* on solids for 6 to 16 petals, *calculated* loads. Not printed yet. The first thing to print is the fit test.
 
-One printed screw goes through a cone in one petal into a thread in the other. It pulls any gap, stops hard, cannot pop off, and everyone knows how to use it. 16 alike replace 128 bought pieces on a 500 mm dish. If it fits badly, a new screw takes minutes; the petal stays. A plain M4 bolt fits the same holes with two printed bushes. Details and numbers: [JOINTS.md](JOINTS.md).
+One printed screw goes through a cone in one petal into a thread in the other. It pulls any gap, stops hard, cannot pop off, and everyone knows how to use it. 16 alike replace 128 bought pieces on a 500 mm dish. If it fits badly, a new screw takes minutes; the petal stays. A plain M4 bolt fits the same holes with two printed bushes. How it is turned: D-19. Details and numbers: [JOINTS.md](JOINTS.md).
 
 Five designs were worked out as solids, with print checks and loads. Two reviewers rebuilt the critical parts of the best ones with their own code and tried to break them. Both put this one first (8 of 10).
 
