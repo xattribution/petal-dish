@@ -32,7 +32,7 @@ One fat screw goes in from the side, through a plain hole with a conical seat in
 
 **If it does not fit.** The fit test prints three screws with different clearance. Enter the number of the one that turns best and print new screws. A petal never has to be printed again for that.
 
-**A plain M4 bolt fits the same holes.** `FIT_TEST` has two bushes: a cone for the seat and a disc for the boss's end. With them an M4 × 30 bolt, two washers and a nut hold the seam.
+**A plain M4 bolt fits the same holes.** `FIT_TEST` has two bushes: a cone for the seat and a plug for the mouth of the thread. With them an M4 × 25 bolt, two washers and a nut hold the seam.
 
 ### Why two in the right places are enough
 
