@@ -42,6 +42,7 @@
   --title: 17px;
   --big: 22px;
   --control: 32px;
+  --tip-reach: 13px; /* how far a tap beside an (i) still counts */
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* ledger: the platform's own font, see above */
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -50,6 +51,7 @@
   :root {
     --control: 44px;
     --text: 15px;
+    --tip-reach: 15px;
   }
 }
 * {
@@ -108,6 +110,7 @@ small {
 /* ---- controls ---- */
 button,
 .button {
+  min-width: var(--control);
   min-height: var(--control);
   padding: 4px 12px;
   border: 0;
@@ -280,6 +283,16 @@ input[role='switch']:checked::before {
   padding: 2px 10px;
   white-space: nowrap;
 }
+@media (pointer: coarse) {
+  .segments button {
+    min-height: var(--control);
+  }
+  /* as tall as a finger needs; the room above and below it is the gap that was there */
+  input[type='range'] {
+    height: var(--control);
+    margin: -8px 0;
+  }
+}
 .segments button:not([aria-pressed='true'], [aria-checked='true']):hover {
   background: var(--fill-high);
 }
@@ -348,7 +361,7 @@ input[role='switch']:checked::before {
 .tip::after {
   content: '';
   position: absolute;
-  inset: -13px;
+  inset: calc(-1 * var(--tip-reach));
 }
 .tip-bubble {
   position: fixed;
@@ -1032,7 +1045,7 @@ canvas:focus-visible {
   padding: 6px 10px;
   border-radius: var(--r-fill);
   background: transparent;
-  min-height: 40px;
+  min-height: max(40px, var(--control));
 }
 .part-row:not([aria-pressed='true']):hover {
   background: var(--fill);
