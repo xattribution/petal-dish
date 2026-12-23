@@ -23,7 +23,7 @@ export const TRIPOD = {
   stability: 1.5,
   ground: 20,
   legMargin: 3,
-  density: { print: 1.24, aluminum: 2.7 },
+  density: { print: 1.24 },
 };
 const BOLTS = [
     [14, 3],

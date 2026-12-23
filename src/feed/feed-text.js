@@ -1,9 +1,8 @@
-// What the kit says about the feed: manifest, rod cuts, hardware and the guides. Text only, from m.feed.
-import { INTERFACE_REVISION } from '../core/interface.js';
+// What the kit says about the feed: manifest, hardware and the guides. Text only, from m.feed.
 import { stockLength } from '../core/params.js';
 import { FEED, FEED_LENGTH_HELP } from './optics.js';
-import { finBolt, finWidth } from './feed-solids.js';
-import { COLLAR, CLAMP } from './clamp-solids.js';
+import { CLAMP } from './clamp-solids.js';
+import { POCKET } from './crown.js';
 import { CARTRIDGE } from './polarization.js';
 function collectorManifest(m) {
   const g = m.feed,
@@ -40,15 +39,14 @@ function collectorManifest(m) {
     mast: mastManifest(t),
   };
 }
-const mastManifest = (t) =>
-  t.tube
-    ? {
-        tube_diameter_mm: t.diameter,
-        cut_length_mm: t.cutLength,
-        lower_end_z_mm: t.footTop,
-        upper_end_z_mm: t.tubeTop,
-      }
-    : { printed_pedestal: true, top_z_mm: t.tubeTop };
+const mastManifest = (t) => ({
+  height_mm: t.height,
+  column_diameter_mm: 2 * t.column,
+  bore_diameter_mm: 2 * t.bore,
+  printed_pieces: t.joints.length + 1,
+  joint_heights_mm: t.joints,
+  calculated_movement_under_3_N_mm: t.movement,
+});
 function discManifest(m) {
   const d = m.feed.disc;
   return {
@@ -94,12 +92,14 @@ function polarizerManifest(m) {
     feed_scale: collar && { kind: collar.kind, bore_mm: collar.bore, skew_degrees: collar.skew, seat_mm: collar.seat },
   };
 }
-const rfManifest = ({ gain, efficiency, beamwidth, blockage, warnings }) => ({
+const rfManifest = ({ gain, efficiency, beamwidth, blockage, support, warnings }) => ({
   note: 'calculated estimates; nothing was measured',
   gain_dBi: gain,
   aperture_efficiency: efficiency,
   beamwidth_degrees: beamwidth,
   blockage_loss_dB: blockage?.loss ?? null,
+  leg_loss_dB: support?.legs ?? null,
+  crown_loss_dB: support?.crown ?? null,
   warnings,
 });
 export function feedManifest(m) {
@@ -110,31 +110,33 @@ export function feedManifest(m) {
     enabled: true,
     revision: FEED.revision,
     mode: g.mode,
-    legs: m.feed.rodCount,
-    rod_diameter_mm: g.rodDiameter,
-    stock: 'smooth solid aluminum rod (screen assumes E = 69 GPa)',
-    cut_length_mm: g.cutLength,
-    socket_end_span_mm: g.pivotDistance,
-    nominal_insertion_each_end_mm: 18,
-    carrier_engagement_range_mm: [16, 19],
-    petal_attachment: 'integrated underside through-bore and short M3 heat-set insert side screw',
-    petal_bore_roof: '45-degree shoulders and 0.8 mm bridge relative to petal print-up',
-    carrier_lower_face_z_mm: g.carrierFace,
+    support: 'flat printed legs hooked over the rim band in the middle of a petal, a slotted crown and one screw cap',
+    legs: g.legCount,
+    leg_azimuths_degrees: g.legs.map((l) => (l.angle * 180) / Math.PI),
+    leg_thickness_mm: g.leg.thickness,
+    leg_length_mm: g.leg.length,
+    leg_elevation_degrees: g.leg.angle,
+    leg_pieces: g.leg.pieces,
+    leg_reach_outside_rim_mm: g.leg.reach.out,
+    leg_reach_behind_band_mm: g.leg.reach.behind,
+    free_tip_above_seat_mm: g.leg.preset,
+    crown_lower_face_z_mm: g.crownFace,
+    crown_radius_mm: g.crownRadius,
+    stem_height_mm: g.stemHeight,
     phase_center_offset_mm: g.offset,
+    provisional: g.provisional,
     frequency_GHz: m.p.frequencyGHz || null,
     wavelength_mm: g.lambda,
     surface_rms_screen_mm: g.surfaceRmsBudget,
-    rod_deflection_screen_mm: g.screenDeflection,
-    rod_deflection_budget_mm: g.targetDeflection,
+    calculated: {
+      stiffness_sideways_N_per_mm: g.stiffness.side,
+      stiffness_along_axis_N_per_mm: g.stiffness.axis,
+      one_leg_buckles_at_N: g.stiffness.buckling,
+      carried_g: Math.round(g.load),
+      movement_mm: g.movement,
+      movement_budget_mm: g.targetMovement,
+    },
     payload_input_g: m.p.feedPayload,
-    rod_load_g: Math.round(g.rodLoad),
-    puck_core_diameter_mm: 44,
-    lower_bore_entrance_mm: g.lowerEntrance,
-    upper_bore_entrance_mm: g.upperEntrance,
-    adapter_bolt_circle_mm: 24,
-    adapter_bolts: `${m.feed.rodCount} × M3 midway between rods; ${g.collar?.kind === 'collar' ? 'the feed collar bolts here' : 'feed-specific adapter required'}`,
-    rod_cuts_provisional: g.provisional,
-    legs_geometry: g.legs,
     collector: g.bowl ? collectorManifest(m) : null,
     polarizer_disc: g.disc ? discManifest(m) : null,
     ...polarizerManifest(m),
@@ -160,145 +162,34 @@ export function feedManifest(m) {
     notes: g.notes,
   };
 }
-export function rodCSV(m) {
-  if (!m.feed) return '';
-  const g = m.feed;
-  return (
-    'leg,stock,diameter_mm,datum_span_mm,lower_face_crossing_mm,upper_bore_entrance_mm,lower_insertion_mark_mm,upper_insertion_mark_mm,cut_length_mm,cut_length_inches,azimuth_degrees,rod_elevation_degrees,lower_rod_end_z_mm,upper_rod_end_z_mm,status\n' +
-    m.feed.legs
-      .map((l) =>
-        [
-          l.number,
-          'smooth solid aluminum',
-          m.feed.rodDiameter,
-          l.pivotDistance.toFixed(3),
-          g.lowerEntrance.toFixed(3),
-          g.upperEntrance.toFixed(3),
-          FEED.engagement,
-          +g.upperEngagement.toFixed(2),
-          l.cutLength.toFixed(3),
-          (l.cutLength / 25.4).toFixed(4),
-          ((l.angle * 180) / Math.PI).toFixed(3),
-          m.feed.rodAngle.toFixed(3),
-          l.lowerRodEnd[2].toFixed(3),
-          l.upperRodEnd[2].toFixed(3),
-          g.provisional ? 'provisional: enter the feed length before cutting' : 'final',
-        ].join(','),
-      )
-      .join('\n') +
-    '\n' +
-    (g.mast?.tube
-      ? [
-          'mast',
-          'tube with the insert cable inside',
-          g.mast.diameter,
-          '',
-          '',
-          '',
-          '',
-          '',
-          g.mast.cutLength.toFixed(3),
-          (g.mast.cutLength / 25.4).toFixed(4),
-          '',
-          90,
-          g.mast.footTop.toFixed(3),
-          g.mast.tubeTop.toFixed(3),
-          'final',
-        ].join(',') + '\n'
-      : '')
-  );
-}
-const PETAL_ROWS = (n) => [
+// The screw that holds a bowl or a second reflector under the crown, its washer and the insert it goes into.
+const hangHardware = (g, what) => [
   {
-    item: 'petal rod-retention screw',
-    spec: 'M3 × 12',
-    quantity: n,
-    note: 'Headless side set screw into a short M3 insert; rounded tip against solid rod.',
+    item: `${what} screw`,
+    spec: `M4 × ${g.screw.length} socket head`,
+    quantity: 1,
+    note: `From inside the crown into the insert, about 5 mm deep.`,
   },
+  { item: `${what} washer`, spec: 'M4 / 0.8 to 1 mm, 9 mm OD', quantity: 1, note: 'Under the head.' },
   {
-    item: 'petal retention insert',
-    spec: 'short M3 / maximum 4 mm / compatible with 4.2 mm pilot',
-    quantity: n,
-    note: 'Heat-set from the side, recessed 0.5 mm. Test insert fit before printing the dish.',
+    item: `${what} insert`,
+    spec: 'short M4 / maximum 6 mm / compatible with 5.6 mm pilot',
+    quantity: 1,
+    note: '7 mm blind pocket in the flat back; seat it 0.5 mm below the surface.',
   },
 ];
-// The secondary's screw, from the top of the carrier 5 mm into the blind insert: a stock length, with enough 1 mm
-// washers under the head that it does not go deeper.
-export function secondaryScrew(g) {
-  const length = stockLength(g.stemHeight + 25);
-  return { length, washers: length - g.stemHeight - 21 };
-}
 export function feedHardware(m) {
   if (!m.feed) return [];
-  const g = m.feed,
-    n = g.rodCount,
-    screw = g.secondary && secondaryScrew(g);
-  if (g.bowl) return [...collectorHardware(m), ...holdHardware(m)];
+  const g = m.feed;
   return [
-    ...PETAL_ROWS(n),
-    {
-      item: 'carrier rod-retention screw',
-      spec: 'M3 × 10',
-      quantity: n,
-      note: 'Real M3 hex nut in carrier side pocket.',
-    },
-    {
-      item: 'carrier retention nut',
-      spec: 'M3 hex / 5.5 mm AF / 2.4 mm thickness',
-      quantity: n,
-      note: 'Carrier pocket allows 5.8 mm AF.',
-    },
-    ...(g.secondary
-      ? [
-          {
-            item: 'secondary screw',
-            spec: `M4 × ${screw.length}`,
-            quantity: 1,
-            note: `${g.stemHeight + 16} mm puck/stem stack + ${screw.washers} mm metal washer/spacer stack; nominal 5 mm entry.`,
-          },
-          {
-            item: 'M4 washer',
-            spec: '1 mm thick',
-            quantity: screw.washers,
-            note: `${screw.washers} mm total metal spacer/washer stack`,
-          },
-          {
-            item: 'secondary insert',
-            spec: 'short M4 / maximum 6 mm / compatible with 5.6 mm pilot',
-            quantity: 1,
-            note: '7 mm blind pocket; insert 0.5 mm below the flat back',
-          },
-        ]
-      : []),
-    ...(g.disc ? [...discHardware(g), ...mastHardware(g.mast, 'feed cup')] : []),
+    ...(g.secondary ? hangHardware(g, 'secondary') : []),
+    ...(g.bowl ? hangHardware(g, 'bowl') : []),
+    ...(g.disc ? discHardware(g) : []),
     ...holdHardware(m),
   ];
 }
-const mastHardware = (t, cup) =>
-  t.tube
-    ? [
-        {
-          item: cup === 'feed cup' ? 'feed mast tube' : 'insert mast tube',
-          spec: `Ø${t.diameter} mm tube, cut ${t.cutLength.toFixed(1)} mm`,
-          quantity: 1,
-          note: `Aluminum or rigid conduit. The ${cup === 'feed cup' ? 'feed' : 'insert'} cable runs inside it and out through the hub center.`,
-        },
-        {
-          item: 'mast set screw',
-          spec: 'M3 × 8 cup point',
-          quantity: 2,
-          note: `One in the mast foot, one in the ${cup}, each into a short M3 insert.`,
-        },
-        {
-          item: 'mast retention insert',
-          spec: 'short M3 / maximum 4 mm / compatible with 4.2 mm pilot',
-          quantity: 2,
-          note: 'Heat-set into the rib on each socket.',
-        },
-      ]
-    : [];
-// Bolt from the strip side through disc, plate, stem and carrier, a washer at each end and a lock nut on top.
-export const pivotScrew = (g) => stockLength(g.disc.total + g.stemHeight + 16 + 2 + 5 + 1);
+// Bolt from the strip side through disc, plate and stem, a washer at each end and a lock nut in the crown.
+export const pivotScrew = (g) => stockLength(g.disc.total + g.stemHeight - POCKET + 2 + 5 + 1);
 // Tape for every strip with 10 mm to trim, in meters.
 export function tapeLength(d) {
   let sum = 0;
@@ -313,13 +204,13 @@ function discHardware(g) {
       item: 'disc pivot bolt',
       spec: `M4 × ${pivotScrew(g)} socket head`,
       quantity: 1,
-      note: 'Head on the strip side, through the middle of the disc, the plate, the stem and the carrier.',
+      note: 'Head on the strip side, through the middle of the disc, the plate and the stem of the crown.',
     },
     {
       item: 'disc pivot lock nut',
       spec: 'M4 nyloc',
       quantity: 1,
-      note: 'On top of the carrier. Tighten only until the disc turns with a light drag.',
+      note: 'Inside the crown. Tighten only until the disc turns with a light drag.',
     },
     {
       item: 'disc pivot washer',
@@ -356,22 +247,6 @@ function holdHardware(m) {
       ...(collar?.kind === 'collar' ? ['feed collar', 'pointer ring'] : []),
       ...(polarizer?.kind === 'cartridge' ? ['index ring'] : []),
     ];
-  if (collar?.kind === 'collar')
-    rows.push(
-      {
-        item: 'feed collar screw',
-        spec: `M3 × ${COLLAR.screw} socket head`,
-        quantity: m.feed.rodCount,
-        note: 'Down through the carrier into the collar, one washer under each head.',
-      },
-      { item: 'feed collar washer', spec: 'M3 / 0.5 mm', quantity: m.feed.rodCount },
-      {
-        item: 'feed collar insert',
-        spec: 'short M3 / maximum 4 mm / compatible with 4.2 mm pilot',
-        quantity: m.feed.rodCount,
-        note: 'Heat-set into the narrow end of the collar, recessed 0.5 mm.',
-      },
-    );
   if (collar?.kind === 'cup')
     rows.push(
       {
@@ -403,31 +278,6 @@ function holdHardware(m) {
       },
     );
   return rows;
-}
-function collectorHardware(m) {
-  const g = m.feed,
-    n = m.feed.rodCount,
-    bolt = finBolt(g.rodDiameter),
-    W = finWidth(g.rodDiameter),
-    width = W.hi - W.lo,
-    len = stockLength(width + (bolt.size === 3 ? 1 : 0.6) + bolt.size * 1.4 + 1);
-  return [
-    ...PETAL_ROWS(n),
-    {
-      item: 'bowl rod bolt',
-      spec: `M${bolt.size} × ${len} socket head`,
-      quantity: n,
-      note: `Across each rod seat's flat faces (${width.toFixed(1)} mm) and through the rod. Fit the rod, then drill Ø${bolt.size + 0.2} through it using the seat's cross hole as the guide.`,
-    },
-    { item: 'bowl rod nut', spec: `M${bolt.size} nyloc`, quantity: n },
-    {
-      item: 'bowl rod washer',
-      spec: `M${bolt.size}`,
-      quantity: 2 * n,
-      note: 'One under the head, one under the nut, on the flat fin faces.',
-    },
-    ...mastHardware(g.mast, 'insert cup'),
-  ];
 }
 export function feedHardwareCSV(m) {
   const quote = (x) => '"' + String(x ?? '').replaceAll('"', '""') + '"';
@@ -521,41 +371,158 @@ function scaleSection(m) {
   if (c.kind === 'cup')
     return `## Feed angle
 
-The cup has a mark every 5° around its rim, from -90 to 90. Draw a line on the feed at its probe. Turn the feed until the line stands at the angle you want, then tighten the set screw in the rib of the cup. Turn the cup on the mast so that its 0 ${m.feed.disc ? 'points the same way as the pointer on the carrier' : 'is level'}. ${level} ${error}${turn}`;
+The cup has a mark every 5° around its rim, from -90 to 90. Draw a line on the feed at its probe. Turn the feed until the line stands at the angle you want, then tighten the set screw in the rib of the cup. Stand the mast so that the 0 ${m.feed.disc ? 'points the same way as the pointer on the crown' : 'is level'}.${m.feed.mast.joints.length ? ' If the 0 is a few degrees off once the joints of the mast are tight, read the angles from there.' : ''} ${level} ${error}${turn}`;
   return `## Feed collar
 
-The collar bolts under the carrier and holds a round feed ${m.p.feedOuter} mm across outside.
+The collar is part of the crown and holds a round feed ${m.p.feedOuter} mm across outside.
 
-1. Heat-set ${m.feed.rodCount} short M3 inserts into the narrow end of the collar. Screw the collar to the underside of the carrier, scale downward, with ${m.feed.rodCount} M3 × ${COLLAR.screw} screws from the top of the carrier.
-2. Push the feed in until its back rests on the step, ${fix(c.seat)} mm below the carrier. The cable leaves through the middle. Length below the carrier = ${fix(c.seat)} mm + the length of the feed from its back to its mouth. The collar and rings need at least ${Math.ceil(c.minLength)} mm.
+1. Lead the cable up through the crown and push the feed in until its back rests on the step, ${fix(c.seat)} mm below the underside of the crown. Length below the crown = ${fix(c.seat)} mm + the length of the feed from its back to its mouth. The collar and rings need at least ${Math.ceil(c.minLength)} mm.
+2. Fit the M3 screw and nut in the ears of the collar, and in those of the pointer ring.
 3. Clamp the pointer ring on the feed, pointer upward, touching the rim of the collar, with the pointer on the line of the probe. ${PROBE}
 4. Turn the feed until the pointer shows the angle you want, then tighten the pinch screw of the collar. The ring keeps the feed at the same height while you turn it.
 
 ${level} For a horizontal signal set 0, for a vertical one 90, then correct for the skew at your location. ${error}${turn}`;
 }
 const extraSections = (m) => [cartridgeSection(m), scaleSection(m), rfSection(m)].filter(Boolean).join('\n\n');
+// Fitting the legs, the same in every layout. `hang`: the step that joins what hangs under the crown to it.
+function legSection(m, hang) {
+  const g = m.feed,
+    every = m.layout.n / g.legCount,
+    which = every === 1 ? 'every petal' : `every ${every === 2 ? 'second' : every === 3 ? 'third' : 'fourth'} petal`,
+    cut = g.leg.pieces > 1,
+    steps = [
+      'Join the petals and lay the dish on its back, reflecting face up. On a mount, set the elevation to 90°.',
+      ...hang,
+      ...(cut
+        ? [
+            `Put each leg together flat on a table. Slide ${g.leg.pieces > 2 ? 'a sleeve onto each piece but the one with the hook' : 'the sleeve onto the piece without the hook'}, wide end toward the joint. Press the pieces together, tongue into pocket. Slide the sleeve over the joint, toward the hook, until it is tight.`,
+          ]
+        : []),
+      `Every petal has a gap in the middle of its front lip. The ${g.legCount} legs go on ${which}, one in each gap.`,
+      'Take a leg by its blade and hold it outside the rim, leaning about 15° outward. Pass the tail under the rim band from behind and swing the leg in until its jaw drops into the gap. It now stands by itself. Fit all legs but one this way.',
+      `Bring in the crown from the open side. Press the tips of the legs into its slots, over the ribs. Each tip has to go down about ${Math.round(g.leg.preset)} mm: that pulls the hook tight. Then fit the last leg.`,
+      `${m.p.feedMode === 1 ? 'Lead the cable through the cap. ' : ''}Screw the cap on by hand until it is tight. It locks all legs at once.`,
+      'Mark each leg and its slot with a pen, so that each goes back to the same place.',
+    ];
+  return `## Fit the legs
+
+${steps.map((x, i) => `${i + 1}. ${x}`).join('\n')}
+
+To take it apart, undo the cap, lift the tips out and swing the legs outward.`;
+}
+// What to print and how, for the parts every layout has.
+function legParts(m) {
+  const g = m.feed,
+    cut = g.leg.pieces > 1;
+  return `- ${g.legCount} legs, ${g.leg.thickness} mm thick, ${cut ? `each in ${g.leg.pieces} pieces with ${g.leg.pieces > 2 ? `${g.leg.pieces - 1} sleeves` : 'a sleeve'}, because a whole one does not fit this printer` : 'each in one piece'}. Print them flat, as exported, without support. Keep the openings: a leg printed solid would shade about four times as much. The free leg is bent on purpose; it straightens when its tip is pressed into the crown.
+- ${g.stemHeight || m.feed.collar?.kind === 'collar' ? 'Crown. Print it upside down, as exported, without support.' : 'Crown. Print it on its floor, as exported, without support.'}
+- Cap. Print it head down.`;
+}
+function strength(m) {
+  const g = m.feed;
+  return `The ${g.legCount} legs hold ${Math.round(g.load)} g. Turning the dish from flat to upright moves the feed about ${fix(Math.max(0.05, g.movement), 2)} mm (calculated, with the hooks taken as loose hinges on a rim of glued petals). One leg buckles at about ${Math.round(g.stiffness.buckling)} N, so do not lift the dish by its legs. Nothing here was measured. Wind, creep and heat are not included: use PETG or ASA outdoors, not PLA.`;
+}
+const MAST_PRINT = (t) =>
+  t.joints.length
+    ? `Feed mast in ${t.joints.length + 1} pieces that screw together, because it is taller than this printer. Print each standing, as exported. Screw them together until the shoulders meet.`
+    : 'Feed mast, one piece from the hub to the cup. Print it standing on its foot.';
 export function feedGuide(m) {
   if (!m.feed) return '';
   const g = m.feed;
   if (g.bowl) return collectorGuide(m);
   if (g.disc) return discGuide(m);
-  return `# PETAL compact rod support, ${g.mode === 'cassegrain' ? 'Cassegrain' : 'prime focus'}\n\nAccessory revision ${FEED.revision}: rods fasten directly into the underside of the selected petals${g.datum.r < m.p.diameter / 2 - 20.5 ? `, ${Math.round(g.datum.r)} mm from the dish axis, which keeps each rod at most ${Math.round(g.cutLength)} mm long` : ', 20 mm inside the rim'}. There are no rim shoes, backing plates or paired mounting bolts. Regenerate the mount petals, carrier and rod cuts as a matching kit; earlier rods and petals do not interchange. The seam and hub interface is revision ${INTERFACE_REVISION}. Changing rod count may change segmentation.\n\n## Rods and attachment\n\n${m.feed.rodCount} × Ø${g.rodDiameter} mm smooth SOLID aluminum rods; ${g.provisional ? 'PROVISIONAL' : 'nominal'} cut ${g.cutLength.toFixed(2)} mm each.${g.provisional ? ' Do not cut them yet: the length of the feed below the carrier has not been entered.' : ''} The petal has an angled through-hole and a small continuous underside saddle, chamfered into the shell. A side M3×12 headless set screw bears on the rod through a short M3 heat-set insert (maximum 4 mm long, compatible with the 4.2 mm pilot). The carrier retains its hex nuts. No printed threads or extra petal mounting bolts.\n\nRod elevation is ${g.rodAngle.toFixed(2)}°. The lower face crossing is solved from the dish curvature, not a fixed shoe height. Cut = datum span − lower face crossing − upper entrance + 36 mm. Mark 18 mm from each rod end. At the petal, align the mark with the center of the front opening; the through-hole has no floor and the rear end may protrude. This insertion mark is not a claim of 18 mm continuous plastic bearing. At the carrier, retain 16–19 mm engagement without bottoming the rod. RODS.csv gives the actual angles, positions and cuts. Trial-fit long stock before final trimming.\n\n## Printing and assembly\n\nThe integrated saddle is designed for the petal's existing side-print orientation. Its compact circular tapers blend into the underside. The rod bore has 45° roof shoulders and a 0.8 mm bridge aligned to print-up. The side screw and insert pilot are circular, nearly vertical in the print orientation. Keep this exported orientation. Nominal diametral rod clearance is ${m.p.rodClearance.toFixed(2)} mm; print one mount petal and verify fit first. The circular lower arc locates the rod; the short roof relief clears the full specified diameter.\n\nHeat-set the short M3 insert from the side, recessed 0.5 mm; then insert the rod through the petal and fit the side screw. Keep the screw loose while aligning the carrier with a height/centering jig. Fit the fourth rod last without preload. Tighten progressively and mark the rods to reveal slip. Petal inserts and carrier hex nuts are distinct items in FEED-HARDWARE.csv.\n\nThe carrier prints top-face down. Its rod sockets and nut pockets have a few small overhangs; they should print without support but come out rough, so add local support there if you like. The new petal socket's support-free geometry does not certify the carrier or secondary as support-free. PCTG and ASA still require a fit/slip/temperature test of the printed joint; resin data alone does not rate the assembled part. Use locally solid socket walls and a suitable material profile. Avoid hollow tubing with point screws unless separately engineered for crushing and stiffness.\n\nThe carrier has ${m.feed.rodCount} M3 adapter holes on 24 mm BCD and ${g.secondary ? 'a central M4 clearance hole' : 'a 12 mm cable opening'}. ${g.collar ? 'The feed collar in this kit bolts to them.' : 'A feed-specific adapter and its hardware remain separate.'} Strain-relieve the cable along a rod. Measure height/centering/tilt before and after tightening and warm soaking.\n\n## Frequency and optical meaning\n\n${g.lambda ? `Frequency ${m.p.frequencyGHz} GHz gives wavelength ${g.lambda.toFixed(3)} mm. Surface RMS screening target λ/40 = ${g.surfaceRmsBudget.toFixed(3)} mm, including printing, assembly and metallization errors. This is a design budget, not measured accuracy. The rod screening budget is min(1 mm, λ/50) = ${g.targetDeflection.toFixed(3)} mm.` : 'Frequency is unknown; enter it to enable wavelength-based dimensions and accuracy guidance.'}\n\nFrequency alone does not move the focus of a fixed parabola. Prime focus remains f = D × f/D = ${m.focal.toFixed(3)} mm. A phase-center offset can be entered in mm or wavelengths ONLY when supported by the chosen feed design; scaling a generic unknown feed is not valid. The puck lower-face datum is z=${g.carrierFace.toFixed(3)} mm; phase-center offset is ${g.offset.toFixed(3)} mm along +z.\n\n${g.secondary ? `The secondary is a convex hyperboloid toward the main dish: vertex z=${g.secondary.vertex.toFixed(3)} mm, diameter ${(2 * g.secondary.radius).toFixed(3)} mm, rear focus z=${g.secondary.backFocus.toFixed(3)} mm. Automatic mode targets the entered secondary wavelength count (minimum 56 mm mechanical diameter), solves its position and then recalculates rod lengths and angles. Above 25% dish diameter it rejects the combination; choose prime focus or a larger dish. These are engineering screening limits, not optimized RF dimensions. Its back is flat, with one blind Ø5.6×7 mm insert pocket in the middle. Install a short M4 insert at least 0.5 mm recessed, maximum 6 mm long; use M4×${secondaryScrew(g).length} with a ${secondaryScrew(g).washers} mm metal washer/spacer stack through the ${g.stemHeight + 16} mm puck/stem stack. Verify actual engagement and leave the reflective face intact. The secondary prints on its flat back, reflecting face up, without support. The rear RF feed, phase center, polarization and illumination must be designed separately.` : feedLengthText(m)}\n\nAuto rod sizing screens 4, 5, 6, 6.35, 8, 10, 12 and 12.7 mm SOLID aluminum using E=69 GPa and a deliberately conservative single cantilever with everything the rods carry, ${Math.round(g.rodLoad)} g${g.secondary ? ' for the carrier and the secondary' : ' as entered for the feed'}, applied transversely over the exposed span: δ=FL³/(3EI). Selected-rod result ${g.screenDeflection.toFixed(3)} mm. ${g.secondary ? '' : 'Include the adapter and cable in the entered weight. '}Wind, joint compliance, resonance and creep are excluded. This is not an allowable-load calculation or an RF guarantee. Manual diameter overrides retain an over-budget warning.\n\n${extraSections(m)}\n\n## Notes\n\n${warningList(g)}\n\n${g.secondary ? 'Coat the dish-facing secondary surface with continuous bonded aluminum/copper foil or a verified conductive coating; ordinary metallic paint is not sufficient evidence of RF conductivity. Keep datums, bores and the flat back clean. ' : ''}Surface seams/wrinkles count toward the RF error budget. Test one assembled leg for slip and creep, then the complete assembly at several elevations before committing to a full outdoor installation.\n`;
+  return g.secondary ? secondaryGuide(m) : primeGuide(m);
+}
+const INTRO = `The legs hook over the rim from outside. Nothing goes through the petals, and nothing is cut or drilled.
+
+Accessory revision ${FEED.revision}. Print the legs, the crown and the cap from one kit: they are made for this dish and this feed. Petals of earlier versions have no gap in the front lip and do not take them.`;
+function primeGuide(m) {
+  const g = m.feed;
+  return `# Feed at the focus
+
+${m.feed.legCount} printed legs carry the feed at the focus, looking down into the dish. ${INTRO}
+
+## Parts
+
+${legParts(m)}
+${
+  g.collar
+    ? '- Pointer ring for the feed.'
+    : `- No feed collar is printed. The crown has ${g.legCount} plain M3 holes, ${2 * (g.crownRadius - 8)} mm across, midway between the legs, for an adapter of your own.`
+}
+
+${legSection(m, [g.collar ? 'Put the feed in the collar of the crown: see Feed collar.' : 'Join your feed to the crown.'])}
+
+${strength(m)} ${m.p.feedMode === 1 ? 'Include the adapter and the cable in the weight you enter.' : ''}
+
+## Where the feed goes
+
+${feedLengthText(m)}
+
+${extraSections(m)}
+
+## Notes
+
+${warningList(g)}
+`;
+}
+function secondaryGuide(m) {
+  const g = m.feed,
+    s = g.secondary;
+  return `# Cassegrain secondary
+
+${g.legCount} printed legs carry a convex reflector in front of the focus. It sends the signal back through the hub to a feed behind the dish. ${INTRO}
+
+## Parts
+
+${legParts(m)}
+- Secondary reflector. Print it on its flat back, reflecting face up, without support.
+
+${legSection(m, [
+  `Seat the M4 insert 0.5 mm deep in the back of the secondary. Hold the secondary against the stem of the crown and join them with the M4 × ${g.screw.length} screw and a washer, from inside the crown.`,
+])}
+
+${strength(m)}
+
+## The secondary
+
+A convex hyperboloid: vertex z = ${fix(s.vertex, 2)} mm, ${fix(2 * s.radius)} mm across, rear focus z = ${fix(s.backFocus)} mm. Cover its front with bonded aluminum or copper foil, pressed flat. Metallic paint is not known to conduct well enough. The feed behind the hub, its phase center and its beam are for you to choose.
+
+${extraSections(m)}
+
+## Notes
+
+${warningList(g)}
+`;
 }
 // Where the feed goes at prime focus, in the terms of someone holding a ruler.
 function feedLengthText(m) {
   const g = m.feed,
     length = -g.offset;
-  return `Put the PHASE CENTER of the feed at the focus. For most open round feeds that is the mouth, or a few millimeters inside it. The feed points toward the main dish. ${g.provisional ? 'The feed length below the carrier is still 0, so the carrier stands at the focus and the rod cuts are provisional.' : `The mouth stands ${length.toFixed(1)} mm below the underside of the carrier.`} ${FEED_LENGTH_HELP} Get it right within 5 mm.`;
+  return `Put the PHASE CENTER of the feed at the focus, ${fix(m.focal)} mm from the vertex of the dish. For most open round feeds that is the mouth, or a few millimeters inside it. The feed points toward the main dish. ${g.provisional ? 'PROVISIONAL: the feed length below the crown is still 0, so the crown stands at the focus and the legs are too short. Enter the length before you print them.' : `The mouth stands ${length.toFixed(1)} mm below the underside of the crown.`} ${FEED_LENGTH_HELP} Get it right within 5 mm.`;
+}
+// The mast, for the disc and the bowl.
+function mastSteps(m, seat) {
+  const t = m.feed.mast,
+    g = m.feed;
+  return [
+    ...(t.joints.length ? ['Screw the pieces of the mast together until their shoulders meet.'] : []),
+    ...(g.collar ? ['Heat-set a short M3 insert in the rib below the rim of the cup.'] : []),
+    `Bolt the foot of the mast to the hub front with the four mount bolts. Their nuts sit on the ${t.flange} mm foot.`,
+    'Lead the feed cable up through the hub and the mast.',
+    `${seat}${g.collar ? ' Tighten the set screw in the rib of the cup.' : ''}`,
+  ]
+    .map((x, i) => `${i + 1}. ${x}`)
+    .join('\n');
 }
 function collectorGuide(m) {
   const g = m.feed,
     b = g.bowl,
     t = g.mast,
-    f = (x) => x.toFixed(1),
-    bolt = finBolt(g.rodDiameter);
+    f = (x) => x.toFixed(1);
   return `# PETAL Gregorian collector
 
-The dish gathers, the bowl folds the focus back down, and the insert sits under the bowl looking up. Rays from the dish converge on the prime focus F1 (z = ${f(b.primaryFocus)} mm), cross it, strike the concave bowl just beyond it and reflect down to the second focus F2 (z = ${f(b.insertFocus)} mm). Put the insert's phase center at F2. The insert, its cup and the mast all stand inside the bowl's shadow, so the only aperture blockage is the bowl itself: ${(100 * b.blockage).toFixed(1)}%.
+The dish gathers, the bowl folds the focus back down, and the insert sits under the bowl looking up. Rays from the dish converge on the prime focus F1 (z = ${f(b.primaryFocus)} mm), cross it, strike the concave bowl just beyond it and reflect down to the second focus F2 (z = ${f(b.insertFocus)} mm). Put the insert's phase center at F2. The insert, its cup and the mast all stand inside the bowl's shadow, so the only aperture blockage in the middle is the bowl itself: ${(100 * b.blockage).toFixed(1)}%. ${g.legCount} printed legs carry it. ${INTRO}
 
 ## How the bowl is shaped
 
@@ -573,28 +540,19 @@ Magnification M = (1 + e) / (1 − e) = ${b.magnification.toFixed(2)}, with ecce
 
 ## Parts
 
-- Collector bowl, Ø${f(2 * b.radius)} mm, 3 mm shell. The wall thickens into ${m.feed.rodCount} rod seats between the flat top and the rim, so nothing hangs below the rim. Prints on its flat top with the reflecting face up; no supports.
-${
-  t.tube
-    ? `- Mast foot: bolts to the hub front through the four mount holes. Prints flange down.
-- Insert cup: Ø${m.p.collectorDiameter} mm bore, ${f(t.cupDepth)} mm deep, on the mast tube. Prints socket down.
-- Mast tube: Ø${t.diameter} mm, cut ${f(t.cutLength)} mm. Aluminum or rigid conduit; the insert cable runs inside it.`
-    : `- Insert pedestal: one printed column from the hub front to the insert cup (this dish is too deep for a tube). Prints flange down.`
-}
+${legParts(m)}
+- Collector bowl, Ø${f(2 * b.radius)} mm, 3 mm shell. Print it on its flat top, reflecting face up, without support.
+- ${MAST_PRINT(t)}
 
-## Assembly
+${legSection(m, [
+  `Line the bowl's concave face with bonded aluminum or copper foil, seams pressed flat. Seat the M4 insert 0.5 mm deep in its flat top. Stand the crown${g.stemHeight ? ' with its stem' : ''} on the bowl and join them with the M4 × ${g.screw.length} screw and a washer, from inside the crown.`,
+])}
 
-1. Heat-set the M3 inserts: one in each petal rod socket${t.tube ? ' and one in the rib of the mast foot and insert cup' : ''}${g.collar ? ', and one in the rib under the rim of the cup' : ''}.
-2. Bolt the ${t.tube ? 'mast foot' : 'pedestal'} to the hub front with the four mount through bolts; the nuts sit on top of the ${t.flange} mm flange.
-${
-  t.tube
-    ? `3. Feed the insert cable through the tube, seat the tube in the foot and the cup, and snug both set screws.
-4. Seat the insert in the cup with its phase center ${f(b.offset)} mm above the cup rim (z = ${f(b.insertFocus)} mm).`
-    : `3. Feed the insert cable up through the hub center and pedestal.
-4. Seat the insert in the cup with its phase center ${f(b.offset)} mm above the cup rim (z = ${f(b.insertFocus)} mm).`
-}
-5. Mark each of the ${m.feed.rodCount} × Ø${g.rodDiameter} mm rods (cut ${f(g.cutLength)} mm) 18 mm from the petal end and ${+g.upperEngagement.toFixed(1)} mm from the bowl end. Fit them into the petals, then push them into the bowl's rod seats up to the marks. Center the bowl over the hub, drill each rod Ø${bolt.size + 0.2} through the seat's cross hole, then fit the M${bolt.size} bolts with a washer on each flat face and a nyloc.
-6. Line the bowl's concave face with bonded aluminum or copper foil, seams pressed flat.
+${strength(m)}
+
+## The feed on its mast
+
+${mastSteps(m, `Seat the insert in the cup with its phase center ${f(b.offset)} mm above the cup rim (z = ${f(b.insertFocus)} mm).`)}
 
 ## Checks
 
@@ -620,7 +578,7 @@ function discGuide(m) {
 
 A flat disc hangs in front of the focus and sends the dish's rays back down to a feed on the hub mast. Copper strips on its underside, over a sheet of plastic and foil, turn a circular signal into a linear one. A plain linear feed then receives left-hand or right-hand circular signals, or linear ones, depending on how the disc is turned. The printed parts are the same for all of them.
 
-Accessory revision ${FEED.revision}. Print the mount petals, carrier, disc, plate and cup as one kit, and cut the rods from RODS.csv.
+${g.legCount} printed legs carry it. ${INTRO}
 
 ## Where things stand
 
@@ -634,13 +592,9 @@ Heights run along the dish axis from the vertex of the parabola.
 
 - Polarizer disc. Print it on its flat back, ridges up, as exported.
 - Index plate with the marks LH, LIN, RH and a scale in 5° steps. Print it with the marks up.
-- Feed carrier with a stem. Eight notches in the stem catch two springs on the plate every 45°. The fin on the stem is the pointer. The rod sockets of the carrier may need a little support in the slicer.
-${
-  t.tube
-    ? `- Mast foot, feed cup and a tube Ø${t.diameter} mm, cut ${fix(t.cutLength)} mm.`
-    : '- Feed pedestal: one printed column from the hub to the cup, because this dish is too deep for a tube.'
-}
-- ${g.rodCount} solid aluminum rods Ø${g.rodDiameter} mm, cut ${fix(g.cutLength)} mm. Mark 18 mm from each end.
+${legParts(m)}
+- The stem of the crown has eight notches, which catch two springs on the plate every 45°. The fin on the stem is the pointer.
+- ${MAST_PRINT(t)}
 
 ## Make the disc
 
@@ -650,21 +604,23 @@ ${
 4. No strip may touch another strip or the foil on the back. Check a few with a multimeter: there must be no connection.
 5. Pierce the three holes. Put the index plate on the foil, marks outward, with an M3 nut in each of its two pockets, and join them with two M3 × ${d.screw} screws from the strip side. A few pieces of thin double-sided tape near the edge keep the plate and disc together.
 
-## Assemble
+${legSection(m, [
+  `Hang the disc on the stem of the crown, strips down: M4 × ${pivotScrew(g)} bolt from the strip side with a washer under its head, a washer and a lock nut inside the crown. Tighten the nut only until the disc turns by hand with a light drag and clicks every 45°.`,
+])}
 
-1. Heat-set an M3 insert in each petal rod socket${t.tube ? ', in the rib of the mast foot and in the rib of the cup' : ''}${g.collar ? '. The cup takes a second one, in the rib under its rim' : ''}.
-2. Bolt the ${t.tube ? 'mast foot' : 'pedestal'} to the hub front with the four mount through bolts. The nuts sit on the ${t.flange} mm flange.
-3. ${t.tube ? 'Run the feed cable through the tube. Seat the tube in the foot and the cup, and tighten both set screws.' : 'Run the feed cable up through the hub and the pedestal.'} Put the feed in the cup, looking up.
-4. Hang the disc on the stem of the carrier, strips down: M4 × ${pivotScrew(g)} bolt from the strip side with a washer under its head, a washer and a lock nut on top of the carrier. Tighten the nut only until the disc turns by hand with a light drag and clicks every 45°.
-5. Fit the rods into the petals and the carrier. Center the disc over the hub and check that it is square to the axis before you tighten the rod screws.
+${strength(m)}
+
+## The feed on its mast
+
+${mastSteps(m, 'Put the feed in the cup, looking up.')}
 
 ## Polarizer
 
 ${signalText(
   m,
-  `First set the feed: turn it in its cup until its probe lies along the line of the pointer on the carrier. ${PROBE}
+  `First set the feed: turn it in its cup until its probe lies along the line of the pointer on the crown. ${PROBE}
 
-Then turn the disc by its edge. No tools are needed. Read the mark at the pointer.
+Then turn the disc by its edge, and hold the crown with the other hand. No tools are needed. Read the mark at the pointer.
 
 - **LH**: left-hand circular.
 - **RH**: right-hand circular.

@@ -1,11 +1,13 @@
-// The parts that hold a round feed and set its angle: the skew collar under the carrier, the pointer ring on the feed,
-// and the quarter-wave cartridge with its index ring. Each is built in its print frame, on the bed at z = 0.
+// The parts that hold a round feed and set its angle: the skew collar under the crown, the pointer ring on the feed, and
+// the quarter-wave cartridge with its index ring. The rings and the cartridge are built in their print frame, on the bed
+// at z = 0; the collar is part of the crown.
 import { cylinder, prism, revolve, box, hullPoints, unionAll, subtractAll } from '../core/solid.js';
 import { rz, rad } from '../core/scene.js';
 import { teardrop } from './sockets.js';
 import { engraving, onWall, onFace, skewScale, scaleNumbers, textWidth } from './engrave.js';
 import { feedDiameter, feedProblem, polarizerMark, MARKS } from './polarization.js';
 import { layoutOf } from './optics.js';
+import { CROWN } from './leg-size.js';
 
 // Clamp: a ring split by a slit, with two ears drawn together by one M3 screw. `clear` on the diameter.
 export const CLAMP = {
@@ -65,107 +67,69 @@ function earCuts(r, rBore, at, slitZ, top, boltZ) {
   ].map((s) => turned(s, at));
 }
 
-// SKEW COLLAR. It bolts under the carrier in the 32 mm recess there, clears the rod sockets with a neck, then widens
-// into a split cup around the feed. The scale runs around the cup's rim.
-export const COLLAR = {
-  neck: 15.7,
-  cable: 6,
-  grip: 18,
-  boltRadius: 12,
-  pilot: 2.1,
-  pilotDepth: 5.5,
-  screw: 20,
-  ring: 8,
-};
+// SKEW COLLAR, printed onto the underside of the crown: a solid floor with the cable's hole, then a split cup around the
+// feed. The scale runs around the cup's rim.
+//   seat   depth of the step the feed's back rests on     grip   how much of the feed the cup holds
+//   edge   how far inside the crown's edge the collar starts, at most     ring   height of the pointer ring
+export const COLLAR = { seat: 7, cable: 6, grip: 18, edge: 2, ring: 8 };
 // The zero of every skew scale lies along the dish's x axis, which is level on the PETAL mount: on whichever side of
-// the axis is farther from a rod. Clamp ears go midway between rods, as near to the opposite side as that allows.
+// the axis is farther from a leg. Clamp ears go midway between legs, as near to the opposite side as that allows.
 export function skewAxes(g) {
   const gap = (a) => Math.min(...g.legs.map((l) => Math.abs(Math.atan2(Math.sin(a - l.angle), Math.cos(a - l.angle))))),
     zero = gap(Math.PI) > gap(0) + 1e-9 ? Math.PI : 0,
-    between = g.legs.map((_, i) => g.phase + ((i + 0.5) * 2 * Math.PI) / g.rodCount),
+    between = g.legs.map((_, i) => g.phase + ((i + 0.5) * 2 * Math.PI) / g.legCount),
     off = (a) => Math.abs(Math.atan2(Math.sin(a - zero - Math.PI), Math.cos(a - zero - Math.PI)));
   return { zero, ear: between.reduce((best, a) => (off(a) < off(best) - 1e-9 ? a : best)) };
 }
-// Heights below the carrier's lower face, for the rods of geometry g.
-export function collarLayout(p, g) {
+// Depths below the crown's lower face. `below(r)`: the depth at which the legs have come down to radius r; anything as wide
+// as r has to start deeper, unless it stands between two legs.
+export function collarLayout(p, g, below) {
   const bore = (feedDiameter(p) + CLAMP.clear) / 2,
     outer = bore + CLAMP.wall,
-    a = rad(g.rodAngle),
-    rod = g.rodDiameter / 2,
-    socket = rod + 2.5 + 0.9,
-    flare = Math.max(0, outer - COLLAR.neck),
-    // how far from the axis the rods have come at depth z
-    rodAt = (z) => 18 + (8 + z) / Math.tan(a) - rod / Math.sin(a),
-    below = (radius) => (radius - 18 + rod / Math.sin(a)) * Math.tan(a) - 8;
-  // whole millimeters, so that the depth of the seat hardly follows the length of the feed
-  const neck = Math.ceil(
-      Math.max(
-        Math.max(20.5 * Math.sin(a), 22 * Math.sin(a) - 0.7) + socket * Math.cos(a) - 8 + 1,
-        below(outer + 1.5) - flare,
-        9,
-      ) - 1e-6,
-    ),
-    seat = neck + Math.max(0, bore + 2.5 - COLLAR.neck),
-    height = Math.max(seat + COLLAR.grip, below(outer + CLAMP.reach + 1.5));
-  return { bore, outer, flare, neck, seat, height, rodAt, ...skewAxes(g) };
+    base = Math.min(Math.max(outer, CROWN.flare), g.crownRadius - COLLAR.edge),
+    start = outer > base ? Math.max(0, Math.ceil(below(outer + 1.5) - (outer - base))) : 0,
+    seat = Math.max(COLLAR.seat, outer > base ? start + (outer - base) - 0.5 : 0),
+    // the pointer ring below turns with the feed, so its ears pass the legs
+    height = Math.ceil(Math.max(seat + COLLAR.grip, below(outer + CLAMP.reach + 1.5)));
+  return { bore, outer, base, start, seat, height, crownRadius: g.crownRadius, ...skewAxes(g) };
 }
-export function collarBody(p, g, c) {
-  const { neck, outer, bore, seat, height: H } = c,
-    top = neck + c.flare,
-    reach = outer + CLAMP.reach + 1,
-    // the collar hangs upside down, so angles turn the other way
+// The collar in the crown's frame: what it adds below the crown, and what is cut out of the two together.
+export function collarParts(c) {
+  const { base, start, outer, bore, seat, height: H } = c,
+    // built with depth as z, so angles turn the other way until it is turned over
+    over = (s) => s.transform(([x, y, z]) => [x, -y, -z]),
     ear = -c.ear,
-    zero = -c.zero;
-  let s = revolve(
-    [
-      [0, 0],
-      [COLLAR.neck, 0],
-      [COLLAR.neck, neck],
-      ...(c.flare ? [[outer, top]] : [[outer, neck]]),
+    zero = -c.zero,
+    round = (pts) => revolve(pts, 128),
+    edge = c.crownRadius - COLLAR.edge,
+    reach = outer + CLAMP.reach + 1;
+  const cup = round([
+      [0, -0.5],
+      [base, -0.5],
+      [base, start],
+      [outer, start + Math.abs(outer - base)],
       [outer, H],
       [0, H],
-    ],
-    128,
-  );
-  // the ears grow out of the same 45 degree cone as the cup, so nothing under them needs support
-  const cone = revolve(
-    [
-      [0, 0],
-      [COLLAR.neck, 0],
-      [COLLAR.neck, neck],
-      [reach, neck + reach - COLLAR.neck],
-      [reach, H],
+    ]),
+    // the ears grow out of the crown's edge at 45 degrees, so nothing under them needs support
+    cone = round([
+      [0, -0.5],
+      [edge - 0.5, -0.5],
+      [Math.max(reach, edge), Math.max(reach, edge) - edge],
+      [Math.max(reach, edge), H],
       [0, H],
-    ],
-    128,
-  );
-  s = s.union(ears(outer, ear, neck - 0.5, H).intersect(cone));
-  const cuts = [
-    cylinder([0, 0, -1], [0, 0, H], COLLAR.cable, 48),
-    cylinder([0, 0, seat], [0, 0, H + 1], bore, 128),
-    ...earCuts(outer, bore, ear, seat + 0.6, H, H - 6),
-    skewScale(outer, H, zero, true),
-    ...scaleNumbers(outer).map((d) =>
-      engraving(String(d), 4, onWall(outer, zero - rad(d), H - 7, true), { width: 0.9, vee: true }),
-    ),
-  ];
-  // Thick, steep rods come closer to the axis than the neck is wide: hollow it out along them.
-  if (c.rodAt(0) < COLLAR.neck + 0.5)
-    for (const { angle } of g.legs) {
-      const at = (z) => {
-        const r = c.rodAt(z) + g.rodDiameter / 2 / Math.sin(rad(g.rodAngle));
-        return [r * Math.cos(-angle), r * Math.sin(-angle), z];
-      };
-      cuts.push(cylinder(at(-6), at(40), g.rodDiameter / 2 + 0.5, 48));
-    }
-  // Short M3 inserts for the screws that come down through the carrier.
-  for (let i = 0; i < g.rodCount; i++) {
-    const a = -(g.phase + ((i + 0.5) * 2 * Math.PI) / g.rodCount);
-    cuts.push(
-      turned(cylinder([COLLAR.boltRadius, 0, -1], [COLLAR.boltRadius, 0, COLLAR.pilotDepth], COLLAR.pilot, 32), a),
-    );
-  }
-  return subtractAll(s, cuts);
+    ]);
+  return {
+    add: over(cup.union(ears(outer, ear, -0.5, H).intersect(cone))),
+    cuts: [
+      cylinder([0, 0, seat], [0, 0, H + 1], bore, 128),
+      ...earCuts(outer, bore, ear, seat + 0.6, H, H - 6),
+      skewScale(outer, H, zero, true),
+      ...scaleNumbers(outer).map((d) =>
+        engraving(String(d), 4, onWall(outer, zero - rad(d), H - 7, true), { width: 0.9, vee: true }),
+      ),
+    ].map(over),
+  };
 }
 // A pointer on a ring: a raised wedge at angle 0 whose tip is at the top.
 const wedge = (r0, r1, H) =>

@@ -3,6 +3,7 @@ import { validateConnections } from './connections.js';
 import { INTERFACE_REVISION } from './interface.js';
 import { SettingError } from './setting-error.js';
 import { feedProblem } from '../feed/polarization.js';
+import { rimForLegs, LEG_RIM } from '../feed/leg-size.js';
 // The settings table: the one place a setting is described. defaults, limits and the checks in validate() are derived from
 // it below, the memo keys in memo-keys.js, and the page can take its ranges, labels and rules from it.
 //   def        the default
@@ -40,12 +41,8 @@ const inserts = (p) =>
 const fewestPlates = (p) => p.segmentGoal === 1 && !(p.sectors && p.rows);
 const support = (p) => p.rimSupport > 0;
 const supportWall = (p) => p.rimSupport > 0 && p.supportStyle === 0;
-// Sizes given in wavelengths, and the layouts whose optics depend on the frequency. The rods end where the optics put
-// them, so these reach the petals that hold the rods; a prime-focus feed on rods of a given size does not.
+// Sizes given in wavelengths.
 const sizedByWaves = (p) => [2, 3].includes(p.feedMode) && p.autoSecondary > 0 && p.frequencyGHz > 0;
-const frequencyMovesRods = (p) =>
-  p.feedMode > 0 &&
-  !(p.feedMode === 1 && p.rodDiameter > 0 && !p.polarizer && !(p.phaseUnits === 1 && p.phaseOffset !== 0));
 export const PARAMS = {
   zScale: { def: 100, min: 97, max: 103, affects: ['dish'], label: 'Petal Z scale', unit: '%', tab: 'printing' },
   segmentGoal: {
@@ -143,38 +140,15 @@ export const PARAMS = {
     zero: 'automatic',
     affects: ['dish', 'feed'],
     when: feed,
-    label: 'Rod count',
+    label: 'Number of legs',
     tab: 'feed',
   },
-  rodDiameter: {
-    def: 6.35,
-    min: 2,
-    max: 12.7,
-    zero: 'automatic',
-    affects: ['dish', 'feed'],
-    when: feed,
-    label: 'Rod diameter',
-    unit: 'mm',
-    tab: 'feed',
-  },
-  rodClearance: {
-    def: 0.35,
-    min: 0.15,
-    max: 0.7,
-    affects: ['dish', 'feed'],
-    when: feed,
-    label: 'Socket clearance',
-    unit: 'mm',
-    tab: 'feed',
-  },
-  // The payload picks the rod stock when that is automatic; otherwise it only enters the figures.
   feedPayload: {
     def: 100,
     min: 1,
     max: 2000,
-    affects: ['dish', 'feed', 'text'],
+    affects: ['text'],
     when: feed,
-    only: { dish: (p) => p.feedMode === 1 && !p.rodDiameter }, // the other layouts carry parts PETAL weighs itself
     label: 'Feed weight',
     unit: 'g',
     tab: 'feed',
@@ -182,7 +156,7 @@ export const PARAMS = {
   phaseUnits: {
     def: 0,
     values: [0, 1],
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: feed,
     label: 'Phase center units',
     tab: 'feed',
@@ -190,7 +164,7 @@ export const PARAMS = {
   autoSecondary: {
     def: 1,
     values: [0, 1],
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: (p) => p.feedMode === 2 || p.feedMode === 3,
     label: 'Reflector sizing',
     tab: 'feed',
@@ -199,7 +173,7 @@ export const PARAMS = {
     def: 4,
     min: 2,
     max: 10,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: sizedByWaves,
     label: 'Second reflector diameter',
     unit: 'wavelengths',
@@ -209,7 +183,7 @@ export const PARAMS = {
     def: 0,
     min: -150,
     max: 150,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: feed,
     label: 'Feed length',
     tab: 'feed',
@@ -218,7 +192,7 @@ export const PARAMS = {
     def: 0.82,
     min: 0.6,
     max: 0.95,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: (p) => p.feedMode === 2 && !sizedByWaves(p),
     label: 'Manual vertex / focus',
     tab: 'feed',
@@ -227,7 +201,7 @@ export const PARAMS = {
     def: -20,
     min: -200,
     max: -5,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: (p) => p.feedMode === 2,
     label: 'Rear feed focus z',
     unit: 'mm',
@@ -237,8 +211,7 @@ export const PARAMS = {
     def: 0,
     min: 0,
     max: 100,
-    affects: ['dish', 'feed', 'text'],
-    only: { dish: frequencyMovesRods },
+    affects: ['feed', 'text'],
     label: 'Frequency',
     unit: 'GHz',
     tab: 'feed',
@@ -266,7 +239,7 @@ export const PARAMS = {
     def: 220,
     min: 140,
     max: 1000,
-    affects: ['dish', 'plates'],
+    affects: ['dish', 'feed', 'plates'],
     label: 'Printer width',
     unit: 'mm',
     tab: 'dish',
@@ -275,7 +248,7 @@ export const PARAMS = {
     def: 220,
     min: 140,
     max: 1000,
-    affects: ['dish', 'plates'],
+    affects: ['dish', 'feed', 'plates'],
     label: 'Printer depth',
     unit: 'mm',
     tab: 'dish',
@@ -284,12 +257,20 @@ export const PARAMS = {
     def: 250,
     min: 60,
     max: 1000,
-    affects: ['dish', 'plates'],
+    affects: ['dish', 'feed', 'plates'],
     label: 'Printer height',
     unit: 'mm',
     tab: 'dish',
   },
-  margin: { def: 8, min: 2, max: 20, affects: ['dish', 'plates'], label: 'Bed margin', unit: 'mm', tab: 'dish' },
+  margin: {
+    def: 8,
+    min: 2,
+    max: 20,
+    affects: ['dish', 'feed', 'plates'],
+    label: 'Bed margin',
+    unit: 'mm',
+    tab: 'dish',
+  },
   gap: {
     def: 0.4,
     min: 0.2,
@@ -426,7 +407,7 @@ export const PARAMS = {
     def: 30,
     min: 8,
     max: 120,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: collector,
     label: 'Insert diameter',
     unit: 'mm',
@@ -436,7 +417,7 @@ export const PARAMS = {
     def: 25,
     min: 10,
     max: 60,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: collector,
     label: 'Insert beam half-angle',
     unit: '°',
@@ -446,19 +427,9 @@ export const PARAMS = {
     def: 90,
     min: 56,
     max: 400,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: (p) => p.feedMode === 3 && !p.autoSecondary,
     label: 'Bowl diameter',
-    unit: 'mm',
-    tab: 'feed',
-  },
-  mastDiameter: {
-    def: 16,
-    min: 6,
-    max: 25.4,
-    affects: ['dish', 'feed'],
-    when: (p) => p.feedMode === 3 || p.feedMode === 4,
-    label: 'Mast tube diameter',
     unit: 'mm',
     tab: 'feed',
   },
@@ -487,7 +458,7 @@ export const PARAMS = {
     def: 14,
     min: 6,
     max: 30,
-    affects: ['dish'],
+    affects: ['dish', 'feed'],
     when: (p) => p.rimBand > 0,
     label: 'Rim wall depth',
     unit: 'mm',
@@ -609,7 +580,7 @@ export const PARAMS = {
   polarizer: {
     def: 0,
     values: [0, 1],
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: (p) => p.feedMode === 1 || p.feedMode === 3,
     label: 'Polarizer',
     tab: 'feed',
@@ -628,7 +599,7 @@ export const PARAMS = {
   feedCollar: {
     def: 1,
     values: [0, 1],
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: (p) => p.feedMode > 0 && p.feedMode !== 2,
     label: 'Feed collar',
     tab: 'feed',
@@ -637,7 +608,7 @@ export const PARAMS = {
     def: 40,
     min: 16,
     max: 60,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: (p) => p.feedMode === 1 || p.feedMode === 4,
     label: 'Feed outside diameter',
     unit: 'mm',
@@ -647,7 +618,7 @@ export const PARAMS = {
     def: 20,
     min: 12,
     max: 35,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: cartridge,
     label: 'Feed throat diameter',
     unit: 'mm',
@@ -657,7 +628,7 @@ export const PARAMS = {
     def: 2.75,
     min: 2.4,
     max: 3.2,
-    affects: ['dish', 'feed'],
+    affects: ['feed'],
     when: (p) => cartridge(p) || p.feedMode === 4,
     label: 'Plastic permittivity',
     tab: 'feed',
@@ -693,7 +664,7 @@ export const reaches = (k, mesh, p) =>
 // permittivity of the plastic the polarizer is printed in.
 // filament, for the weights and the shopping list: 0 ASA, 1 PETG, 2 PCTG, 3 PLA.
 // azimuthKnob 1: the azimuth bolt points up and takes a printed hand knob; 0: a socket head from above.
-// Rod count (feedLegs): 0 automatic (4 rods when the petal count divides by 4, else 3), or 3 or 4.
+// Number of legs that carry the feed (feedLegs): 0 automatic (4 when the petal count divides by 4, else 3), or 3 or 4.
 // Stiffeners (stiffeners.js): rimBand 0 none, 1 L (a wall behind the rim, square to the dish), 2 U (its foot bent 90°
 // toward the hub), 3 frame (its foot bent 45° toward the hub, the default); rimDepth the wall's depth along the dish
 // axis; rimLip its height above the reflecting face at the rim. ribs (bits): 1 a diamond grid of ribHeight tall ribs
@@ -782,8 +753,18 @@ export function validate(p) {
   for (const k in PARAMS) if (!isAllowed(k, p[k])) throw new SettingError(allowedText(k), k, { [k]: nearest(k, p[k]) });
   if (p.feedMode && p.sectors && (p.feedLegs ? p.sectors % p.feedLegs : p.sectors % 4 && p.sectors % 3))
     throw p.feedLegs
-      ? new SettingError('Petal count must be divisible by the rod count.', 'feedLegs', { feedLegs: 0, sectors: 0 })
-      : new SettingError('Rods need 6, 8, 12 or 16 petals, or automatic petals.', 'sectors', { sectors: 0 });
+      ? new SettingError('Petal count must be divisible by the number of legs.', 'feedLegs', {
+          feedLegs: 0,
+          sectors: 0,
+        })
+      : new SettingError('The feed’s legs need 6, 8, 12 or 16 petals, or automatic petals.', 'sectors', { sectors: 0 });
+  const rim = p.feedMode ? rimForLegs(p) : null;
+  if (rim)
+    throw new SettingError(
+      `The feed’s legs hook over the rim. They need the frame rim band, a front lip of at least ${LEG_RIM.lip} mm and a rim wall at least ${LEG_RIM.depth} mm deep.`,
+      Object.keys(rim)[0],
+      rim,
+    );
   const problem = feedProblem(p);
   if (problem) throw problem;
   return p;

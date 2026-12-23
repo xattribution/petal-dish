@@ -171,8 +171,7 @@ export function appendMount(m) {
       for (const a of angles) sweepMin = Math.min(sweepMin, F.axisZ + v[1] * Math.sin(a) + v[2] * Math.cos(a));
     }
   let tripod = null;
-  // Masses for the loads and the tipping check: printed parts (as solid), aluminum rods and mast, the feed payload at its
-  // focus, and the mount. `masses` swing with the dish, `fixed` stay.
+  // Masses for the loads and the tipping check: printed parts (as solid), the feed payload at its focus, and the mount. `masses` swing with the dish, `fixed` stay.
   const masses = [],
     fixed = [];
   {
@@ -195,21 +194,11 @@ export function appendMount(m) {
     }
     if (m.feed) {
       const g = m.feed;
-      for (const l of g.legs)
-        masses.push([
-          toCradle(l.lower.map((x, k) => (x + l.upper[k]) / 2)),
-          ((Math.PI * (g.rodDiameter / 2) ** 2 * l.cutLength) / 1000) * P.aluminum,
-        ]);
-      if (g.mast?.tube)
-        masses.push([
-          toCradle([0, 0, (g.mast.footTop + g.mast.tubeTop) / 2]),
-          ((Math.PI * (g.mast.diameter - 1) * g.mast.cutLength) / 1000) * P.aluminum,
-        ]);
       masses.push([
         toCradle([
           0,
           0,
-          g.bowl?.insertFocus ?? g.disc?.feedZ ?? g.secondary?.backFocus ?? g.carrierFace, // where the feed's front is
+          g.bowl?.insertFocus ?? g.disc?.feedZ ?? g.secondary?.backFocus ?? g.crownFace, // where the feed's front is
         ]),
         p.feedPayload,
       ]);

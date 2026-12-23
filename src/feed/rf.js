@@ -13,6 +13,7 @@ import {
   CARTRIDGE,
   discFor,
 } from './polarization.js';
+import { legSize } from './leg-size.js';
 const dB = (x) => 10 * Math.log10(x);
 const lerp = (xs, ys, x) => {
   if (x <= xs[0]) return ys[0];
@@ -65,6 +66,43 @@ export const blockageLoss = (ratio, waves = Infinity) =>
     : ratio <= 0.3
       ? lerp([0.19, 0.22, 0.25, 0.3], [0.65, 0.88, 1.06, 1.58], ratio)
       : 1.58 * (ratio / 0.3) ** 2.2) + (waves < 6 ? 0.4 : 0);
+// What the printed legs shade. The wave from the sky crosses each leg on its way to the dish. A leg's effective width is
+// its thickness times a factor that grows with the frequency: at 6 GHz the wave hardly notices the thin ladder, at 20 GHz
+// it shades nearly twice its own width. From a volume-integral solution of the ladder's section, both polarizations, the
+// wave 55 degrees from the leg, plastic of permittivity 2.75; 15% are added for the posts. Checked against the exact
+// series for a round plastic rod. Calculated for dry plastic, not measured.
+const LADDER = {
+  GHz: [2, 4, 6, 8, 10, 12.2, 15, 18, 22, 26, 30],
+  thin: [0.01, 0.03, 0.09, 0.19, 0.4, 0.85, 1.33, 1.35, 1.68, 1.98, 2.3],
+  thick: [0.01, 0.07, 0.25, 0.7, 1.25, 1.42, 1.8, 2.06, 2.8, 3.25, 3.25],
+};
+export const legWidth = (thick, GHz) => 1.15 * thick * lerp(LADDER.GHz, thick > 6 ? LADDER.thick : LADDER.thin, GHz);
+// A joint between two pieces of a leg is solid over about 26 mm and shades three and a half times as much there.
+const JOINT_EXTRA = 2.5 * 26;
+// A closed film of water 0.05 mm thick all over the legs makes their loss this many times as large at 12 GHz.
+export const WET = 2.7;
+// Loss in dB of `count` legs that run from radius r0 to the rim, beyond what the middle shades anyway, for a feed 10 dB
+// down at the rim. `joints`: how many joints each leg has.
+export function legLoss({ diameter, fd, count, GHz, r0, joints = 0 }) {
+  const N = 400,
+    R = diameter / 2,
+    F = diameter * fd,
+    edge = rimAngle(fd),
+    taper = -0.5 / Math.log10(Math.cos(Math.min(edge, rad(88)))),
+    width = legWidth(legSize(diameter).thick, GHz) * (1 + (joints * JOINT_EXTRA) / (R - r0));
+  let all = 0,
+    middle = 0,
+    line = 0;
+  for (let i = 0; i < N; i++) {
+    const r = ((i + 0.5) / N) * R,
+      psi = 2 * Math.atan(r / (2 * F)),
+      E = Math.max(0, Math.cos(psi)) ** taper * Math.cos(psi / 2) ** 2;
+    all += E * 2 * Math.PI * r;
+    if (r < r0) middle += E * 2 * Math.PI * r;
+    else line += E;
+  }
+  return -20 * Math.log10(Math.max(0.05, 1 - (count * width * line) / (all - middle)));
+}
 // Share of a focused signal that passes a round hole of radius r at the focus (encircled energy of the Airy pattern),
 // for rays that converge from `edge` degrees off the axis.
 export function holeFraction(r, lambda, edge) {
@@ -138,6 +176,18 @@ function optics(p, g, lambda) {
     blocked: null,
   };
 }
+// The legs and, at prime focus, the crown in front of the feed: {legs, crown, loss, wet, count} in dB, or null without a
+// frequency or before a build: the figures above are for the reflectors and the feed alone.
+function supportLoss(p, g, GHz, blocked) {
+  if (!g?.legCount || !(GHz > 0)) return null;
+  const count = g.legCount,
+    radius = g.crownRadius,
+    r0 = Math.max(radius, (blocked ?? 0) / 2),
+    legs = legLoss({ diameter: p.diameter, fd: p.fd, count, GHz, r0, joints: g.leg.pieces - 1 }),
+    // the crown of a prime focus shades like any disc in the middle; behind a second reflector it is in the shadow already
+    crown = blocked ? 0 : blockageLoss((2 * radius) / p.diameter);
+  return { count, legs, crown, loss: legs + crown, wet: legs * (WET - 1) };
+}
 const directivity = (D, lambda) => dB(((Math.PI * D) / lambda) ** 2);
 // 70 lambda / D, in degrees between the half-power points.
 export const beamwidth = (D, lambda) => (70 * lambda) / D;
@@ -150,7 +200,11 @@ export function gainAt(p, GHz, geometry = null, rms = 0) {
   const lambda = wavelength(GHz),
     o = optics(p, geometry, lambda);
   if (!o.efficiency) return null;
-  let gain = directivity(p.diameter, lambda) + dB(o.efficiency) - 4.343 * ((4 * Math.PI * rms) / lambda) ** 2;
+  let gain =
+    directivity(p.diameter, lambda) +
+    dB(o.efficiency) -
+    (supportLoss(p, geometry, GHz, o.blocked)?.loss ?? 0) -
+    4.343 * ((4 * Math.PI * rms) / lambda) ** 2;
   const kind = p.frequencyGHz > 0 ? polarizerKind(p) : null;
   if (kind) {
     const d = kind === 'strips' ? (geometry?.disc ?? discFor(p)) : cartridgeFor(p);
@@ -176,9 +230,13 @@ export function rfSummary(p, geometry = null) {
     width = lambda ? beamwidth(p.diameter, lambda) : null,
     warnings = [],
     notes = [];
-  const gainFor = (efficiency) => (lambda && efficiency ? directivity(p.diameter, lambda) + dB(efficiency) : null),
+  // every feed on this dish looks past the same legs and crown
+  const support = lambda ? supportLoss(p, geometry, GHz, o.blocked) : null,
+    shaded = support ? 10 ** (-support.loss / 10) : 1,
+    gainFor = (efficiency) => (lambda && efficiency ? directivity(p.diameter, lambda) + dB(efficiency) : null),
     // the cartridge's loss is not in the feed's efficiency; the disc's figure already holds its own
-    efficiency = o.efficiency && kind === 'cartridge' ? o.efficiency * 10 ** -0.021 : o.efficiency;
+    bare = o.efficiency && kind === 'cartridge' ? o.efficiency * 10 ** -0.021 : o.efficiency,
+    efficiency = bare ? bare * shaded : bare;
   const blockage = o.blocked
     ? {
         area: (o.blocked / p.diameter) ** 2,
@@ -197,8 +255,8 @@ export function rfSummary(p, geometry = null) {
       ['LNB made for an offset dish (10 dB down at 38°, assumed)', other(EFFICIENCY.primeOffsetLNB, 38)],
     ].map(([feed, e]) => ({
       feed,
-      efficiency: Math.min(e, EFFICIENCY.primeMatched),
-      gain: gainFor(e),
+      efficiency: Math.min(e, EFFICIENCY.primeMatched) * shaded,
+      gain: gainFor(e * shaded),
       estimate: true,
     }));
     notes.push(
@@ -217,7 +275,7 @@ export function rfSummary(p, geometry = null) {
     const d = polarizer?.dims;
     if (d) {
       notes.push(
-        `The fold costs about ${dB(EFFICIENCY.primeMatched / efficiency).toFixed(1)} dB against the same feed at prime focus (estimate). In return any small linear feed receives either hand.`,
+        `The fold costs about ${dB(EFFICIENCY.primeMatched / bare).toFixed(1)} dB against the same feed at prime focus (estimate). In return any small linear feed receives either hand.`,
       );
       if (d.waves < 3)
         warnings.push(
@@ -239,14 +297,18 @@ export function rfSummary(p, geometry = null) {
         `The insert and its angle do not match. A ${mm(o.mouth)} mm ${kind ? 'open throat' : 'insert'} collects over about ±${Math.round(o.beam)}° at ${GHz} GHz, but the bowl fills only ±${+o.edge.toFixed(1)}°. That costs about ${loss.toFixed(1)} dB (estimate). ±${+o.edge.toFixed(1)}° needs an insert ${mm(fit)} mm across at the mouth${o.beam < o.rim - 3 && o.beam <= 60 ? `, or set the angle to ${Math.round(o.beam)}°` : ''}.`,
       );
     const prime = EFFICIENCY.primeMatched;
-    if (efficiency < prime)
+    if (bare < prime)
       notes.push(
-        `Prime focus with a matched feed is about ${dB(prime / efficiency).toFixed(1)} dB better than this collector (estimate).`,
+        `Prime focus with a matched feed is about ${dB(prime / bare).toFixed(1)} dB better than this collector (estimate).`,
       );
   }
   if (blockage)
     notes.push(
       `The ${o.layout === 'disc' ? 'disc' : o.layout === 'gregorian' ? 'bowl' : 'secondary'} covers ${(100 * blockage.area).toFixed(1)}% of the dish, but it costs about ${blockage.loss.toFixed(1)} dB (estimate), because the feed lights the middle most.`,
+    );
+  if (support)
+    notes.push(
+      `The ${support.count} printed legs cost about ${support.legs.toFixed(2)} dB at ${GHz} GHz${support.crown ? ` and the crown in front of the feed about ${support.crown.toFixed(2)} dB` : ''} (calculated for dry plastic, included in the gain). Rain on them can cost about ${support.wet.toFixed(1)} dB more.`,
     );
   if (kind === 'cartridge')
     warnings.push(
@@ -282,6 +344,7 @@ export function rfSummary(p, geometry = null) {
     feedAperture: aperture,
     feedBeam: o.beam ?? null,
     blockage,
+    support,
     hubHole: o.hole ? { fraction: o.hole, loss: -dB(o.hole), horn: o.horn } : null,
     phaseOffset: p.phaseUnits === 1 && !lambda ? null : phaseOffset(p),
     polarizer: polarizer && {

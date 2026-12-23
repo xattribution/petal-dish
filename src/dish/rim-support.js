@@ -9,17 +9,20 @@
 // steadies the rim far less (calculated, not measured), so it is there to choose and not recommended.
 // Tines, tineHeight tall (0.5 mm, two layers or more, by default), bridge the gap: each narrows from the wall to tineWidth
 // where it meets the rim's front, so it snaps there and leaves only a small nub on the rim's outer edge. They run from
-// 1 mm above the bed to the top, evenly along the rim, never more than tinePitch apart.
+// 1 mm above the bed to the top, evenly along the rim, never more than tinePitch apart except at the gap in the front lip,
+// where a feed's leg stands: there the rim's front is further back and stays free.
 // Everything prints without support: the outer edge steps in as it rises, the inner edge leans at most 30°, and a tine is a
 // bridge of about 1 mm.
 // Coordinates: built in the side print's own frame (X' along the bed, Y' the dish axis toward the back, Z' up, the
 // petal's lower seam on the bed) and returned in the petal's frame, so it follows the petal through sidePrint.
 import { solid, prism, hullPoints } from '../core/solid.js';
 import { zAt, mergeMeshes } from '../core/mesh.js';
+import { gapHalf } from '../feed/leg-size.js';
 // bow: the narrowest the wall gets at the bed, inside the rim; top: its width
 // inside the rim at the top; tineH: a tine's height; root: how far a tine starts inside the wall; bite: how far it
-// reaches into the rim; edge: how far it stays inside the rim's outer edge; seam: how far tines stay from the seam faces.
-export const SUPPORT = { bow: 5, top: 4, root: 0.3, bite: 0.5, edge: 0.25, seam: 0.8 };
+// reaches into the rim; edge: how far it stays inside the rim's outer edge; seam: how far tines stay from the seam faces;
+// notch: how far they stay from the gap in the front lip at the rim's middle, where the rim's front stands back.
+export const SUPPORT = { bow: 5, top: 4, root: 0.3, bite: 0.5, edge: 0.25, seam: 0.8, notch: 0.5 };
 // The support for one outer petal, from its mesh (in the petal's frame). Returns {solid, tines, height} with the solid in
 // the petal's frame, or null when the rim is too short. tines:false leaves the tines out (for fit checks).
 export function rimSupport(p, n, mesh, { tines: withTines = true } = {}) {
@@ -135,14 +138,23 @@ export function rimSupport(p, n, mesh, { tines: withTines = true } = {}) {
       W0 = Math.max(1.2, tw + 0.6),
       T2 = p.tineHeight / 2,
       t2 = Math.sin(top),
-      c2 = Math.cos(top);
+      c2 = Math.cos(top),
+      // half the stretch of rim, up from its middle and down, that has no tines: a tine there would end short of the plastic
+      notch = gapHalf(p) ? gapHalf(p) + S.notch : 0,
+      clear = (Z) => R * Math.abs(Math.asin(Math.min(1, Z / R)) - h) >= notch;
     // a tine at height Zk: its narrow end sits S.edge inside the rim's outer edge, clear of both seam faces
     const at = (Zk) => {
       const Z0 = Zk - T2,
         Z1 = Zk + T2,
         xr = XR(Z1) - S.edge,
         x0 = xr - tw;
-      return { Z0, Z1, xr, x0, ok: Z0 >= Zb + S.seam && Z1 <= Zt - 0.3 && -t2 * x0 + c2 * Z1 <= -S.seam };
+      return {
+        Z0,
+        Z1,
+        xr,
+        x0,
+        ok: Z0 >= Zb + S.seam && Z1 <= Zt - 0.3 && -t2 * x0 + c2 * Z1 <= -S.seam && clear(Z0) && clear(Z1),
+      };
     };
     const tine = ({ Z0, Z1, xr, x0 }) => {
       const near = front(Math.hypot(xr, Z1)) - 0.02,

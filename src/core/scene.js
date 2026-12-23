@@ -26,6 +26,20 @@ const MOUNT_EXPLODE = {
   cradle: { forward: 30 },
 };
 const DISH_FORWARD = 60;
+// The same for the feed's parts, in the dish's frame, by how far each comes off along the axis: the legs also move out from
+// the rim, the way they are fitted.
+const FEED_EXPLODE = [
+  [/^feed-cap/, 1.6],
+  [/^feed-crown/, 1.25],
+  [/^feed-(index-plate|bowl)|^secondary/, 1],
+  [/^feed-disc/, 0.8],
+  [/^feed-(pointer|index-ring|cartridge)/, 0.75],
+  [/^feed-mast/, 0.35],
+];
+const feedExplode = (id, a, s) =>
+  /^feed-leg/.test(id)
+    ? [Math.cos(a) * s, Math.sin(a) * s, 0.9 * s]
+    : [0, 0, s * (FEED_EXPLODE.find(([name]) => name.test(id))?.[1] ?? 1)];
 export function dishPoint(m, q) {
   if (!m.p.mountMode) return q;
   const offset = 75 + 16 - 45 ** 2 / (4 * m.focal);
@@ -80,7 +94,7 @@ export function explodeOffset(m, i) {
       p.kind === 'hub'
         ? [0, 0, -s]
         : p.kind === 'feed'
-          ? [0, 0, s]
+          ? feedExplode(p.id, a, s)
           : [Math.cos(a) * s, Math.sin(a) * s, s * 0.3 * (Math.max(0, p.row) + 1)],
     o = dishPoint(m, [0, 0, 0]);
   // on a mount the whole dish moves forward, so that the hub stays in front of the cradle

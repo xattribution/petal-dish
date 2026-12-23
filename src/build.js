@@ -4,7 +4,7 @@ import { defaults, validate } from './core/params.js';
 import { SettingError } from './core/setting-error.js';
 import { patch, bounds, printMesh, packAll, zAt } from './core/mesh.js';
 import { solidScope } from './core/solid.js';
-import { feedRow, rodCount, appendFeedParts } from './feed/feed.js';
+import { appendFeedParts } from './feed/feed.js';
 import { appendMount } from './mount/mount.js';
 import { printZ, sidePrint, supportedBed, chooseBed } from './dish/orient.js';
 import { petalSignature, meshedPanel } from './dish/petal.js';
@@ -23,8 +23,7 @@ export function build(input) {
     const { n, rows } = layout,
       parts = [],
       instances = [],
-      step = TAU / n,
-      rodRow = p.feedMode ? feedRow(p, n, rows) : -1;
+      step = TAU / n;
     const add = (id, name, mesh, qty, angles, kind, row, spec = {}) => {
       let choice = bedChoices.get(mesh);
       if (!choice) {
@@ -62,17 +61,13 @@ export function build(input) {
         const groups = new Map();
         for (let i = 0; i < n; i++) {
           const angle = i * step + (p.staggerRings ? ((j % 2) * PI) / n : 0),
-            mount = Boolean(p.feedMode && j === rodRow && i % (n / rodCount(p, n)) === 0),
             local = { ...p, rootThrough: rootChoice(p, i) },
-            signature = petalSignature(local, n, rows, j, mount, angle);
+            signature = petalSignature(local, n, rows, j, angle);
           if (groups.has(signature)) groups.get(signature).angles.push(angle);
           else
             groups.set(signature, {
-              ...dishPart(p, `panel:${j}:${signature}:${n}:${rows}`, () =>
-                meshedPanel(local, n, rows, j, mount, angle),
-              ),
+              ...dishPart(p, `panel:${j}:${signature}:${n}:${rows}`, () => meshedPanel(local, n, rows, j, angle)),
               angles: [angle],
-              mount,
             });
         }
         let v = 0;
@@ -80,7 +75,7 @@ export function build(input) {
           v++;
           add(
             `petal-${j + 1}-variant-${v}`,
-            `Petal ${j + 1} · variant ${v}${group.mount ? ' · rod mount' : ''}`,
+            `Petal ${j + 1} · variant ${v}`,
             group.mesh,
             group.angles.length,
             group.angles,
@@ -91,26 +86,11 @@ export function build(input) {
         }
       }
     } else {
-      for (let j = 0; j < rows; j++)
-        for (const mount of [false, true]) {
-          const angles = Array.from({ length: n }, (_, i) => i)
-            .filter((i) => Boolean(p.feedMode && j === rodRow && i % (n / rodCount(p, n)) === 0) === mount)
-            .map((i) => i * step + (p.staggerRings ? ((j % 2) * PI) / n : 0));
-          if (!angles.length) continue;
-          const { mesh, spec } = dishPart(p, `panel:${j}:${mount}:${n}:${rows}`, () =>
-            meshedPanel(p, n, rows, j, mount),
-          );
-          add(
-            `petal-${j + 1}${mount ? '-mount' : ''}`,
-            `Petal ${j + 1}${mount ? ' · rod mount' : ''}`,
-            mesh,
-            angles.length,
-            angles,
-            'panel',
-            j,
-            spec,
-          );
-        }
+      for (let j = 0; j < rows; j++) {
+        const angles = Array.from({ length: n }, (_, i) => i * step + (p.staggerRings ? ((j % 2) * PI) / n : 0)),
+          { mesh, spec } = dishPart(p, `panel:${j}:${n}:${rows}`, () => meshedPanel(p, n, rows, j));
+        add(`petal-${j + 1}`, `Petal ${j + 1}`, mesh, n, angles, 'panel', j, spec);
+      }
     }
     add(
       'hub',

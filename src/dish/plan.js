@@ -4,7 +4,7 @@ import { limits, validate } from '../core/params.js';
 import { SettingError } from '../core/setting-error.js';
 import { bounds, patch, packByFilament } from '../core/mesh.js';
 import { solidScope, solid } from '../core/solid.js';
-import { feedFits } from '../feed/feed.js';
+import { legsFitPetals } from '../feed/leg-size.js';
 import { backZ, rootBottom, rowBounds } from './datums.js';
 import { rimBack } from './stiffeners.js';
 import { printZ, sidePrint, withSupport, chooseBed } from './orient.js';
@@ -28,10 +28,10 @@ const ringDepth = (p, n, rows) => (p.diameter / 2 - 45 / Math.cos(PI / n)) / row
   jointWidth = (p, n, b) => 2 * b * Math.tan(PI / n / (p.staggerRings ? 2 : 1)),
   usable = (p) => [p.bedX - 2 * p.margin, p.bedY - 2 * p.margin, p.bedZ - 2];
 // Why a layout cannot be built, or its seams cannot lie on the bed at any angle; null if neither.
-//   rods: the feed's rods find no place on it     ring: its rings are too short     joint: too narrow where rings meet
+//   legs: the feed's legs cannot stand evenly on it     ring: its rings are too short     joint: too narrow where rings meet
 //   seam: a seam is longer than the bed's diagonal
 function layoutLimit(p, n, rows) {
-  if (!feedFits(p, n, rows)) return { why: 'rods' };
+  if (p.feedMode && !legsFitPetals(p, n)) return { why: 'legs' };
   const ring = ringDepth(p, n, rows);
   if (ring < MIN_RING) return { why: 'ring', size: ring };
   for (let j = 0; j < rows; j++) {
@@ -134,8 +134,8 @@ function realPetals(p) {
         k,
         Array.from({ length: rows }, (_, j) => {
           const { mesh } = p.connections
-            ? { mesh: solidScope(() => panelSolid(p, n, rows, j, false).body.rawMesh()) }
-            : dishPart(p, `panel:${j}:false:${n}:${rows}`, () => meshedPanel(p, n, rows, j, false));
+            ? { mesh: solidScope(() => panelSolid(p, n, rows, j).body.rawMesh()) }
+            : dishPart(p, `panel:${j}:${n}:${rows}`, () => meshedPanel(p, n, rows, j));
           return chooseBed(sidePrint(withSupport(p, n, rows, j, mesh), n, printZ(p)), p);
         }),
       );
@@ -210,18 +210,18 @@ function noLayout(p) {
     },
     automatic = (names) => Object.fromEntries(names.map((k) => [k, 0])),
     set = ['rows', 'sectors'].filter((k) => p[k]),
-    words = { rows: 'rings', sectors: 'petals', feedLegs: 'rod count' };
-  // the rods are to blame wherever the dish alone would fit
+    words = { rows: 'rings', sectors: 'petals', feedLegs: 'number of legs' };
+  // the legs are to blame wherever the dish alone would fit
   if (p.feedMode && works({ feedMode: 0 })) {
     const name = [...(p.feedLegs ? ['feedLegs'] : []), ...set].find((k) => works({ [k]: 0 }));
     return new SettingError(
-      `No layout that fits this printer has room for the feed rods. ${p.feedLegs ? `The petal count must be a multiple of the ${p.feedLegs} rods` : 'Rods need 6, 8, 12 or 16 petals'}, and the petals they stand on must be wide enough. ${name ? `Set the ${words[name]} to Automatic.` : 'Use a larger print volume or a smaller dish.'}`,
+      `No layout that fits this printer has room for the feed's legs. ${p.feedLegs ? `The petal count must be a multiple of the ${p.feedLegs} legs` : 'Legs need 6, 8, 12 or 16 petals'}. ${name ? `Set the ${words[name]} to Automatic.` : 'Use a larger print volume or a smaller dish.'}`,
       name || 'feedMode',
       name ? { [name]: 0 } : null,
     );
   }
   const tried = candidates(p).map((c) => ({ ...c, ...(layoutLimit(p, c.n, c.rows) || { why: 'bed' }) })),
-    why = ['bed', 'seam', 'joint', 'ring', 'rods'].find((k) => tried.some((c) => c.why === k)),
+    why = ['bed', 'seam', 'joint', 'ring', 'legs'].find((k) => tried.some((c) => c.why === k)),
     // for petals that do not fit the printer: of the outer petal's height and its length, the one that is further off
     [bedX, bedY, bedZ] = usable(p),
     excess = (c) =>
@@ -247,7 +247,7 @@ function noLayout(p) {
       over = bounds(outlines.filter((m) => !chooseBed(m, p)).at(-1) || outlines.at(-1)).size;
     if (over[2] > bedZ) limit = 'bedZ';
     reason = `${even} ${layout} a petal is ${mm(over[0])} long, ${mm(over[1])} deep and ${mm(over[2])} high on the bed. This printer has ${bedX} × ${bedY} × ${mm(bedZ)} to use.`;
-  } else reason = 'The feed rods find no place on this layout.';
+  } else reason = "The feed's legs find no place on this layout.";
   const change = [...set.map((k) => [k]), ...(set.length === 2 ? [set] : [])].map(automatic).find(works);
   if (change)
     return new SettingError(

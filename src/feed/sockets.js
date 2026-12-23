@@ -1,6 +1,6 @@
-// Shared tube sockets: tapered octagonal sleeves for tripod legs, the insert mast foot and the insert cup.
+// Shared shapes: tapered octagonal sleeves for tripod legs, holes that print lying down, and the seat of a set screw.
 // Octagon flats face ±x and ±y in the socket frame, so a cross bolt along y bears on two flat faces.
-import { solid, loft, cylinder } from '../core/solid.js';
+import { loft } from '../core/solid.js';
 const PI = Math.PI;
 export const octagon = (af, z) =>
   Array.from({ length: 8 }, (_, i) => {
@@ -8,8 +8,6 @@ export const octagon = (af, z) =>
       r = af / 2 / Math.cos(PI / 8);
     return [r * Math.cos(a), r * Math.sin(a), z];
   });
-// Frustum along +z from z0 (across flats af0) to z1 (af1).
-export const octFrustum = (af0, af1, z0, z1) => loft([octagon(af0, z0), octagon(af1, z1)]);
 // Teardrop prism along an axis: circle of radius r plus a 45° roof pointing toward `up` (projected off the axis),
 // so a near-horizontal hole prints without support. Points p0 -> p1.
 export function teardrop(p0, p1, r, up, n = 32) {
@@ -41,5 +39,3 @@ export function insertScrewCuts(boreR, z, outer) {
     teardrop([0, seat + 0.01, z], [0, boreR - 1, z], 1.7, [0, 0, 1]),
   ];
 }
-export const tube = (r, z0, z1, n = 64) => cylinder([0, 0, z0], [0, 0, z1], r, n);
-export { solid };

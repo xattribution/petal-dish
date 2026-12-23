@@ -8,8 +8,9 @@ const planMemo = { key: null, map: new Map() },
 // print orientation of a reused petal or hub mesh (the same output object also keeps the packer's cached footprints)
 export const bedChoices = new WeakMap();
 export function dishPart(p, name, fn) {
-  // plateGap only helps to choose the segmentation, so the meshes, which are named by their layout, survive a change of it
-  const key = memoKey(name === 'plan' ? p : { ...p, plateGap: 0 }, DISH_IGNORES),
+  // plateGap and the feed only help to choose the segmentation, so the meshes, which are named by their layout, survive a
+  // change of them
+  const key = memoKey(name === 'plan' ? p : { ...p, plateGap: 0, feedMode: 0 }, DISH_IGNORES),
     memo = name === 'plan' ? planMemo : dishMemo;
   if (memo.key !== key) Object.assign(memo, { key, map: new Map() });
   if (!memo.map.has(name)) memo.map.set(name, fn());

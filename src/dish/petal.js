@@ -1,10 +1,11 @@
-// One petal: the shell cut to its sector and ring, joined with its seam flanges, stiffeners, root boss and rod socket. Also
-// the signature that tells which petals of a dish with per-joint connections are identical.
+// One petal: the shell cut to its sector and ring, joined with its seam flanges, stiffeners and root boss, with a gap in
+// the front lip where a feed's leg can stand. Also the signature that tells which petals of a dish with per-joint connections are identical.
 import { seamChoice } from '../core/connections.js';
 import { SEAM_BOLT } from '../core/params.js';
 import { patch, zAt } from '../core/mesh.js';
 import { solidScope, solid, cylinder, loft } from '../core/solid.js';
-import { petalRodSocket } from '../feed/feed.js';
+import { lipGap } from '../feed/rim-leg.js';
+import { legsFitRim, legSize, FOOT } from '../feed/leg-size.js';
 import { RIM, rimBandSolid, ribSolids } from './stiffeners.js';
 import { rootHole, backZ, rearDrop, rootBottom, rootSeatFloor, rowBounds } from './datums.js';
 import { flange, flangeFrames } from './flange.js';
@@ -62,19 +63,18 @@ function chamferSeams(body, p, h, r0, r1, front) {
     );
   return body;
 }
-// Petals with the same root fastener, rod mount and seam choices are identical solids.
-export const petalSignature = (p, n, rows, j, mount, angle) =>
+// Petals with the same root fastener and seam choices are identical solids.
+export const petalSignature = (p, n, rows, j, angle) =>
   JSON.stringify([
-    mount,
     j === 0 ? p.rootThrough : null,
     flangeFrames(p, n, rows, j).map(([frame, start, end]) => {
       const c = seamChoice(p, frame, start, end, angle);
       return [c.seamJoint, c.seamBolt];
     }),
   ]);
-// Where ribs may not run: around every seam station (bolt seats and their driver space) on this
-// petal's side of the seam, and around the rod socket with its side screw's access from the -y side.
-function ribKeepOut(flanges, socket) {
+// Where ribs may not run: around every seam station (bolt seats and their driver space) on this petal's side of the seam,
+// and behind the middle of the rim (`hook`, from this radius out), where the foot of a feed's leg swings in.
+function ribKeepOut(flanges, hook) {
   const zones = flanges.flatMap((f) => {
     const { o, e, v } = f.frame,
       K = (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4;
@@ -86,13 +86,10 @@ function ribKeepOut(flanges, socket) {
       return Math.abs(S - s) < K && T > -10 && T < 24;
     });
   });
-  if (socket) {
-    const [sx] = socket.frame.A;
-    zones.push((x, y) => Math.hypot(x - sx, y) < 22 || (Math.abs(x - sx) < 9 && y < 0));
-  }
+  if (hook) zones.push((x, y) => x > hook.from && Math.abs(y) < hook.half);
   return (x, y) => zones.some((z) => z(x, y));
 }
-export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
+export function panelSolid(p, n, rows, j, angle = 0) {
   const h = PI / n,
     [a, b] = rowBounds(p, n, rows, j),
     R = p.diameter / 2;
@@ -129,9 +126,10 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
     for (const g of flanges) if (g.seats) fb = fb.subtract(g.seats);
     body = body.union(f.pads ? fb.union(f.pads) : fb);
   }
-  // Stiffeners: the rim band on the outer ring and the underside ribs, clear of seam hardware and the rod socket.
+  // Stiffeners: the rim band on the outer ring and the underside ribs, clear of seam hardware and of a leg's foot.
   const back = (x, y) => backZ(x, y, p),
-    socket = feed ? petalRodSocket(p, { n, rows }, back) : null;
+    hook =
+      j === rows - 1 && legsFitRim(p) ? { from: R - 20, half: legSize(p.diameter).thick / 2 + FOOT.play + 5 } : null;
   if (p.rimBand && j === rows - 1)
     body = body.union(rimBandSolid(p, h, back, zAt(R, p) - rearDrop(R, p), (x, y) => zAt(Math.hypot(x, y), p)));
   if (p.ribs) {
@@ -141,7 +139,7 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
         rMin: j === 0 ? inner + 4 : a - 6,
         rMax: j < rows - 1 ? b + 6 : p.rimBand ? R + 6 : R - 3,
         ringR: (inner + outer) / 2,
-        keepOut: ribKeepOut(flanges, socket),
+        keepOut: ribKeepOut(flanges, hook),
       });
     if (ribs) body = body.union(ribs);
   }
@@ -149,6 +147,9 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
   // the front lip carries the same chamfer on its own top edge
   if (p.rimBand && p.rimLip > 0 && j === rows - 1)
     body = chamferSeams(body, p, h, R - RIM.wall - 1, R + 5, (s) => zAt(s, p) + p.rimLip);
+  // The gap where a leg stands. Every outer petal has it, with or without a feed, so all of a ring stay the same part.
+  const gap = j === rows - 1 ? lipGap(p) : null;
+  if (gap) body = body.subtract(gap);
   // Root boss: the full width of the hub end, seam to seam, so the end stands solid from the bed to the upper flange.
   if (j === 0) {
     const bottom = rootBottom(p);
@@ -197,11 +198,6 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
         ),
       );
   }
-  if (socket) {
-    body = body.union(socket.body);
-    for (const cut of socket.cuts) body = body.subtract(cut);
-  }
-
   for (const f of flanges) for (const cut of f.cuts) body = body.subtract(cut);
   return {
     body,
@@ -222,7 +218,6 @@ export function panelSolid(p, n, rows, j, feed = false, angle = 0) {
         bolt,
         male,
       })),
-      feedMount: feed,
       rootThrough: p.rootThrough,
     },
   };

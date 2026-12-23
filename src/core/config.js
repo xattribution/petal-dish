@@ -6,6 +6,7 @@
 // off); a setting missing from BASE is always carried in the code. A new dictionary needs a new tag (P2). Pure (no DOM, no geometry kernel): the page, the engine and Node all use it.
 import { deflateSync, inflateSync } from 'fflate';
 import { defaults, validate } from './params.js';
+import { rimForLegs } from '../feed/leg-size.js';
 import { VERSION } from './version.js';
 export const TAG = 'P1.';
 export const BASE = Object.freeze({
@@ -106,7 +107,16 @@ export const BASE = Object.freeze({
 });
 // Settings of earlier versions. Their codes still load: what one of these said is left out without a word, because the part
 // it shaped is gone. BASE keeps their values, so an old code still says what it left out.
-export const RETIRED = Object.freeze(['clipFit', 'clipDetent', 'clipMaterial', 'clipAllowableStrain']);
+export const RETIRED = Object.freeze([
+  'clipFit',
+  'clipDetent',
+  'clipMaterial',
+  'clipAllowableStrain',
+  // the feed hung on aluminum rods and stood on a metal tube; now both are printed
+  'rodDiameter',
+  'rodClearance',
+  'mastDiameter',
+]);
 // Seam methods of earlier versions, by the value of seamJoint, and what a design that had them gets now. The numbers are
 // never used again.
 export const OLD_SEAMS = Object.freeze({
@@ -116,6 +126,8 @@ export const OLD_SEAMS = Object.freeze({
   4: 'wedge keys',
 });
 const NEW_SEAM = 0;
+// In `replaced`, for a design with a feed whose rim had no hold for the printed legs and was changed for them.
+export const OLD_RIM = 'rim';
 // Preset deflate dictionary: the text codes are made of, most common last. It roughly halves a typical code.
 const DICT = new TextEncoder().encode(
   '"segmentGoal":"rootBolt":"mountBolt":"jointBolt":"clampBolt":"standBolt":"legBolt":"rootSeat":"mountSeat":"headSeat":"nutSeat":"standSeat":"hubFloat":"rodClearance":"feedPayload":"phaseUnits":"autoSecondary":"secondaryWaves":"phaseOffset":"secondaryPosition":"backFocus":"collectorDiameter":"collectorAngle":"bowlDiameter":"mastDiameter":"legDiameter":"legSplay":"insertDiameter":"clipFit":"clipDetent":"clipMaterial":"clipAllowableStrain":"margin":"gap":"resolution":"rearStyle":"facetSize":"packPlates":"staggerRings":"plateGap":"seamBolt":"hubFlat":"rootThrough":"mountThrough":"mountArcLock":"mountSides":"mountBase":"azimuth":"elevation":"frequencyGHz":"rodDiameter":"feedLegs":"thickness":"sectors":"rows":"seamJoint":"c":{"families":{"radial":{"seamBolt":3,"seamJoint":"joints":{"roots":{"mounts":{"ring":{"pl":[["petal-1-mount:1",1,["petal-2:1",1,["hub:1",1,["mount-yoke:1",["feed-carrier:1",["clip:1",["seam-lever-","s":["clip","feed","lever","mount"],"fd":0.42,"feedMode":1,"mountMode":1,"diameter":600,"diameter":1000,"bedX":325,"bedY":320,"bedZ":325},"bedX":300,"bedY":300,"bedZ":330},"p":{"bedX":300,"bedY":300,"bedZ":330,"diameter":{"a":"5.3","p":{"bedX":',
@@ -305,8 +317,8 @@ export function readConfig(input) {
   if (/\bP1(\.|$)/i.test(text)) throw damaged();
   throw Error('Paste a PETAL code, a link with one, or a configuration file.');
 }
-// Settings to build from a configuration (validated), its hand arrangement, any settings this version lacks, and the names
-// of the seam methods that are gone (`replaced`).
+// Settings to build from a configuration (validated), its hand arrangement, any settings this version lacks, and what this
+// version put in the place of something else (`replaced`): the names of seam methods that are gone, and OLD_RIM.
 export function resolveConfig(cfg) {
   const params = { ...defaults };
   for (const k in BASE) if (k in defaults) params[k] = BASE[k];
@@ -325,6 +337,12 @@ export function resolveConfig(cfg) {
       replaced.add(OLD_SEAMS[seam.seamJoint]);
       seam.seamJoint = NEW_SEAM;
     }
+  // The feed hangs on legs that hook over the rim. Earlier designs held it with rods and could have any rim.
+  const rim = params.feedMode ? rimForLegs(params) : null;
+  if (rim) {
+    Object.assign(params, rim);
+    replaced.add(OLD_RIM);
+  }
   params.printSelection = Object.fromEntries(PRINT_KEYS.map((k) => [k, !(cfg.s || []).includes(k)]));
   validate(params);
   return {

@@ -43,6 +43,24 @@ function bandFoot(p, R, rimZ) {
     on = (P, L) => [P[0] + L * dir[0], P[1] + L * dir[1]];
   return [...ts.map(I), on(I(th), foot.lip), on(O(th), foot.lip), ...ts.slice().reverse().map(O)];
 }
+// What a feed leg holds on to, in the (r, z) plane through the middle of a petal: the reflecting face at the rim, where the
+// frame band's foot begins to bend (`bend`, the center of its bends, and the outer one's radius), and the corners of the
+// foot's end face, `outer` and `inner`.
+export function rimSection(p) {
+  const R = p.diameter / 2,
+    front = (r) => (r * r) / (4 * p.diameter * p.fd),
+    rear = front(R) - p.thickness * Math.hypot(1, R / (2 * p.diameter * p.fd)),
+    foot = bandFoot({ ...p, rimBand: 3 }, R, rear),
+    tip = foot.length / 2;
+  return {
+    R,
+    front,
+    bend: [R - RIM.wall / 2 - FEET[3].bend, rear - p.rimDepth],
+    bendRadius: FEET[3].bend + RIM.wall / 2,
+    inner: foot[tip - 1],
+    outer: foot[tip],
+  };
+}
 // How far in from the rim the band reaches (its foot or its fillet). Seam hardware stops short of it.
 export const rimReach = (p) =>
   p.rimBand ? Math.max(RIM.wall + RIM.gusset, -Math.min(...bandFoot(p, 0, 0).map(([r]) => r))) : 0;

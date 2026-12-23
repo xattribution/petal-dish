@@ -15,10 +15,10 @@ import {
   feedManifest,
   gregorianGeometry,
   mastGeometry,
-  rodCSV,
 } from '../src/feed/feed.js';
-import { mastBodies } from '../src/feed/feed-solids.js';
-import { secondaryScrew } from '../src/feed/feed-text.js';
+import { mastBodies } from '../src/feed/mast.js';
+import { hangScrew, POCKET } from '../src/feed/crown.js';
+import { pivotScrew } from '../src/feed/feed-text.js';
 import { engraving, onFace } from '../src/feed/engrave.js';
 import { DISC } from '../src/feed/disc-solids.js';
 import {
@@ -35,6 +35,7 @@ import {
 } from '../src/feed/polarization.js';
 import { rfSummary, gainAt, apertureFor, halfAngleFor, holeFraction, blockageLoss } from '../src/feed/rf.js';
 import { besselJ, feedLength, offsetForFeedLength } from '../src/feed/optics.js';
+import { closed, printability } from './solids.mjs';
 const near = (a, b, tolerance, what) => assert(Math.abs(a - b) <= tolerance, `${what}: ${a}, expected ${b}`);
 
 // 1. Handedness, from field vectors rather than from the table of marks. x and y are fixed, seen from in front of the
@@ -174,101 +175,18 @@ console.log('PASS cartridge and disc sizes against the solved presets');
   validate({ ...prime, feedMode: 4, frequencyGHz: 7.5 });
   validate({ ...prime, feedMode: 4, frequencyGHz: 30 });
   refuses({ ...prime, feedMode: 4, frequencyGHz: 30.5 }, /3 to 30 GHz/, 'frequencyGHz');
-  // a socket ring far enough in that no rod gets past the disc
-  assert.throws(
-    () =>
-      feedGeometry(
-        validate({
-          ...defaults,
-          ...{ feedMode: 4, diameter: 1139, fd: 0.35, sectors: 8, rows: 7, staggerRings: 0, resolution: 10 },
-          ...{ feedOuter: 54, phaseOffset: 80, frequencyGHz: 6.8, rodDiameter: 12.7, bedX: 500, bedY: 500, bedZ: 500 },
-        }),
-        { n: 8, rows: 7 },
-      ),
-    (e) => /^The disc would hide the rods/.test(e.message) && e.field === 'feedOuter',
-  );
 }
 console.log('PASS refusals outside the calculated range');
 
 // 4. The parts. Built on a stand-in layout, without the petals.
-function closed(mesh, name) {
-  const edges = new Map();
-  for (const f of mesh.f)
-    for (let i = 0; i < 3; i++) {
-      const a = f[i],
-        b = f[(i + 1) % 3],
-        k = Math.min(a, b) + ':' + Math.max(a, b),
-        s = edges.get(k) || [0, 0];
-      s[0]++;
-      s[1] += a < b ? 1 : -1;
-      edges.set(k, s);
-    }
-  for (const [n, w] of edges.values()) assert(n === 2 && w === 0, name + ' open edge');
-  assert(volume(mesh) > 0, name + ' volume');
-}
-// Connected groups of the triangles that `pick` accepts, joined over shared edges.
-function groups(mesh, tris, pick) {
-  const parent = tris.map((_, i) => i),
-    root = (i) => {
-      while (parent[i] !== i) i = parent[i] = parent[parent[i]];
-      return i;
-    },
-    edges = new Map(),
-    out = new Map();
-  tris.forEach((t, i) => {
-    if (!pick(t)) return;
-    for (let k = 0; k < 3; k++) {
-      const a = t.f[k],
-        b = t.f[(k + 1) % 3],
-        key = a < b ? a + ':' + b : b + ':' + a;
-      if (edges.has(key)) parent[root(i)] = root(edges.get(key));
-      else edges.set(key, i);
-    }
-  });
-  tris.forEach((t, i) => {
-    if (!pick(t)) return;
-    const r = root(i);
-    if (!out.has(r)) out.set(r, []);
-    out.get(r).push(t);
-  });
-  return [...out.values()];
-}
-// The rules of scripts/check-printability.py, without its special cases for noise: a downward face steeper than 45
-// degrees needs support unless it is a flat bridge up to 10 mm, a first-layer ledge or within 60 degrees of upright.
-function printability(mesh) {
-  const cos = (d) => Math.cos(rad(d)),
-    bed = bounds(mesh).min[2],
-    tris = mesh.f.map((f) => {
-      const [a, b, c] = f.map((i) => mesh.v[i]),
-        u = b.map((x, k) => x - a[k]),
-        v = c.map((x, k) => x - a[k]),
-        n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]],
-        l = Math.hypot(...n);
-      return { f, nz: n[2] / l, area: l / 2, z: (a[2] + b[2] + c[2]) / 3 };
-    }),
-    area = (list) => list.reduce((s, t) => s + t.area, 0);
-  const steep = groups(mesh, tris, (t) => t.nz < -(cos(45) + 0.01) && t.z > bed + 0.05)
-    .filter((g) => area(g) >= 0.05)
-    .map((g) => {
-      const box = bounds({ v: g.flatMap((t) => t.f.map((i) => mesh.v[i])), f: [] }),
-        big = g.filter((t) => t.area >= 0.005),
-        nz = (big.length ? big : g).map((t) => t.nz);
-      return {
-        box,
-        fine:
-          (nz.every((x) => x <= -cos(20)) && Math.min(box.size[0], box.size[1]) <= 10) ||
-          box.max[2] <= bed + 0.3 ||
-          Math.min(...nz) >= -cos(30) - 1e-3,
-      };
-    });
-  return {
-    bodies: groups(mesh, tris, () => true).length,
-    bed: area(tris.filter((t) => t.nz < -0.99 && t.z < bed + 0.01)),
-    unsupported: steep.filter((g) => !g.fine).map((g) => g.box),
-  };
-}
 const feedParts = (settings, layout = { n: 8, rows: 1 }) => {
-  const m = { p: validate({ ...defaults, diameter: 500, ...settings }), layout, parts: [], instances: [], focal: 210 };
+  const m = {
+    p: validate({ ...defaults, diameter: 500, bedX: 300, bedY: 300, bedZ: 300, ...settings }),
+    layout,
+    parts: [],
+    instances: [],
+    focal: 210,
+  };
   solidScope(() => appendFeedParts(m, { patch, printMesh, bounds }));
   return m;
 };
@@ -276,27 +194,31 @@ const TURNING = ['feed-disc', 'feed-index-plate', 'feed-pointer', 'feed-index-ri
 const CONFIGS = {
   'prime focus, cartridge and collar': [
     { feedMode: 1, polarizer: 1, frequencyGHz: 11.7 },
-    ['feed-puck', 'feed-collar', 'feed-pointer', 'feed-index-ring', 'feed-cartridge'],
+    ['feed-leg', 'feed-crown', 'feed-cap', 'feed-pointer', 'feed-index-ring', 'feed-cartridge'],
   ],
-  'prime focus, wide feed on thick steep rods': [
-    { feedMode: 1, fd: 0.8, feedOuter: 60, rodDiameter: 12.7, feedSkew: -35 },
-    ['feed-puck', 'feed-collar', 'feed-pointer'],
+  'prime focus, wide feed between steep legs': [
+    { feedMode: 1, fd: 0.8, feedOuter: 60, feedSkew: -35, bedX: 400, bedY: 400 },
+    ['feed-leg', 'feed-crown', 'feed-cap', 'feed-pointer'],
+  ],
+  'prime focus, wide feed, legs cut in two': [
+    { feedMode: 1, fd: 0.6, feedOuter: 60, phaseOffset: -100 },
+    ['feed-leg-hook', 'feed-leg-tip', 'feed-leg-sleeve', 'feed-crown', 'feed-cap', 'feed-pointer'],
   ],
   'prime focus, small feed, no collar': [
     { feedMode: 1, polarizer: 1, frequencyGHz: 18, throatDiameter: 12, feedOuter: 16, feedCollar: 0 },
-    ['feed-puck', 'feed-index-ring', 'feed-cartridge'],
+    ['feed-leg', 'feed-crown', 'feed-cap', 'feed-index-ring', 'feed-cartridge'],
   ],
   'collector, cartridge': [
     { feedMode: 3, polarizer: 1, frequencyGHz: 12.2 },
-    ['feed-bowl', 'feed-mast-foot', 'feed-insert-cup', 'feed-index-ring', 'feed-cartridge'],
+    ['feed-leg', 'feed-crown', 'feed-cap', 'feed-bowl', 'feed-mast', 'feed-index-ring', 'feed-cartridge'],
   ],
   'polarizer disc': [
     { feedMode: 4, frequencyGHz: 12.2 },
-    ['feed-puck', 'feed-disc', 'feed-index-plate', 'feed-mast-foot', 'feed-insert-cup'],
+    ['feed-leg', 'feed-crown', 'feed-cap', 'feed-disc', 'feed-index-plate', 'feed-mast'],
   ],
-  'polarizer disc, small feed, three rods': [
+  'polarizer disc, small feed, three legs': [
     { feedMode: 4, frequencyGHz: 14.5, feedOuter: 24, diameter: 400, feedLegs: 3, layout: { n: 6, rows: 1 } },
-    ['feed-puck', 'feed-disc', 'feed-index-plate', 'feed-mast-foot', 'feed-insert-cup'],
+    ['feed-leg', 'feed-crown', 'feed-cap', 'feed-disc', 'feed-index-plate', 'feed-mast'],
   ],
 };
 const built = [];
@@ -316,24 +238,20 @@ for (const [name, [{ layout, ...settings }, ids]] of Object.entries(CONFIGS)) {
     const { bodies, bed, unsupported } = printability(q.output);
     assert.equal(bodies, 1, `${name}: ${q.id} is one body`);
     assert(bed > 100, `${name}: ${q.id} stands on ${bed.toFixed(0)} mm2`);
-    // The carrier's rod sockets, within 26 mm of the bed, needed a look in the slicer before there was a stem on it.
-    const left = unsupported.filter((b) => q.id !== 'feed-puck' || b.max[2] > 26);
-    assert.equal(left.length, 0, `${name}: ${q.id} needs support at ${JSON.stringify(left[0])}`);
+    assert.equal(unsupported.length, 0, `${name}: ${q.id} needs support at ${JSON.stringify(unsupported[0])}`);
   }
   // Nothing that turns touches anything that does not, at any angle. The springs are pushed aside between two clicks.
   solidScope(() => {
     const all = m.instances.map((i) => ({ id: i.part.id, s: solid(i.part.mesh), a: i.a })),
       at = ({ s, a }, more = 0) => s.transform((q) => rz(q, a + more)),
       overlap = (a, b) => a.intersect(b).raw.volume(),
-      rods = g.legs.map((l) => cylinder(l.lowerRodEnd, l.upperRodEnd, g.rodDiameter / 2, 24)),
       still = all.filter((q) => !TURNING.includes(q.id)).map((q) => [q.id, at(q)]);
-    if (g.mast) still.push(['mast tube', cylinder(g.mast.lower, g.mast.upper, g.mast.diameter / 2, 24)]);
-    rods.forEach((r, i) => still.push(['rod ' + (i + 1), r]));
+    assert.equal(still.filter(([id]) => /^feed-leg(-tip)?$/.test(id)).length, g.legCount);
     for (const q of all.filter((x) => TURNING.includes(x.id)))
       for (let k = 0; k < 16; k++) {
         const turned = at(q, (k * Math.PI) / 8);
         for (const [other, s] of still) {
-          const spring = q.id === 'feed-index-plate' && other === 'feed-puck' && k % 2;
+          const spring = q.id === 'feed-index-plate' && other === 'feed-crown' && k % 2;
           assert(
             overlap(turned, s) < (spring ? 16 : 0.01),
             `${name}: ${q.id} turned ${22.5 * k} degrees meets ${other}`,
@@ -350,72 +268,87 @@ for (const [name, [{ layout, ...settings }, ids]] of Object.entries(CONFIGS)) {
       }
     const plate = pick('feed-index-plate');
     if (plate)
-      assert(overlap(at(plate, Math.PI / 8), at(pick('feed-puck'))) > 2, 'the springs hold between two clicks');
+      assert(overlap(at(plate, Math.PI / 8), at(pick('feed-crown'))) > 2, 'the springs hold between two clicks');
   });
   console.log('PASS', name, m.parts.length, 'parts: closed, printable, free to turn');
 }
 
-// The mast's printed parts alone, in their own frames.
+// The mast alone: one print from the hub to the cup, or pieces that screw together.
 const mastParts = (settings) => {
   const p = validate({ ...defaults, ...settings }),
     disc = p.feedMode === 4,
-    t = mastGeometry(
-      p,
-      (disc ? discGeometry(p) : gregorianGeometry(p)).cupRim,
-      disc ? p.feedOuter : p.collectorDiameter,
-      8,
-    );
-  return { p, t, ...mastBodies(p, t), name: JSON.stringify(settings) };
+    q = disc ? discGeometry(p) : gregorianGeometry(p),
+    t = mastGeometry(p, q.cupRim, disc ? p.feedOuter : p.collectorDiameter, 8, q.shadowAngle);
+  return { p, q, t, pieces: mastBodies(p, t), name: JSON.stringify(settings) };
 };
-// The cup on the mast, narrow to wide: the tube goes in from below, and the insert, the iron and the set screw from the
-// side. What the flare covers is opened, and the wall around the insert stays whole.
+const tall = { bedZ: 400 };
 for (const settings of [
-  ...[40, 44, 50, 59, 60].map((feedOuter) => ({ feedMode: 4, diameter: 700, frequencyGHz: 12.2, feedOuter })),
-  ...[45, 60].map((collectorDiameter) => ({ feedMode: 3, diameter: 800, collectorAngle: 30, collectorDiameter })),
-  { feedMode: 3, diameter: 800, collectorAngle: 30, collectorDiameter: 60, mastDiameter: 6 },
-  { feedMode: 3, diameter: 800, collectorAngle: 30, collectorDiameter: 60, mastDiameter: 25.4 },
-  { feedMode: 3, diameter: 1000, collectorAngle: 20, collectorDiameter: 120 },
+  ...[16, 24, 40, 50, 60].map((feedOuter) => ({ ...tall, feedMode: 4, diameter: 700, frequencyGHz: 12.2, feedOuter })),
+  ...[8, 20, 45, 60].map((collectorDiameter) => ({
+    ...tall,
+    feedMode: 3,
+    diameter: 800,
+    collectorAngle: 30,
+    collectorDiameter,
+  })),
+  { ...tall, feedMode: 3, diameter: 1000, collectorAngle: 20, collectorDiameter: 120 },
+  { ...tall, feedMode: 3, diameter: 400, feedCollar: 0 },
+  // cut for a printer that is too low, into two, three and more pieces
+  { feedMode: 4, diameter: 1000, frequencyGHz: 12.2, bedZ: 200 },
+  { feedMode: 3, diameter: 1200, fd: 0.6, collectorAngle: 20, bedZ: 256 },
+  { feedMode: 3, diameter: 1200, fd: 0.6, collectorAngle: 20, bedZ: 140, collectorDiameter: 16 },
 ])
   solidScope(() => {
-    const { t, cup, name } = mastParts(settings),
-      mesh = cup.mesh(),
-      { bodies, bed, unsupported } = printability(mesh),
-      face = t.bore + 6.5, // of the rib the insert goes into
-      share = (s) => s.intersect(cup).raw.volume() / s.raw.volume(),
-      across = (r, y0, y1) => cylinder([0, y0, -t.cupScrew], [0, y1, -t.cupScrew], r, 32);
-    closed(mesh, name);
-    assert(bodies === 1 && bed > 90 && !unsupported.length, `${name}: ${bodies} bodies on ${bed.toFixed(0)} mm2`);
-    assert(t.tubeTop + bounds(mesh).min[2] > t.footSocketTop + 4.9, name + ': the cup clears the foot');
-    assert(share(cylinder([0, 0, -90], [0, 0, 0], t.diameter / 2, 64)) < 1e-6, name + ': tube');
-    assert(share(across(1.6, t.bore - 0.5, 90)) < 1e-6, name + ': set screw');
-    assert(share(across(2, t.bore + 1.6, 90)) < 1e-6, name + ': insert');
-    assert(share(across(2.7, face + 0.1, 90)) < 1e-3, name + ': iron');
-    const wall = across(3.8, t.bore + 1.6, face - 0.1).subtract(across(3.2, 0, 90));
-    assert(share(wall) > 0.999, name + ': wall around the insert');
-    // the opening through the flare is short enough for the iron and the key
-    assert(t.cupRadius - t.cupScrew - face < 2, name + ': the insert is within reach');
-  });
-// A cup too low for a tube stands on a pedestal. Nothing of it reaches below its flange, and the four mount nuts have
-// their room on top; where a wide cup would cover them the design is refused.
-for (const settings of [
-  { diameter: 400, fd: 0.36, collectorAngle: 20, collectorDiameter: 50 },
-  { diameter: 400, fd: 0.33, collectorAngle: 20, collectorDiameter: 45, mastDiameter: 6 },
-  { diameter: 800, fd: 0.28, collectorAngle: 20, collectorDiameter: 80, mastDiameter: 6 },
-])
-  solidScope(() => {
-    const { p, t, foot, cup, name } = mastParts({ feedMode: 3, ...settings }),
-      F = FASTENER[p.mountBolt],
+    const { p, q, t, pieces, name } = mastParts(settings),
+      focus = p.diameter * p.fd,
+      whole = pieces.reduce((a, b) => a.union(b)),
+      share = (s) => s.intersect(whole).raw.volume() / s.raw.volume();
+    assert.equal(pieces.length, t.joints.length + 1, name);
+    assert.equal(pieces.length === 1, t.height <= p.bedZ - 2, `${name}: cut only when it has to be`);
+    pieces.forEach((s, i) => {
+      const mesh = printMesh(s.mesh()),
+        { bodies, bed, unsupported } = printability(mesh);
+      closed(mesh, name);
+      assert(bodies === 1 && bed > 300, `${name}: piece ${i + 1} is ${bodies} bodies on ${bed.toFixed(0)} mm2`);
+      assert(!unsupported.length, `${name}: piece ${i + 1} needs support at ${JSON.stringify(unsupported[0])}`);
+      assert(bounds(mesh).size[2] <= p.bedZ - 2 + 1e-6, `${name}: piece ${i + 1} is ${bounds(mesh).size[2]} mm tall`);
+      if (i) assert(s.intersect(pieces[i - 1]).raw.volume() < 0.3, `${name}: the thread of joint ${i} has its play`);
+    });
+    near(bounds(whole.mesh()).min[2], 0, 1e-6, name + ' stands on its foot');
+    near(bounds(whole.mesh()).max[2], t.cupRim - t.footZ, 1e-3, name + ' reaches the rim of the cup');
+    // the cable gets through, and the feed into its cup
+    assert(share(cylinder([0, 0, -1], [0, 0, t.height], t.cable - 0.05, 32)) < 1e-6, name + ': cable');
+    assert(share(cylinder([0, 0, t.floor + 3.01], [0, 0, t.height + 1], t.cupBore - 0.1, 64)) < 1e-6, name + ': feed');
+    // what is wider than the cup stays in the dark cone below the focus, down to the hub
+    const dark = Math.tan(rad(q.shadowAngle));
+    for (const [x, y, z] of whole.mesh().v) {
+      const r = Math.hypot(x, y);
+      if (z > t.flange + 5 && z < t.floor && r > t.cupRadius + 0.1)
+        assert(r < (focus - z - t.footZ) * dark, `${name}: ${r.toFixed(1)} mm at ${z.toFixed(0)} stands in the light`);
+    }
+    // the four mount bolts: a washer, a nut and the end of the screw on top of the foot
+    const F = FASTENER[p.mountBolt],
       at = 30 * Math.SQRT1_2,
-      over = (r, h) =>
-        cylinder([at, at, t.flange + 0.01], [at, at, t.flange + h], r, 32)
-          .intersect(foot)
-          .raw.volume(),
-      { bodies, unsupported } = printability(foot.mesh());
-    assert(!t.tube && cup === null && bodies === 1 && !unsupported.length, name);
-    near(bounds(foot.mesh()).min[2], 0, 1e-6, name + ' stands on its flange');
-    assert(over(F.washer / 2, 1 + F.nutH) < 1e-6, name + ' washer and nut');
-    assert(over(p.mountBolt / 2, 1 + F.nutH + 6.5) < 1e-6, name + ' screw end');
+      over = (r, h) => share(cylinder([at, at, t.flange + 0.01], [at, at, t.flange + h], r, 32));
+    assert(over(F.washer / 2, 1 + F.nutH) < 1e-6 && over(p.mountBolt / 2, 1 + F.nutH + 6.5) < 1e-6, name + ' nuts');
+    if (p.feedCollar) {
+      // the set screw of the cup, its insert and the iron
+      const z = t.height - 5,
+        across = (r, y0, y1) => cylinder([-y0, 0, z], [-y1, 0, z], r, 32);
+      assert(share(across(1.6, t.cupBore - 0.5, 90)) < 1e-6 && share(across(2, t.cupBore + 1.6, 90)) < 1e-6, name);
+    }
   });
+// The joint closes: turned back by one lead, the upper piece stands one lead higher, and on the way the threads never meet
+// by more than their play.
+solidScope(() => {
+  const { t, pieces } = mastParts({ feedMode: 4, diameter: 1000, frequencyGHz: 12.2, bedZ: 200 });
+  for (const turns of [0.25, 0.5, 1, 1.75]) {
+    const up = pieces[1].transform((v) => rz([v[0], v[1], v[2] + 5.6 * turns], 2 * Math.PI * turns));
+    assert(up.intersect(pieces[0]).raw.volume() < 0.3, `joint opened ${turns} turns`);
+  }
+  assert(t.joints.length === 1);
+});
+// Where a wide cup would cover the mount nuts the design is refused.
 for (const settings of [
   { diameter: 600, fd: 0.28, collectorDiameter: 80 },
   { diameter: 500, fd: 0.33, collectorDiameter: 80 },
@@ -425,18 +358,12 @@ for (const settings of [
     () => solidScope(() => mastParts({ feedMode: 3, ...settings })),
     (e) => /cover the mount nuts/.test(e.message) && e.field === 'collectorAngle',
   );
-// Without the collar the rods still pass outside the index ring, at the least feed length and at any longer one.
-for (const [settings, layout] of [
-  [
-    { diameter: 400, fd: 0.8 },
-    { n: 6, rows: 1 },
-  ],
-  [
-    { diameter: 300, fd: 0.7, rodDiameter: 0 },
-    { n: 6, rows: 1 },
-  ],
+// Without the collar the legs still pass outside the index ring, at the least feed length and at any longer one.
+for (const settings of [
+  { diameter: 400, fd: 0.8 },
+  { diameter: 300, fd: 0.7 },
 ])
-  for (const length of [0, 54, 60, 70, 90]) {
+  for (const length of [0, 54, 70, 90]) {
     const m = feedParts(
         {
           ...settings,
@@ -447,30 +374,33 @@ for (const [settings, layout] of [
           feedCollar: 0,
           phaseOffset: -length,
         },
-        layout,
+        { n: 6, rows: 1 },
       ),
       ring = m.instances.find((q) => q.part.id === 'feed-index-ring');
     solidScope(() => {
-      const s = solid(ring.part.mesh).transform((q) => rz(q, ring.a));
-      for (const l of m.feed.legs)
-        assert(
-          cylinder(l.lowerRodEnd, l.upperRodEnd, m.feed.rodDiameter / 2, 32)
-            .intersect(s)
-            .raw.volume() < 1e-6,
-          `a rod runs through the index ring, ${JSON.stringify(settings)}, feed ${length} mm`,
-        );
+      const s = solid(ring.part.mesh);
+      for (let k = 0; k < 8; k++) {
+        const turned = s.transform((q) => rz(q, (k * Math.PI) / 8));
+        for (const leg of m.instances.filter((q) => /^feed-leg/.test(q.part.id) && !q.matrix))
+          assert(
+            solid(leg.part.mesh)
+              .transform((q) => rz(q, leg.a))
+              .intersect(turned)
+              .raw.volume() < 1e-6,
+            `a leg runs through the index ring, ${JSON.stringify(settings)}, feed ${length} mm`,
+          );
+      }
     });
   }
-console.log('PASS wide cups, pedestals and rods past the index ring');
+console.log('PASS masts, whole and cut, and legs past the index ring');
 
-// The length the page asks for is enough: entered, it raises no warning, and no printed parts meet. A wide feed without the
-// collar stands below the sleeves for the rods.
+// The length the page asks for is enough: entered, it raises no warning, and no printed parts meet.
 for (const settings of [
   { diameter: 400 },
   { diameter: 500, polarizer: 1 },
   { diameter: 500, fd: 0.6 },
   { diameter: 300, fd: 0.8, feedOuter: 60 },
-  { diameter: 500, polarizer: 1, feedCollar: 0, frequencyGHz: 6, throatDiameter: 35, feedOuter: 37, rodDiameter: 6.35 },
+  { diameter: 500, polarizer: 1, feedCollar: 0, frequencyGHz: 6, throatDiameter: 35, feedOuter: 37 },
   { diameter: 600, fd: 0.75, polarizer: 1, feedCollar: 0, frequencyGHz: 6, throatDiameter: 35, feedOuter: 37 },
 ]) {
   const at = (length) =>
@@ -479,11 +409,10 @@ for (const settings of [
         resolution: 10,
         feedMode: 1,
         frequencyGHz: 12.2,
-        rodDiameter: 0,
         ...settings,
         phaseOffset: -length,
       }),
-    short = (m) => m.feed.warnings.map((w) => w.match(/at least (\d+) mm below the carrier/)?.[1]).find(Boolean),
+    short = (m) => m.feed.warnings.map((w) => w.match(/at least (\d+) mm below the crown/)?.[1]).find(Boolean),
     named = Number(short(at(1))),
     m = at(named),
     label = JSON.stringify(settings);
@@ -492,7 +421,7 @@ for (const settings of [
   if (settings.feedCollar !== 0) assert.equal(at(0).feed.collar.minLength, named, `${label}: the guide names the same`);
   solidScope(() => {
     const posed = m.instances
-      .filter((q) => /^feed-(puck|collar|pointer|index-ring|cartridge)$/.test(q.part.id))
+      .filter((q) => /^feed-(crown|cap|pointer|index-ring|cartridge)$/.test(q.part.id))
       .map((q) => [q.part.id, solid(q.part.mesh).transform((v) => rz(v, q.a))]);
     assert(posed.length > 1, label);
     posed.forEach(([a, s], i) =>
@@ -654,7 +583,7 @@ for (const m of built) {
   structuredClone(m.feed);
   const guide = feedGuide(m),
     circular = Boolean(m.feed.polarizer);
-  assert(!/undefined|NaN|\bnull\b/.test(guide + JSON.stringify(feedHardware(m)) + rodCSV(m)), 'no holes in the text');
+  assert(!/undefined|NaN|\bnull\b/.test(guide + JSON.stringify(feedHardware(m))), 'no holes in the text');
   assert(/calculated estimates/.test(guide) || !m.p.frequencyGHz);
   assert(/Turning the round main dish on its axis changes nothing/.test(guide));
   if (circular)
@@ -662,31 +591,32 @@ for (const m of built) {
       /more than 10 dB stronger/.test(guide) && /\*\*LH\*\*/.test(guide) && /Nothing here was measured/.test(guide),
     );
   const f = feedManifest(m);
-  assert.equal(f.revision, 8);
+  assert.equal(f.revision, 9);
   assert.equal(Boolean(f.polarizer), circular);
   JSON.stringify(f);
 }
 {
   const m = feedParts({ feedMode: 1 });
-  assert(m.feed.provisional && rodCSV(m).includes('provisional') && feedGuide(m).includes('PROVISIONAL'));
+  assert(m.feed.provisional && feedGuide(m).includes('PROVISIONAL'));
   const set = feedParts({ feedMode: 1, phaseOffset: -80 });
-  assert(!set.feed.provisional && !rodCSV(set).includes('provisional'));
+  assert(!set.feed.provisional && !feedGuide(set).includes('PROVISIONAL'));
   assert.equal(set.feed.collar.kind, 'collar');
   const bare = feedParts({ feedMode: 1, feedCollar: 0 });
   assert.equal(bare.feed.collar, null);
   assert.equal(bare.feed.polarizer, null);
   assert.deepEqual(
     bare.parts.map((q) => q.id),
-    ['feed-puck'],
+    ['feed-leg', 'feed-crown', 'feed-cap'],
   );
 }
-// Every screw in the lists has a stock length, and the secondary's goes 5 mm into its insert.
+// Every screw in the lists has a stock length, and the one that holds a bowl or a secondary goes 5 to 5.7 mm into its insert.
 for (const settings of [
   { feedMode: 2 },
   { feedMode: 2, diameter: 600, fd: 0.6 },
-  { feedMode: 2, diameter: 1000, rodDiameter: 0 },
-  { feedMode: 3, rodDiameter: 12 },
-  { feedMode: 3, rodDiameter: 12.7 },
+  { feedMode: 2, diameter: 1000 },
+  { feedMode: 3 },
+  { feedMode: 3, fd: 0.6, collectorAngle: 20 },
+  { feedMode: 4, diameter: 500, frequencyGHz: 12.2 },
 ]) {
   const p = validate({ ...defaults, ...settings }),
     feed = feedGeometry(p, { n: 8, rows: p.diameter > 500 ? 2 : 1 }),
@@ -695,10 +625,19 @@ for (const settings of [
     const length = +(/^M\d × (\d+)/.exec(spec)?.[1] ?? 0);
     if (length) assert.equal(stockLength(length), length, `${item} ${spec}`);
   }
-  if (feed.secondary) {
-    const { length, washers } = secondaryScrew(feed);
-    assert.equal(length - washers - (feed.stemHeight + 16), 5);
-    assert.equal(rows.find((r) => r.item === 'M4 washer').quantity, washers);
+  if (feed.disc) {
+    const grip = feed.disc.total + feed.stemHeight - POCKET;
+    assert(pivotScrew(feed) >= grip + 7 && pivotScrew(feed) < grip + 7 + 10, 'the pivot bolt passes its lock nut');
   }
 }
-console.log('PASS guide, hardware, manifest and provisional cuts');
+for (let stem = 0; stem <= 90; stem += 5) {
+  if (stem === 5) continue; // never made: too short for the seat of the screw
+  const { length, pocket } = hangScrew(stem),
+    grip = stem ? stem - pocket : 4;
+  for (const washer of [0.8, 1]) {
+    const entry = length - washer - grip;
+    assert(entry >= 4.9 && entry <= 5.8, `stem ${stem}: M4 x ${length} enters ${entry} mm`);
+  }
+  assert(!stem || (pocket >= POCKET && grip >= 4), `stem ${stem}: ${grip} mm under the head`);
+}
+console.log('PASS guide, hardware, manifest and provisional lengths');

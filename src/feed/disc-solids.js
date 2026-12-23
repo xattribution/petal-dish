@@ -1,6 +1,6 @@
-// The polarizer disc on the rod carrier: a sheet of plastic with copper strips on the feed's side and foil on the back,
-// an index plate behind the foil, and the stem of the carrier they turn against. Each is built in its print frame, on the
-// bed at z = 0; the stem in the carrier's frame.
+// The polarizer disc under the crown: a sheet of plastic with copper strips on the feed's side and foil on the back,
+// an index plate behind the foil, and the stem of the crown they turn against. Each is built in its print frame, on the
+// bed at z = 0; the stem in the crown's frame.
 import { cylinder, prism, revolve, box, hullPoints, unionAll, subtractAll } from '../core/solid.js';
 import { rz, rad } from '../core/scene.js';
 import { stockLength } from '../core/params.js';
@@ -124,7 +124,7 @@ export function indexPlateBody(stack) {
     );
   }
   s = subtractAll(s, cuts).union(unionAll(fingers));
-  // What the carrier's pointer reads: turning the disc counterclockwise brings the marks on the clockwise side to it.
+  // What the crown's pointer reads: turning the disc counterclockwise brings the marks on the clockwise side to it.
   const marks = [];
   for (const setting of Object.keys(MARKS)) {
     const { text, front } = polarizerMark('disc', 'strips', setting);
@@ -142,7 +142,7 @@ export function indexPlateBody(stack) {
   );
   return subtractAll(s, marks);
 }
-// The carrier's stem for the disc, in the carrier's frame: from its lower face down to the plate at z = -height. The
+// The crown's stem for the disc, in the crown's frame: from its lower face down to the plate at z = -height. The
 // notched end carries the detents, the fin above the plate points at the setting. `azimuth`: where the fin stands.
 export function discStem(height, azimuth) {
   const z = (up) => up - height,
