@@ -7,6 +7,7 @@ import { printerMemory } from '../src/app/printer.js';
 import { codeInAddress } from '../src/app/address.js';
 import { createHistory } from '../src/app/history.js';
 import { identity, sameAs } from '../src/app/saved.js';
+import { plateRowsFor } from '../src/app/design-facts.js';
 import { configId, configOf, encodeConfig, readConfig } from '../src/core/config.js';
 
 // --- form values
@@ -171,5 +172,15 @@ import { configId, configOf, encodeConfig, readConfig } from '../src/core/config
   assert.deepEqual(names(west, [old]), ['West']);
   assert.deepEqual(names(save('', { elevation: 60 }), [old]), ['West']);
   assert.deepEqual(identity(broken), { id: west.id, code: 'P1.oops' });
+}
+// --- what lies on a plate
+{
+  const on = (hubClamp, ...parts) =>
+    plateRowsFor({
+      p: { ...defaults, hubClamp },
+      plates: [{ placements: parts.map(([kind, id = kind]) => ({ part: { kind, id } })) }],
+    })[0].parts;
+  assert.equal(on(1, ['hub'], ['panel'], ['hub', 'hub-cap'], ['panel']), 'hub plate, 2 petals, hub cap');
+  assert.equal(on(0, ['panel'], ['hub'], ['screw'], ['mount'], ['mount']), '1 petal, hub, 1 small part, 2 mount parts');
 }
 console.log('PASS page state');
