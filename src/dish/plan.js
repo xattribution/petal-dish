@@ -46,8 +46,8 @@ function layoutLimit(p, n, rows) {
     (families?.radial?.seamJoint ?? p.seamJoint) === 5 ||
     Object.values(joints ?? {}).some((choice) => choice.seamJoint === 5)
   ) {
-    const { first, fits } = screwRoom(p, n, rows);
-    if (!fits) return { why: 'screw', size: first };
+    const { first, fits, why } = screwRoom(p, n, rows);
+    if (!fits) return { why: 'screw', size: first, ring: why === 'ring' };
   }
   return null;
 }
@@ -241,7 +241,7 @@ function noLayout(p) {
         (p.diameter * Math.sin(PI / c.n)) / bedZ,
         (p.diameter / 2 - rowBounds(p, c.n, c.rows, c.rows - 1)[0]) / Math.hypot(bedX, bedY),
       ),
-    { n, rows, size } = tried.filter((c) => c.why === why).sort((x, y) => excess(x) - excess(y))[0],
+    { n, rows, size, ring } = tried.filter((c) => c.why === why).sort((x, y) => excess(x) - excess(y))[0],
     mm = (v) => `${Math.round(v)} mm`,
     layout = `${n} petals and ${rows} ${rows === 1 ? 'ring' : 'rings'}`,
     even = set.length === 2 ? 'With' : 'Even with';
@@ -252,7 +252,9 @@ function noLayout(p) {
   else if (why === 'joint')
     reason = `With ${layout} the seam between two rings is ${mm(size)} wide, and its flange and bolts need ${minJoint(p)} mm.`;
   else if (why === 'screw')
-    reason = `With ${n} petals each is so narrow that a printed screw can only be put in from ${mm(size)} off the middle outward, too far for a ${p.diameter} mm dish.`;
+    reason = ring
+      ? `With ${layout} a petal is so short that the threads of the seam between two rings stand in the way of the printed screw beside them.`
+      : `With ${n} petals each is so narrow that a printed screw can only be put in from ${mm(size)} off the middle outward, too far for a ${p.diameter} mm dish.`;
   else if (why === 'seam')
     reason = `${even} ${layout} a seam is ${mm(size)} long. The longest that fits on this print bed is ${mm(Math.hypot(bedX, bedY))}.`;
   else if (why === 'bed') {

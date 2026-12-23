@@ -1,7 +1,7 @@
 // The seams of the assembled dish: where their stations are, that both petals agree on each, what holds it, and the printed
 // screws in their places.
 import { affine, rz } from '../core/scene.js';
-import { SCREW, screwPlace, screwPrint, screwSolid } from './seam-screw.js';
+import { SCREW, screwPlace, screwPrint, screwSolid, keyRoom } from './seam-screw.js';
 import { solidScope } from '../core/solid.js';
 import { dishPart } from './memo.js';
 // Station frame from the exported flange spec: (X across the seam, Y toward the shell, U along the seam) -> dish coordinates.
@@ -83,3 +83,12 @@ export function fitSeams(m, add) {
   // metal screws in the dish itself: the seams', and one for each petal at the hub
   m.bolts = fitted.bolts[3] + fitted.bolts[4] + (p.hubClamp ? 0 : m.layout.n);
 }
+// The least room (mm) a hex key has behind a screw on its seat: behind the ones nearest the hub.
+export const screwKeyRoom = (m) =>
+  Math.min(
+    ...m.parts.flatMap((part) =>
+      (part.spec?.flanges ?? [])
+        .filter((f) => f.joint === 5 && f.family === 'radial' && f.stations.length)
+        .map((f) => keyRoom((2 * Math.PI) / m.layout.n, m.focal, f.stations[0])),
+    ),
+  );

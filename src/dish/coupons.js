@@ -41,6 +41,8 @@ export function sectorGauge(m) {
 // How far a fit strip reaches past its station, along the seam and across it.
 const REACH = { 0: [12, 16], 5: [17, 23] };
 const METHOD = { 0: (bolt) => `bolt-M${bolt}`, 5: () => 'screw' };
+// The clearances of the three test screws: the kit's own and one on each side of it, inside what the setting allows.
+export const screwPlays = (p) => [-0.1, 0, 0.1].map((d) => +(Math.min(0.5, Math.max(0.2, p.screwPlay)) + d).toFixed(2));
 // A pair of strips, one from each side of a seam, for every kind of joint in the dish: real pieces of the petals around one
 // station, in the position the petals print in. A screwed seam adds the screw with less, the set and more play, and the two
 // bushes for a plain M4 bolt in the same holes.
@@ -100,11 +102,9 @@ export function connectionCoupon(m) {
           const mesh = body.mesh();
           result.push({ id, qty: 1, mesh, output: printMesh({ v: mesh.v.map(turn), f: mesh.f }) });
         },
-        // the kit's own clearance and one on each side of it, inside what the setting allows
-        middle = Math.min(0.5, Math.max(0.2, m.p.screwPlay)),
-        plays = [-0.1, 0, 0.1].map((d) => +(middle + d).toFixed(2)),
+        plays = screwPlays(m.p),
         bush = boltBushes();
-      for (const play of plays) small(`seam-screw-play-${play.toFixed(2)}`, screwSolid(play), screwPrint);
+      plays.forEach((play, i) => small(`seam-screw-play-${play.toFixed(2)}`, screwSolid(play, i + 1), screwPrint));
       small('M4-bush-seat', bush.seat);
       small('M4-bush-boss', bush.plug);
     }

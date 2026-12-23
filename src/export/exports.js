@@ -8,7 +8,7 @@ import { zip } from './zip.js';
 import { JOINT } from '../core/params.js';
 import { binarySTL, volume, plateSTL } from '../core/mesh.js';
 import { mountHole } from '../dish/datums.js';
-import { connectionCoupon, sectorGauge } from '../dish/coupons.js';
+import { connectionCoupon, screwPlays, sectorGauge } from '../dish/coupons.js';
 import { hardwareSchedule } from '../dish/hardware.js';
 import { SCREW } from '../dish/seam-screw.js';
 import { PACK, gapOf } from './pack.js';
@@ -290,7 +290,7 @@ const fitTestReadme = (m, f, drive) => {
   ];
   if (f.methods.includes(5))
     parts.push(
-      `## Printed screws\n\nPrint seam-screw-strip-A and -B and the three screws. The number in a screw's name is its clearance in the thread, in mm; this kit is set to ${m.p.screwPlay.toFixed(2)}.\n\n` +
+      `## Printed screws\n\nPrint seam-screw-strip-A and -B and the three screws. They differ in the clearance of the thread. One dot in the end of the knob means ${screwPlays(m.p)[0].toFixed(2)} mm, two dots ${screwPlays(m.p)[1].toFixed(2)} mm, three dots ${screwPlays(m.p)[2].toFixed(2)} mm. This kit is set to ${m.p.screwPlay.toFixed(2)} mm.\n\n` +
         [
           'Start each screw by hand. The right one turns freely with two fingers and does not rattle.',
           'Put a coin about 1 mm thick between the strips at one end and close the seam with that screw, using a 6 mm hex key held near its bend. The seam should close at the screw without white marks on the plastic.',

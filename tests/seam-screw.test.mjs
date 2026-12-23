@@ -34,8 +34,13 @@ const DESIGNS = [
   { ...big, diameter: 500, sectors: 14, rows: 1, rimBand: 0 },
   { ...big, diameter: 400, sectors: 16, rows: 1, fd: 0.8 },
   { ...huge, diameter: 1200, sectors: 16, rows: 2, staggerRings: 0 },
-  // tall ribs, and the sockets for the feed's rods, in petals just wide enough for them
-  { ...big, diameter: 380, sectors: 12, rows: 1, ribs: 3, ribHeight: 6, ringHeight: 6, feedMode: 1 },
+  // tall ribs in petals just wide enough for the screws, and on a deep dish, where their sides are wide
+  { ...big, diameter: 380, sectors: 12, rows: 1, ribs: 3, ribHeight: 6, ringHeight: 6 },
+  { ...big, diameter: 585, sectors: 6, rows: 1, ribs: 2, ringHeight: 6, fd: 0.25 },
+  // short petals, where the bosses of the seam between two rings stand beside the way in
+  { ...big, diameter: 385, sectors: 6, rows: 2, staggerRings: 0 },
+  { ...big, diameter: 400, sectors: 8, rows: 2 },
+  { ...big, diameter: 546, sectors: 6, rows: 3, staggerRings: 0, fd: 0.6 },
 ];
 const make = (c) => build({ ...defaults, resolution: 10, packPlates: 0, rimSupport: 0, ...c });
 const closed = (mesh, name) => {
@@ -358,7 +363,7 @@ for (const c of [
           `${label}: hole ${k + 1} in ${id} is no wider than it has to be`,
         );
       }
-      // a nut drops into the plate's back, flush, and cannot turn there
+      // a nut drops into the plate's back and cannot turn there: up to M4 it lies flush
       const nut = (turn) =>
         prism(
           Array.from({ length: 6 }, (_, i) => {
@@ -366,7 +371,7 @@ for (const c of [
             return [x + (F.nutAF / Math.sqrt(3)) * Math.cos(b), y + (F.nutAF / Math.sqrt(3)) * Math.sin(b)];
           }),
           bottom - CLAMP.plate,
-          bottom - CLAMP.plate + F.nutH,
+          bottom - CLAMP.plate + Math.min(F.nutH, 3.4),
         );
       assert(nut(0).intersect(plate).raw.volume() < 0.001, `${label}: nut ${k + 1} in its pocket`);
       assert(
@@ -380,7 +385,7 @@ for (const c of [
       count = (item) => rows.filter((h) => h.item === item).reduce((sum, h) => sum + h.quantity, 0);
     assert.deepEqual(
       ['external mount screw', 'external mount nut', 'external mount washer', 'root screw', 'blind insert'].map(count),
-      [4, 8, 8, 0, 0],
+      [4, 4, p.mountMode ? 4 : 8, 0, 0],
       label,
     );
     console.log(

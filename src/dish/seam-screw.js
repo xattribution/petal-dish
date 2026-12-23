@@ -31,18 +31,19 @@ const S = SCREW,
 // Where the seam's fasteners go, screws and bolts alike. Two in the right places close a seam nearly as well as four: a
 // contact model of a 500 mm petal leaves 0.16 mm of a 0.5 mm wedge gap against 0.14 mm. The last one sits as close to the
 // rim as `clear` allows, because that is where a petal's angle error shows. The hub clamp and the ring seams hold the rest.
-//   first   the closest to the start a fastener may sit
-export function seamStations(p, start, end, { onBoss, rim, clear, first }) {
+//   first, most   the closest to the start a fastener may sit, and the furthest out
+export function seamStations(p, start, end, { onBoss, rim, clear, first, most }) {
   const from = onBoss ? 54 : start,
     last = rim ? end - clear : end,
     count = Math.max(1, Math.ceil((last - from) / S.span - 1e-9) - (rim ? 0 : 1)),
     step = (last - from) / (rim ? count : count + 1);
-  return Array.from({ length: count }, (_, i) => Math.min(Math.max(first, from + step * (i + 1)), end - 12));
+  return Array.from({ length: count }, (_, i) => Math.min(Math.max(first, from + step * (i + 1)), most));
 }
 // The closest to the dish axis a screw can sit on a radial seam. Turned all the way out, its tip is still over the gusset
 // under its seat, and its knob before the boss and the foot on the petal's other flange, which stands at the angle `open`, a
 // petal's width, to this one: 3 mm between the two let it come away toward the back. On a deep dish, where the shell climbs
-// toward the rim, the gusset reaches further.
+// toward the rim, the gusset reaches further. Between wide petals the root boss is in the way instead, which ends 63 mm out
+// along the middle of the petal.
 export function firstScrew(open, focal) {
   const out = S.land + S.rise + S.length + S.headHeight + 3,
     tan = Math.tan(open);
@@ -53,8 +54,64 @@ export function firstScrew(open, focal) {
       other = S.boss + Math.max(0, y - (S.head + S.room - S.foot));
     first = Math.max(first, half + (out + other / Math.cos(open)) / tan);
   }
-  return first / (1 - 2.25 / (focal * tan));
+  const boss = (63.5 - S.land * Math.sin(open / 2)) / Math.cos(open / 2) + S.head;
+  return Math.max(boss, first / (1 - 2.25 / (focal * tan)));
 }
+// The furthest out a screw can sit on a radial seam that ends at a seam between rings (`end`, along the seam): the threaded
+// bosses of that seam stand on the same petal, and the knob has to pass them on its way in. `bosses`: where they stand, as
+// {at: [along, across], e: [along, across]}, a point on the ring seam and its direction away from the radial seam.
+export function lastScrew(end, bosses) {
+  const half = S.head + 0.6,
+    // from the seated knob's face to its end when the screw is out
+    way = [
+      [-half, S.land],
+      [half, S.land],
+      [half, S.land + S.rise + S.length + S.headHeight + 1],
+      [-half, S.land + S.rise + S.length + S.headHeight + 1],
+    ],
+    meet = (a, b) =>
+      [a, b].every((shape) =>
+        shape.every((q, i) => {
+          const r = shape[(i + 1) % shape.length],
+            axis = [r[1] - q[1], q[0] - r[0]],
+            on = (list) => list.map((x) => x[0] * axis[0] + x[1] * axis[1]);
+          return Math.max(...on(a)) > Math.min(...on(b)) && Math.max(...on(b)) > Math.min(...on(a));
+        }),
+      ),
+    stands = bosses.map(({ at, e }) => {
+      // into the petal, away from the ring seam; on the side away from the radial seam the boss has a 45 degree ramp
+      const point = (u, t) => [at[0] + u * e[0] - t * e[1], at[1] + u * e[1] + t * e[0]];
+      return [
+        point(-S.bossR, 0),
+        point(S.bossR + 7, 0),
+        point(S.bossR + 7, S.boss + 0.4),
+        point(-S.bossR, S.boss + 0.4),
+      ];
+    });
+  let s = end - 12;
+  while (
+    s > 0 &&
+    stands.some((b) =>
+      meet(
+        b,
+        way.map(([u, t]) => [s + u, t]),
+      ),
+    )
+  )
+    s -= 0.5;
+  return s;
+}
+// How much room (mm) a hex key has behind the seated knob of a screw `s` from the axis, before it meets the boss on the
+// petal's other flange. The short leg of a common 6 mm key needs 34.
+export function keyRoom(open, focal, s) {
+  const key = 4;
+  return (
+    Math.tan(open) * (s * (1 - 2.25 / (focal * Math.tan(open))) - key) -
+    S.boss / Math.cos(open) -
+    (S.land + S.rise + S.headHeight)
+  );
+}
+export const KEY_LEG = 34;
 // A solid of revolution whose radius also turns with the thread. radius(z, x): x is the distance along the axis from the
 // middle of the thread's crest, 0 to half a pitch.
 function threaded(z0, z1, radius, around = 72, dz = 0.125) {
@@ -99,7 +156,8 @@ const cone = (z0, r0, z1, r1) =>
     ),
   );
 // play: radial room in the petal's thread. The petals never change with it.
-export function screwSolid(play = S.play) {
+// `dots`: small pits in the end of the knob, to tell the screws of the fit test apart.
+export function screwSolid(play = S.play, dots = 0) {
   const extra = S.play - play,
     grips = [0, 1, 2, 3, 4, 5].map((i) => (TAU * i) / 6 + PI / 2).filter((a) => Math.sin(a) > -0.4),
     hex = Array.from({ length: 6 }, (_, i) => [
@@ -115,6 +173,11 @@ export function screwSolid(play = S.play) {
           return cylinder(at(-S.headHeight - 1), at(-1.2), 2.5, 24);
         }),
         prism(hex, -S.headHeight - 1, -S.headHeight + S.socketDepth),
+        ...Array.from({ length: dots }, (_, i) => {
+          const a = PI / 2 + ((i - (dots - 1) / 2) * TAU) / 12,
+            at = (z) => [5.2 * Math.cos(a), 5.2 * Math.sin(a), z];
+          return cylinder(at(-S.headHeight - 1), at(-S.headHeight + 0.8), 0.9, 16);
+        }),
       ]),
     );
   const under = cylinder([0, 0, 0], [0, 0, S.rise], S.head, 64).union(

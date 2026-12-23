@@ -2,7 +2,7 @@
 // station the seat and the thread of a printed screw, or the hole and seat of a bolt. petal.js joins them to the shell.
 import { seamBolt, usesScrews } from '../core/params.js';
 import { hullPoints, loft } from '../core/solid.js';
-import { SCREW, boreLevel, firstScrew, seamStations, screwDepth, screwSide } from './seam-screw.js';
+import { SCREW, boreLevel, firstScrew, lastScrew, seamStations, screwDepth, screwSide } from './seam-screw.js';
 import { rimReach } from './stiffeners.js';
 import { backZ, rowBounds } from './datums.js';
 const PI = Math.PI,
@@ -18,26 +18,49 @@ function radialStations(p, start, end, { onBoss, rampEnd, D, h }) {
   const screws = usesScrews(p),
     washer = washerR(p),
     reach = p.rimBand ? rimReach(p) : 0;
+  const rim = end >= p.diameter / 2 - 1.5;
   return seamStations(p, start, end, {
     onBoss,
-    rim: end >= p.diameter / 2 - 1.5,
+    rim,
+    most: screws && !rim ? lastScrew(end, ringBosses(p, end, h)) : end - 12,
     clear: screws ? screwRim(p) : reach ? reach + seamBolt(p).seatR + 4 : 12,
     first: screws
       ? firstScrew(2 * h, p.diameter * p.fd)
       : start + Math.max(20, washer + (rampEnd * (7 + washer)) / (D - 0.5)),
   });
 }
-// Whether printed screws find their places on the inner petals' radial seams, and how far from the axis the first may sit.
-// Only 14 and 16 petals on a small dish leave no room to put them in, or none between two of them.
+// Where the fasteners of a seam between two rings stand along it: one in the middle of each 92 mm. Between two staggered
+// rings it is 60 to 90 mm long and takes one.
+const ringStations = (start, end) => {
+  const count = Math.max(1, Math.ceil((end - start) / SCREW.span - 1e-9));
+  return Array.from({ length: count }, (_, i) => start + ((end - start) * (i + 0.5)) / count);
+};
+// The bosses of the ring seam at the outer end of a radial seam, as that seam sees them: [along it, across into the petal].
+function ringBosses(p, end, h) {
+  const turn = p.staggerRings ? h / 2 : h, // from the radial seam to the middle of the ring seam beside it
+    b = (end + 1) * Math.cos(turn),
+    half = b * Math.tan(turn),
+    middle = [b * Math.cos(turn), b * Math.sin(turn)],
+    e = [-Math.sin(turn), Math.cos(turn)];
+  return ringStations(-half, half).map((u) => ({ at: [middle[0] + u * e[0], middle[1] + u * e[1]], e }));
+}
+// Whether printed screws find their places on the radial seams of every ring, and how far from the axis the first may sit.
+// 14 and 16 petals on a small dish leave no room to put them in, or none between two of them; and on short petals the
+// bosses of the next ring seam are in the way.
 export function screwRoom(p, n, rows) {
   const h = PI / n,
-    [, start, end] = flangeFrames(p, n, rows, 0)[0],
-    first = firstScrew(2 * h, p.diameter * p.fd),
-    all = radialStations({ ...p, seamJoint: 5 }, start, end, { onBoss: true, h });
-  return {
-    first,
-    fits: first <= end - (rows === 1 ? screwRim(p) : 12) && all.slice(1).every((s, i) => s - all[i] >= 3 * SCREW.head),
-  };
+    first = firstScrew(2 * h, p.diameter * p.fd);
+  let why = null;
+  for (let j = 0; j < rows && !why; j++) {
+    const [, start, end] = flangeFrames(p, n, rows, j)[0],
+      rim = j === rows - 1,
+      most = rim ? end - screwRim(p) : lastScrew(end, ringBosses(p, end, h)),
+      all = radialStations({ ...p, seamJoint: 5 }, start, end, { onBoss: j === 0, rampEnd: 0, D: 17, h });
+    if (Math.max(first, start + SCREW.head) > (rim ? most : end - 12)) why = 'narrow';
+    else if (Math.max(first, start + SCREW.head) > most) why = 'ring';
+    else if (all.slice(1).some((s, i) => s - all[i] < 3 * SCREW.head)) why = 'narrow';
+  }
+  return { first, why, fits: !why };
 }
 // Integral edge flange: a wall square to the seam, joined to the shell by a 4 mm fillet on the bed-side edge and a full
 // 45° gusset on the upper one (see plain below for the exception), with solid screw pads.
@@ -92,14 +115,9 @@ export function flange(p, frame, start, end, male, h, overlap = 0) {
       ? 17
       : Math.max(14, drop + washerR(p) + 0.5 + 5 * Math.max(0, across * Math.sign(o[0] * v[0] + o[1] * v[1]))),
     dAt = (s) => (male && radial && !frame.onBoss ? Math.min(D, 0.5 + ((s - start) * (D - 0.5)) / rampEnd) : D);
-  // a ring seam between two staggered rings is 60 to 90 mm long and takes one fastener in its middle
-  const inRow = () => {
-    const count = Math.max(1, Math.ceil((end - start) / SCREW.span - 1e-9));
-    return Array.from({ length: count }, (_, i) => start + ((end - start) * (i + 0.5)) / count);
-  };
   const stations = radial
     ? radialStations(p, start, end, { onBoss: Boolean(frame.onBoss), rampEnd: frame.onBoss ? 0 : rampEnd, D, h })
-    : inRow();
+    : ringStations(start, end);
   const profile = (s) => {
     const d = dAt(s);
     const outline =

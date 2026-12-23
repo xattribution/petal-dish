@@ -61,6 +61,12 @@ for (const [c, field, text] of [
   // no room between a petal's two flanges to put in a printed screw; then none between two screws
   [{ diameter: 260, sectors: 16 }, 'sectors', /printed screw can only be put in from 138 mm off the middle/],
   [{ diameter: 340, sectors: 16 }, 'sectors', /printed screw can only be put in from 137 mm off the middle/],
+  // nor beside the threads of the seam between two rings
+  [
+    { diameter: 465, sectors: 14, rows: 2, staggerRings: 0, bedX: 300, bedY: 300, bedZ: 300 },
+    'rows',
+    /threads of the seam between two rings stand in the way/,
+  ],
   [{ diameter: 800, bedX: 150, bedY: 150, bedZ: 150 }, 'diameter', /Use a larger print volume, or a \d+ mm dish\./],
   [{ feedMode: 1, feedLegs: 3, bedZ: 100 }, 'feedLegs', /3 legs.*Set the number of legs to Automatic/],
 ]) {

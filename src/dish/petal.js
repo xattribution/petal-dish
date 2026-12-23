@@ -74,23 +74,40 @@ export const petalSignature = (p, n, rows, j, angle) =>
       return [c.seamJoint, c.seamBolt];
     }),
   ]);
+// How far the middle of a rib `high` mm tall stays from a printed screw's axis: at every height the knob, S.room behind the
+// shell, passes the rib's side, which leans outward on a shell that slopes.
+function screwBeside(high, slope) {
+  let least = SCREW.head + 1.5;
+  for (let y = -SCREW.head; y <= SCREW.head; y += 0.5) {
+    const below = SCREW.head + SCREW.room - y; // under the shell
+    if (below < high + 0.5)
+      least = Math.max(
+        least,
+        Math.sqrt(SCREW.head ** 2 - y * y) + 1.3 + (high + 0.5 - below) / (1 - Math.min(0.8, slope)),
+      );
+  }
+  return least;
+}
 // Where ribs may not run: around every seam station on this petal's side of the seam (a bolt's seat and its driver, or a
 // printed screw's knob on its way in), and behind the middle of the rim (`hook`, from this radius out), where the foot of
 // a feed's leg swings in.
 function ribKeepOut(p, flanges, hook) {
-  // a rib's side is as wide as it is tall
+  // a rib's side is as wide as it is tall, and wider where the shell slopes
   const side = Math.max(p.ribs & 1 ? p.ribHeight : 0, p.ribs & 2 ? p.ringHeight : 0);
   const zones = flanges.flatMap((f) => {
     const { o, e, v } = f.frame,
       screw = f.joint === 5,
-      K = screw ? SCREW.head + 1.5 : (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4,
       deep = screw ? SCREW.land + SCREW.length + SCREW.headHeight + 2 + side : 24;
-    return f.stations.map((s) => (x, y) => {
-      const dx = x - o[0],
-        dy = y - o[1],
-        S = dx * e[0] + dy * e[1],
-        T = dx * v[0] + dy * v[1];
-      return Math.abs(S - s) < K && T > -10 && T < deep;
+    return f.stations.map((s) => {
+      const slope = Math.hypot(o[0] + s * e[0], o[1] + s * e[1]) / (2 * p.diameter * p.fd),
+        K = screw ? screwBeside(side, slope) : (SEAM_BOLT[f.bolt] || SEAM_BOLT[3]).seatR + 4;
+      return (x, y) => {
+        const dx = x - o[0],
+          dy = y - o[1],
+          S = dx * e[0] + dy * e[1],
+          T = dx * v[0] + dy * v[1];
+        return Math.abs(S - s) < K && T > -10 && T < deep;
+      };
     });
   });
   if (hook) zones.push((x, y) => x > hook.from && Math.abs(y) < hook.half);
@@ -231,8 +248,15 @@ export function panelSolid(p, n, rows, j, angle = 0) {
   };
 }
 // Each petal and the hub is built in its own scope, so its intermediate solids are freed before the next one starts.
-export const meshedPanel = (...args) =>
-  solidScope(() => {
-    const { body, spec } = panelSolid(...args);
-    return { mesh: body.mesh(), spec };
-  });
+export function meshedPanel(p, ...args) {
+  // About one petal in some hundreds has a sliver at one mesh spacing that no repair closes, and is fine at the next.
+  for (const finer of [1, 0.9, 0.8, 0.65])
+    try {
+      return solidScope(() => {
+        const { body, spec } = panelSolid(finer === 1 ? p : { ...p, resolution: finer * p.resolution }, ...args);
+        return { mesh: body.mesh(), spec };
+      });
+    } catch (e) {
+      if (e.field !== 'resolution' || finer === 0.65) throw e;
+    }
+}
