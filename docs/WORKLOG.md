@@ -2,6 +2,28 @@
 
 What was done, why, how it was checked, and what is open. Newest first. Add an entry before you stop working; keep it short and honest. Reasons for decisions belong in [DECISIONS.md](DECISIONS.md).
 
+## 2026-12-23: made for a printer, not for the model
+
+**Asked for by the owner:** nothing weird, and proof that it works in practice: research into real printing problems, not only calculation.
+
+**What changed** (reasons in D-19 and D-20)
+
+1. The seam screw has an ordinary three-lobed knob and is turned by hand. The key is optional and bends early. The triangle of a few hours before is gone.
+2. Screw clearance 0.4 mm instead of 0.3, the fit test tries 0.25, 0.4 and 0.55. The thread's edges are lifted off the bed.
+3. Plastic that began in mid-air is gone: at the leaning flange next to the hub in every petal, behind the screw heads with 10 petals and more, under bolt pads, on the leaning fit strip, in the worm's housing and in the crown.
+4. Looser fits where a printer needs them: the worm's bearings, the hook and sleeve of a leg in pieces, the crown's slots.
+5. The gauge for the Petal Z scale is a triangle that a caliper can measure. The old one could not be measured. It is called `scale-gauge.stl` now.
+6. The fit test no longer asks for closing a 1 mm gap. It names the slicer settings for the strips. The hub and one leg are tried on the first petal.
+7. Guide, fit test and printing notes: press the seam shut and tighten by hand, dry; tighten again the next day and after the first hot day; brim by hand in Bambu Studio; look at a petal again after two days; no silicone grease.
+
+**New tools:** `scripts/air.mjs` lists what a slicer would lay over nothing, `tests/printable.test.mjs` and `tests/printable-petals.test.mjs` run it on every part. Petals changed, so prints of the hours before do not count; nobody made any.
+
+**How it was checked:** the research read makers' data sheets, papers, slicer sources and forum posts. Most web pages were closed to this session, so many numbers come from search excerpts, not from the page. Then the parts were rebuilt from the slicers' own beads and put together, with every wall made fatter until they touched. See [VALIDATION.md](VALIDATION.md#as-printed-from-the-slicers-beads).
+
+**Checks run:** all 33 test files, the 21 page sections, manual, hosting, feed envelope, SCAD, collector and random designs. The four plates of the 500 mm kit and the test pieces slice without warnings.
+
+**Not checked:** still nothing printed. Bambu Studio itself was not run, only its line widths and walls in OrcaSlicer. First to print: the fit strips, the three screws and `scale-gauge.stl`.
+
 ## 2026-12-23: the printed screw loses its hex socket
 
 **Asked for by the owner:** a hex key rounds off in plastic. The head needs a shape that can be tightened by hand or with some driver, but not hex.
@@ -41,7 +63,7 @@ What was done, why, how it was checked, and what is open. Newest first. Add an e
 | Bought pieces, with turning disc and geared mount | 239 | 58 |
 | Kinds of petal with a feed | 2 | 1 |
 | Plates, dish alone and whole kit | 2 and 4 | 2 and 4 |
-| Plastic, dish alone and whole kit | 1101 and 2096 cm³ | 1150 and 2250 cm³ |
+| Plastic, dish alone and whole kit | 1101 and 2096 cm³ | 1148 and 2248 cm³ |
 
 **How it was decided:** five designs for the joint and three for the feed support, each as solids with print checks and loads, then judged by reviewers who rebuilt the critical parts with their own code and tried to break them.
 

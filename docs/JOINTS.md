@@ -19,31 +19,29 @@ One fat screw goes in from the side, through a plain hole with a conical seat in
 | | |
 |---|---|
 | Thread | 11 mm outside, 8.8 mm core, 3.5 mm pitch, right-hand, 45° flanks so that the petal's thread prints without sagging |
-| Head | a round knob for the fingers, 16 mm wide and 2.6 mm tall, and behind it a triangle for the printed key, 6.4 mm tall. No hex |
+| Head | a small three-lobed knob on a round collar, 16 mm wide and 9 mm tall. Fingers turn it; a printed key fits the same knob. No hex, no corner that could round |
 | Seat | a cone of 35° half angle, 16 mm wide at the face of a 6 mm thick land |
 | Boss | 17.2 mm wide, 11 mm deep, tied to the shell by a 6 mm foot at 45° |
-| Clearance | 0.3 mm on the radius. The setting **Screw clearance** changes the screw only |
+| Clearance | 0.4 mm on the radius. The setting **Screw clearance** changes the screw only |
 | Size, weight | 27 mm long, 2.4 cm³ |
 | Printing | lying on its flat side, solid, as exported. Standing up it is about half as strong. PETG if the dish is PLA |
 
 **Where they sit.** The last screw is as close to the rim as its knob allows, because that is where a petal's angle error shows. Further in, one every 92 mm at most, counted from the hub. A seam between two rings has one in its middle.
 
-**Turning them.** Fingers on the knob run the screw in, about three turns, and tighten it to a third or half of what it needs. The printed key does the rest: slide it onto the triangle, along the screw, rest a thumb on its back and press on the end of its lever with one finger. That is about 1 N·m, and it presses the seam with 130 to 290 N depending on friction. The key fits in six positions, so it is taken off and set back where the lever meets the dish. The lever is short, and its waist bends at about 2 N·m. The screw's core twists off at 2 to 3.5 N·m where the thread jams; in normal tightening less than half of the torque passes it. The key is in the kit and in the fit test. If it is lost, print another.
+**Turning them.** By hand, dry, and **hand-tight is enough**. Press the seam shut with one hand and turn the screw with the other. In the contact model below, two screws at 40 N each close a petal as well as two at 200 N: a gap of 0.5 mm at the rim closes either way, and what stays open inside is 0.18 mm against 0.16. Only wind shows a difference: 100 N on the front of the dish opens the seams by 0.13 mm at the rim with 40 N, by 0.07 with 70 N. Fingers give about 0.4 N·m on a knob this size, which is 50 to 110 N depending on friction.
 
-### Why not a hex key
+Tighten every screw once more the next day and again after the first hot day. Plastic gives way under load: count on half of the pull after a season. That is still enough.
 
-Six small edges carry all of its force, and printed plastic gives way under them. The model below turns each drive until the plastic yields, at 35 MPa:
+**The key** is for screws that fingers do not reach, between narrow petals or beside the hub. Slide it onto the knob along the screw, rest a thumb on its back and push the end of its lever lightly with one finger. It goes on in six positions. Its waist bends at about 1.3 N·m, before a petal or a screw breaks: the key prints in 20 minutes, a petal in hours. More torque does nothing for the dish. It only pulls at the layers of the petal where a gap is held open.
 
-| Drive | Bears on | Highest stress in the head at 1 N·m | Rounds off at |
-|---|---|---|---|
-| 6 mm hex key in a socket, as it was | 1.7 mm from each edge | 37 MPa | 1.5 N·m, and holds 0.9 after that |
-| Triangle, 6.4 mm tall, with the printed key | 5 mm on each side | 10 MPa | about 3.5 N·m, well above the 2 at which the key's lever bends |
+### Why the head looks like this
 
-The triangle stands on the flat the screw is printed on. With that side given it reaches further out than a square or a hex, and none of its faces hangs over. A flat tab would reach as far but needs half a turn for each stroke. The key's hole is a star of two triangles. A plain triangle would need 120° for each stroke, and beside some screws the lever only swings through 90°.
-
-The lever stands close behind the head for a reason. One finger pushes sideways as well as around. With the lever 2.5 mm further back and a shorter triangle, the first version of the key, that push tipped it off the head at 1 N·m. Now it stays on by itself up to 1.5 N·m, and with a thumb on its back up to where the lever bends.
-
-Fingers alone reach about 0.4 to 0.5 N·m on a 16 mm knob, by a model fitted to torques quoted for small knobs, not measured. That is why the round part stayed: a triangle over the whole height would leave them half of that. The lower knob costs them a fifth.
+| Head | Why not |
+|---|---|
+| Socket for a hex key | Its edges round off in plastic: at 1.5 N·m by calculation, and in the owner's experience |
+| Knob with a triangle for the key | Worked on paper, but looks like the lock of a meter cabinet, and it was made for a torque nobody needs |
+| Six-lobed star | The flat the screw is printed on cuts off a third of it |
+| Flat tab, coin slot | Half a turn for each stroke. The shell is 1 mm away |
 
 **If it does not fit.** The fit test prints three screws with different clearance. Enter the number of the one that turns best and print new screws. A petal never has to be printed again for that.
 
@@ -70,7 +68,7 @@ While a gap is being pulled shut the flange is loaded worst, across its layers. 
 | Printed screw | 9.5 MPa | 12.2 MPa |
 | M3 bolt in the same flange | 11.6 MPa | 10.0 MPa |
 
-The weaker side of each is what counts: 12.2 against 11.6 MPa. So a screwed flange carries about what a bolted one does. Once the seam is shut, the same places see less than 2 MPa. Layers of ASA or PETG part at roughly 20 to 25 MPa.
+The weaker side of each is what counts: 12.2 against 11.6 MPa. So a screwed flange carries about what a bolted one does. Once the seam is shut, the same places see less than 2 MPa. How much layers bear differs more than anything else here: makers and testers give 11 to 32 MPa for ASA and 18 to 23 for PETG. At the 50 to 110 N of a hand-tight screw the same place sees 4 to 9 MPa while a gap is held open.
 
 ## The clamped hub
 

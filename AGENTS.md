@@ -43,6 +43,7 @@ To see how a shape prints, write the parts in their print position and scan them
 ```bash
 node scripts/export-parts.mjs '{"diameter": 500, "bedX": 325, "bedY": 320}'   # to tmp/print
 python3 scripts/check-printability.py tmp/print/petal-*.stl
+node scripts/air.mjs '{"diameter": 500}' petal-1       # strands that begin in mid-air, which the first check cannot see
 ```
 
 ## Rules that are easy to break
@@ -63,7 +64,8 @@ These come from real feedback. They outrank general advice.
 
 - **Less hardware is better.** Fewer bought parts, fewer kinds of parts, nothing fiddly. A joint has to pull parts together, not hope they fit.
 - **Clean and obvious in the hand.** The owner printed the snap clips and called them and the toggle levers janky. They are gone. Do not bring them back, and read D-14 before you invent another joint.
-- **No hex sockets in printed parts.** "In plastic Allen is terrible": it rounds. What a hand turns gets a shape for the fingers, and a big flat-sided shape if a tool has to finish (D-19). Metal screws keep their hex.
+- **No hex sockets in printed parts.** "In plastic Allen is terrible": it rounds. What a hand turns gets an ordinary knob (D-19).
+- **"Don't make it weird."** It has to come out of a real printer and make sense in the hand. Prefer the shape everybody knows, run `node scripts/air.mjs` on new shapes, and look at the slicer's preview, not only at the solid (D-20).
 - **Every petal of a ring is the same part**, and nothing is drilled through the reflecting face.
 - **Show, do not tell.** The page has no explaining paragraphs. Help sits behind an (i). Results are drawings and numbers.
 - **Look:** selected things are filled solidly. Colors are CSS variables. No stripe along the left edge of a row or card, no gold or amber, no tinted half-selected states, no product name as a page heading, no wall of chips or cards. It must work on a folding phone, closed and open.

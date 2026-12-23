@@ -6,12 +6,12 @@ This is a plan for getting long petal prints right the first time in expensive f
 
 PETAL petals print standing on one radial flange. On a large dish that makes them tall, narrow parts:
 
-| Dish / printer | Petals | Largest petal, with its support | Bed contact | Contact length |
-|---|---|---|---|---|
-| 400 mm / 220 bed | 8 × 1 | 166 × 92 × 141 mm | 2,780 mm² | 151 mm |
-| 600 mm / CORE One L | 8 × 1 | 266 × 124 × 212 mm | 4,680 mm² | 251 mm |
-| 1000 mm / H2D | 10 × 2 | 287 × 144 × 294 mm | 3,840 mm² | 237 mm |
-| 1200 mm / H2D | 12 × 2 | 297 × 228 × 300 mm | 4,640 mm² | 270 mm |
+| Dish / printer      | Petals | Largest petal, with its support | Bed contact | Contact length |
+| ------------------- | ------ | ------------------------------- | ----------- | -------------- |
+| 400 mm / 220 bed    | 8 × 1  | 166 × 92 × 141 mm               | 2,780 mm²   | 151 mm         |
+| 600 mm / CORE One L | 8 × 1  | 266 × 124 × 212 mm              | 4,680 mm²   | 251 mm         |
+| 1000 mm / H2D       | 10 × 2 | 287 × 144 × 294 mm              | 3,840 mm²   | 237 mm         |
+| 1200 mm / H2D       | 12 × 2 | 297 × 228 × 300 mm              | 4,640 mm²   | 270 mm         |
 
 These are the layouts that automatic sizing picks with default settings, taken from the generated parts with bolted seams. Printed screws and the clamped hub add up to 5 mm. The size includes the breakaway wall in front of the rim, which adds about 18 mm to the depth of the first three and 6 mm to the width of the last. Contact and length are the petal's own.
 
@@ -27,14 +27,14 @@ How much a new layer shrinks against the layers below it is roughly its expansio
 
 Start from the printer maker's profile for the exact filament. These are the values in those profiles today:
 
-| Profile | Chamber | Bed | Nozzle | Part fan |
-|---|---|---|---|---|
-| CORE One L · ASA | 60 °C (at least 50) | 110 °C | 260 °C | 20–25% |
-| CORE One L · ASA-CF | 60 °C (at least 50) | 110 °C | 260 °C | 15–20% |
-| CORE One · PCTG | 35 °C | 85 °C | 260 °C | 30–60% |
-| H2D / H2C · ASA | 65 °C | 100 °C | 270 °C | 10–35% |
-| H2D / H2C · ASA-CF | 60 °C | 90 °C, textured plate | 275 °C | up to 25% |
-| H2D / H2C · PCTG | off | 70 °C | 255 °C | 10–40% |
+| Profile             | Chamber             | Bed                   | Nozzle | Part fan  |
+| ------------------- | ------------------- | --------------------- | ------ | --------- |
+| CORE One L · ASA    | 60 °C (at least 50) | 110 °C                | 260 °C | 20–25%    |
+| CORE One L · ASA-CF | 60 °C (at least 50) | 110 °C                | 260 °C | 15–20%    |
+| CORE One · PCTG     | 35 °C               | 85 °C                 | 260 °C | 30–60%    |
+| H2D / H2C · ASA     | 65 °C               | 100 °C                | 270 °C | 10–35%    |
+| H2D / H2C · ASA-CF  | 60 °C               | 90 °C, textured plate | 275 °C | up to 25% |
+| H2D / H2C · PCTG    | off                 | 70 °C                 | 255 °C | 10–40%    |
 
 The CORE One L chamber reaches 60 °C and the H2D and H2C 65 °C; some ASA-GF makers ask for more than either can give, so run them at the maximum.
 
@@ -42,7 +42,7 @@ For the long ASA-GF and ASA-CF petals, in order of importance:
 
 1. **Chamber at the top of its range**, and let it reach temperature before the first layer. This is the setting that does the most against warping.
 2. **Dry filament.** Bambu ASA-CF: 80 °C for 8 hours. ASA-GF: 70–80 °C for 4–6 hours. PCTG: 65 °C for 4–6 hours. Keep fiber-filled spools below 20% humidity while printing.
-3. **A wide brim.** A 10 mm brim raises the contact of a 170 × 10 mm strip from about 1,700 mm² to about 5,600 mm². Bambu Studio's automatic brim grows with a part's height for exactly this reason. In PETAL, set **Gap between parts** (**Printing** step, under **Plates**) to 16–20 mm so 8–10 mm brims do not merge, or accept merged brims and cut the parts apart afterward.
+3. **A wide brim.** A 10 mm brim raises the contact of a 170 × 10 mm strip from about 1,700 mm² to about 5,600 mm². Do not rely on _Auto_: Bambu Studio's formula gives these petals no brim at all. In PETAL, set **Gap between parts** (**Printing** step, under **Plates**) to 16–20 mm so 8–10 mm brims do not merge, or accept merged brims and cut the parts apart afterward.
 4. **Plate and glue.** Prusa: smooth or satin sheet with glue stick for ASA. Bambu: Engineering, High-Temp or textured PEI with glue, with the plate type in the slicer matching the plate fitted. PCTG sticks too well: use glue as a release layer.
 5. **Low fan and moderate speed.** Keep the part fan at or below the profile's value. Slow down and lower the acceleration for tall parts.
 6. **Hardened nozzle.** The H2D and H2C come with hardened steel. On the CORE One L fit a hardened or ObXidian nozzle before printing CF or GF.
@@ -51,11 +51,11 @@ For the long ASA-GF and ASA-CF petals, in order of importance:
 
 ![Change from a 2.4 mm shell to 2.8 and 3.0 mm](shell-thickness.png)
 
-| Shell | Bending stiffness | Material, 1000 mm dish | Weight on the mount |
-|---|---|---|---|
-| 2.4 mm | 1.00 | 3.5 L | 1.00 |
-| 2.8 mm | 1.59 | 3.8 L (+10%) | +10% |
-| 3.0 mm | 1.95 | 4.0 L (+15%) | +15% |
+| Shell  | Bending stiffness | Material, 1000 mm dish | Weight on the mount |
+| ------ | ----------------- | ---------------------- | ------------------- |
+| 2.4 mm | 1.00              | 3.5 L                  | 1.00                |
+| 2.8 mm | 1.59              | 3.8 L (+10%)           | +10%                |
+| 3.0 mm | 1.95              | 4.0 L (+15%)           | +15%                |
 
 Material is the petals and the hub, without the breakaway walls. Weight on the mount is the torque at the elevation axis. All of it is calculated. The default is 2.5 mm, measured square to the surface. The 1000 mm dish takes five H2D plates at each of these thicknesses.
 
@@ -72,12 +72,12 @@ Every layer of a side-printed petal is one long curve that ends at the rim. That
 
 ![One print layer at the rim end of a petal with no band, a Wall, a Hook and a Frame](rim-band-layers.png)
 
-| Band | Section | Extra material, 600 mm petal |
-|---|---|---|
-| None | free edge | — |
-| Wall (an L) | 3 mm wall, 14 mm deep, 45° fillet to the shell | +9% |
-| Hook (a U) | the wall, then a round 90° bend toward the hub and a 2 mm lip | +13% |
-| Frame (default) | the wall, then a round 45° bend toward the hub and a 5 mm lip | +13% |
+| Band            | Section                                                       | Extra material, 600 mm petal |
+| --------------- | ------------------------------------------------------------- | ---------------------------- |
+| None            | free edge                                                     | —                            |
+| Wall (an L)     | 3 mm wall, 14 mm deep, 45° fillet to the shell                | +9%                          |
+| Hook (a U)      | the wall, then a round 90° bend toward the hub and a 2 mm lip | +13%                         |
+| Frame (default) | the wall, then a round 45° bend toward the hub and a 5 mm lip | +13%                         |
 
 The extra material is for a dish of 8 petals and includes the 1 mm front lip.
 
@@ -102,16 +102,16 @@ The extra material is for a dish of 8 petals and includes the 1 mm front lip.
 
 The rim band holds each layer's end from behind. **Breakaway wall at the rim** (on the **Printing** step, on by default) holds it from the front: a wall printed in front of the rim of each outer petal, joined to the rim's front edge by small tines that snap off. It is in the same STL as the petal and is not part of the dish. Its settings are under **Support shape**:
 
-| | Default | Range |
-|---|---|---|
-| Style | Wall | Wall or Lip rib |
-| Thickness (wall or lip rib) | 1.7 mm | 1.6–8 mm |
-| Lean of the inner edge | 12° from vertical | 0–30° |
-| Ribs, square to the wall | 1 | 0–4 |
-| Gap to the rim | 0.2 mm | 0.15–0.8 mm |
-| Tine width at the rim | 1.0 mm (1.6 mm at the wall) | 0.4–2 mm |
-| Tine height | 0.5 mm, two layers or more | 0.2–1.5 mm |
-| Tine spacing | at most 2 mm along the rim, from 1 mm above the bed to the top | 1–12 mm |
+|                             | Default                                                        | Range           |
+| --------------------------- | -------------------------------------------------------------- | --------------- |
+| Style                       | Wall                                                           | Wall or Lip rib |
+| Thickness (wall or lip rib) | 1.7 mm                                                         | 1.6–8 mm        |
+| Lean of the inner edge      | 12° from vertical                                              | 0–30°           |
+| Ribs, square to the wall    | 1                                                              | 0–4             |
+| Gap to the rim              | 0.2 mm                                                         | 0.15–0.8 mm     |
+| Tine width at the rim       | 1.0 mm (1.6 mm at the wall)                                    | 0.4–2 mm        |
+| Tine height                 | 0.5 mm, two layers or more                                     | 0.2–1.5 mm      |
+| Tine spacing                | at most 2 mm along the rim, from 1 mm above the bed to the top | 1–12 mm         |
 
 - The wall is solid and stands on the bed. Its face is vertical, parallel to the rim's front edge, which is at one depth all the way up. Its outer edge follows the rim. Its inner edge runs from the rim's top almost straight down to the bed, so the wall is widest at the bed. Every layer is one solid island, so the nozzle never travels across a window and leaves strings. Nothing on it is steeper than 45°, and each tine is a bridge of about 1 mm.
 - **Ribs** stand square to the wall on its outer face, so the wall also resists pushes across its face, not only along it. The first runs along the inner edge, making an L in plan; the others spread across the foot. Each is a thin triangle, deepest at the bed (12% of its height, 6–16 mm) and running back into the wall at its top.
@@ -125,22 +125,22 @@ The rim band holds each layer's end from behind. **Breakaway wall at the rim** (
 - **Tuning:** in prints of an earlier revision, tines 0.6 mm wide and 0.3 mm tall, one every 4 mm of height, let go near the top, where the rim leans over and 4 mm of height is up to 8 mm of rim. Tines are now spaced along the rim, 1 mm wide and 0.5 mm tall, at most 2 mm apart: about six times the connection. If the support still lets go, raise the tine height or width; if the nubs are hard to clean up, lower the width first.
 - **Material and plates:** the wall sits where the next petal in a nested stack would be, so it spreads stacks apart. The lean is the trade-off:
 
-| Dish | Petals | Lean | Ribs | Support per petal | Plates (without the support) |
-|---|---|---|---|---|---|
-| 400 mm, 220 mm bed | 8 | 12° | 1 (default) | 8.9 cm³ | 4 (3) |
-| 400 mm, 220 mm bed | 8 | 12° | 0 | 7.1 cm³ | 4 (3) |
-| 400 mm, 220 mm bed | 8 | 30° | 0 | 3.8 cm³ | 4 (3) |
-| 400 mm, 220 mm bed | 6 | 12° | 1 | 18.9 cm³ | 4 (3) |
-| 600 mm, CORE One L | 8 | 12° | 1 (default) | 18.0 cm³ | 3 (3) |
-| 600 mm, CORE One L | 8 | 12° | 0 | 15.2 cm³ | 3 (3) |
-| 600 mm, CORE One L | 6 | 12° | 1 | 40.0 cm³ | 4 (2) |
+| Dish               | Petals | Lean | Ribs        | Support per petal | Plates (without the support) |
+| ------------------ | ------ | ---- | ----------- | ----------------- | ---------------------------- |
+| 400 mm, 220 mm bed | 8      | 12°  | 1 (default) | 8.9 cm³           | 4 (3)                        |
+| 400 mm, 220 mm bed | 8      | 12°  | 0           | 7.1 cm³           | 4 (3)                        |
+| 400 mm, 220 mm bed | 8      | 30°  | 0           | 3.8 cm³           | 4 (3)                        |
+| 400 mm, 220 mm bed | 6      | 12°  | 1           | 18.9 cm³          | 4 (3)                        |
+| 600 mm, CORE One L | 8      | 12°  | 1 (default) | 18.0 cm³          | 3 (3)                        |
+| 600 mm, CORE One L | 8      | 12°  | 0           | 15.2 cm³          | 3 (3)                        |
+| 600 mm, CORE One L | 6      | 12°  | 1           | 40.0 cm³          | 4 (2)                        |
 
 Taken from generated kits with the default 1.7 mm wall and the petal count of the row. When the count is automatic, a change to the support can also change the number of petals.
 
 **Brim: in the slicer.** A brim drawn into the model would be tied to one first-layer height, and the gap that lets a brim peel cleanly (0.1 mm) is finer than the slicer resolves in a mesh. The slicer's brim is cleaner and adjustable:
 
-- PrusaSlicer: Print settings → Skirt and brim: Brim type *Outer brim only*, Brim width 5–8 mm, Brim separation gap 0.1 mm.
-- Bambu Studio and OrcaSlicer: Brim type *Outer*, Brim width 5–8 mm, Brim-object gap 0.1 mm.
+- PrusaSlicer: Print settings → Skirt and brim: Brim type _Outer brim only_, Brim width 5–8 mm, Brim separation gap 0.1 mm.
+- Bambu Studio and OrcaSlicer: Brim type _Outer_, Brim width 5–8 mm, Brim-object gap 0.1 mm.
 
 The brim also runs around the support's foot and into the space between it and the rim at the bed, and peels off with the rest.
 
@@ -153,10 +153,10 @@ If the seams close at the hub but stand open toward the rim, and only screws pul
   - So the leaning face ends up at a slightly different angle on every petal. The hub prints flat, so its angles stay exact.
   - The errors add up around the ring. With 0.3% more shrink in Z than in XY, the gap at the rim is about 0.3 mm per seam on a 400 mm dish of 8 petals and about 0.8 mm per seam on a 1200 mm dish of 12. That is 2.4 mm around the whole ring at 400 mm and 9 mm at 1200 mm.
   - No seam fastener should pull that shut. It stresses the shell and the seams.
-- **The fix: Petal Z scale**, under **Correct for your printer** on the **Printing** step. Every kit's FIT_TEST folder has `sector-scale-gauge.stl`: the outer 14 mm of an outer petal, oriented exactly as the petal prints.
+- **The fix: Petal Z scale**, under **Correct for your printer** on the **Printing** step. Every kit's FIT_TEST folder has `scale-gauge.stl`: a standing triangle, 100 mm long and 100 mm high, which a 150 mm caliper can measure both ways.
   1. Print it with the petal filament and profile.
-  2. Measure its length along the bed and its height.
-  3. Work out the new value with the formula in `SECTOR-GAUGE.md`, which uses the nominal and modeled sizes for your dish. Enter it and regenerate.
+  2. Measure its length and its height.
+  3. Work out the new value with the formula in `SCALE-GAUGE.md`, which uses the nominal and modeled sizes for your dish. Enter it and regenerate.
 - **What gets scaled.** Only side-printed parts change (petals, their rim supports and the seam strips), and only along print Z. Re-check when you change filament, printer or chamber temperature.
 
 ## Annealing
@@ -167,7 +167,7 @@ If the seams close at the hub but stand open toward the rim, and only screws pul
 ## A test plan that wastes the least filament
 
 1. Print the seam strips A and B, the three screws and their key from `FIT_TEST` in the real material and settings. Check that the mating faces sit flat and the hardware fits.
-2. Print the sector gauge (`FIT_TEST/sector-scale-gauge.stl`), measure it, and set **Petal Z scale** from `SECTOR-GAUGE.md` before printing any petal.
+2. Print the scale gauge (`FIT_TEST/scale-gauge.stl`), measure it, and set **Petal Z scale** from `SCALE-GAUGE.md` before printing any petal.
 3. Print one of the longest petals alone, with the brim, at the settings above. After it cools, check the bed strip and the seam faces with a straightedge, and compare the two flanges' lengths.
 4. Only then print full plates. For the first runs in a new material, put fewer petals on a plate: a part that lets go can knock over the ones nested next to it.
 

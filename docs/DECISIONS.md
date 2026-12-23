@@ -6,24 +6,34 @@ Why things are the way they are, what else was considered, and how sure we are. 
 
 ## Settled
 
-### D-19 The printed screw has a knob for the fingers and a triangle for a printed key
+### D-20 Made for a printer, not for the model
 
-**Status:** decided December 2026. **How sure:** *calculated*, and *checked* on solids for 16 dishes. Not printed yet.
+**Status:** decided December 2026, after the owner: "this is something that has to actually print, not just a model". **How sure:** sources, slicer toolpaths and calculation. Not printed yet.
 
-**Was:** a socket for a 6 mm hex key in the end of the knob. The owner: "in plastic Allen is terrible", it will be rounded. The calculation agrees: the socket's edges yield at 1.5 N·m and then hold only 0.9, and the screw needs 1. **Now:** the 9 mm of the head are split. The 2.6 mm next to the seat stay a round knob with grips. Behind it stands a triangle, and a printed key with a star-shaped hole and a short lever turns it. The petals did not change.
+Five topics were looked up in measured tests, makers' data sheets, slicer sources and forum reports, and every proposed change was checked by a second reader. Then the parts were rebuilt from the beads a slicer lays (PrusaSlicer, and OrcaSlicer with Arachne and with classic walls) and put together that way.
 
-| Considered | Why not |
+| What came out | What changed |
 |---|---|
-| Triangle over the whole height | Strongest and simplest, but fingers get about half the torque of the knob |
-| Round knob with a cross slot and a printed cross key | Best for fingers, but only two walls carry the load, with twice the stress, and it takes 90° for each stroke |
-| Flat tab, like a thumb screw | Good for fingers. Needs 180° for each stroke, and the shell, 1 mm away, does not allow that |
-| Square, or a 7.7 mm hex on the outside | The flat the screw is printed on keeps them small: half the margin or less, and hardly anything for fingers |
-| Holes for a rod | Any rod works, also one that is long enough to twist the screw off |
-| Coin or screwdriver slot | Thin tools chew the edges, 180° for each stroke |
-| A key with a plain triangular hole | 120° for each stroke. Beside the rim band and in the gussets of dishes with 10 petals and more the lever swings through 90° |
-| A lever further back, where it swings freely | One finger tips the key off the head at 1 N·m |
+| Vertical holes come out 0.25 to 0.55 mm small, seams stand out 0.1 to 0.2 mm, the first layer spreads 0.1 to 0.3 mm. At 0.3 mm of play the screw touched when every wall was 0.1 mm too fat | Screw clearance 0.4 mm, fit test 0.25, 0.4 and 0.55 mm, the thread's edges lifted off the bed. It now takes 0.15 mm on every wall |
+| Plastic that began in mid-air: a 7 mm lip at the leaning flange of every petal, a 13 mm one on the leaning fit strip, a horn in the worm's housing, tips behind the screw heads with 10 petals and more, pads under bolts, the seat of the crown's lock nut | 45° ramps, stepped seats. `tests/printable.test.mjs` and `printable-petals.test.mjs` look for such places in every part |
+| The gauge for the petals' angle, a slice of the rim, had its two ends 160 mm apart in height. No caliper measures that | A plain standing triangle, 100 mm by 100 mm |
+| The fit test asked for closing a seam over a 1 mm coin. No hand and no screw can: by calculation 800 N leave 0.4 mm | Nothing between the strips, hand-tight, faces level |
+| The bond between layers of ASA is 11 to 32 MPa, depending on maker and method | Screws are hand-tight, the key bends early, the guide says to press the seam shut first |
+| Printed clamps lose about half of their pull in a season | Tighten the next day and after the first hot day. The seams stay shut with a fifth of the pull assumed before |
+| Silicone grease is suspected of cracking stressed ABS-like plastics | Synthetic PTFE grease on the worm, seam screws dry |
+| Bambu Studio's automatic brim gives these petals none | Said in the printing notes; the Specter preset has room for 8 mm |
+| 0.1 mm around the hook of a leg in pieces, in its sleeve and in the crown's slots is a press fit | 0.2 mm on each side, and the slots' mouths are beveled |
+| The worm's bearings bound at walls 0.1 mm too fat | Bores 0.2 mm wider |
 
-What the reviewers added: the lever close behind the head and the cup's rim on the knob, so that the key does not tip; a slim neck; rounder corners for a thicker wall in the key; and a waist in the lever that bends before the screw breaks.
+**Looked at and left alone:** 4.6 mm holes for M4 (everyday practice), the breakaway wall's 0.2 mm gap (0.3 let go in the owner's print), a thicker flange (the model shows no gain), a brim on the legs (it would fill the hook and the notch that have to fit), a coupon of the petal's top (the seam strips show the same).
+
+### D-19 The printed screw has a three-lobed knob, turned by hand
+
+**Status:** decided December 2026. **How sure:** *calculated*, and *checked* on solids and slicer toolpaths. Not printed yet.
+
+The owner: "in plastic Allen is terrible", and then: "don't make it weird". A hex socket rounds off at 1.5 N·m by calculation. The first answer was a triangle with a special key for 1 N·m. Then the contact model showed that the seams close as well with 40 N as with 200, so nobody has to pull that hard. What is left is an ordinary knob for fingers. It has three lobes because the screw lies on a flat when it prints: three lobes stand on that flat whole, a star would lose a third.
+
+The key stays for screws that fingers do not reach, and its waist bends at about 1.3 N·m. Its lever sits close behind the head, because further back one finger tips it off instead of turning it. Rejected heads: [JOINTS.md](JOINTS.md#why-the-head-looks-like-this).
 
 ### D-18 Everything but the petals is laid out on the plates by its outline
 

@@ -62,7 +62,7 @@ This decides most shapes. With n petals and h = 180°/n:
 - A _ceiling_ is a face that points down in print. It prints without support when it leans at most about 45° from vertical. `flange.js` aims for a normal with `n.z ≥ -0.68`. `check-printability.py` flags faces below -0.717, but lets small ones pass down to 61° from vertical, and flat bridges up to 10 mm between two walls and specks up to 3 mm.
 - **Undercuts in the upper face.** Going outward along the seam climbs by sin 2h. The underside of a lip that is parallel to the face has `n.z = -cos 2h`: -0.50 for 6 petals, -0.71 for 8 (the limit), -0.81 for 10, -0.92 for 16. On the hub side of a pocket a sloped lip prints for every count, and it grows out of the wall. On the rim side it starts in mid-air at its free edge. The pocket's own rim-side end has `n.z = -sin 2h` (-0.87 for 6, -0.71 for 8) and has to be sloped as well.
 - **Ring seams** stand almost upright: along the seam the climb is cos(h ± h/2), 0.83 to 0.98 for 8 petals. The upper end of a pocket there is a ceiling and needs a slope or a roof. On a ring seam `male: true` is the outer edge of the inner ring and `male: false` the inner edge of the outer ring; neither lies on the bed.
-- Printers shrink differently in height and width. In this position that changes the petal's angle, and the errors add up to a gap at the rim. The setting _Petal Z scale_ and the sector gauge in the fit tests correct it.
+- Printers shrink differently in height and width. In this position that changes the petal's angle, and the errors add up to a gap at the rim. The setting _Petal Z scale_ and the scale gauge in the fit tests correct it.
 
 ## Assembly limits
 

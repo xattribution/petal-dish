@@ -24,14 +24,14 @@ Seams: printed screws. Petals to hub: held between a plate and a cap by the four
 4. Put the plate over the bolts, pockets up, and turn a nut onto each one until it drops into its pocket. Leave everything loose: the petals must still move.
 5. At every seam start the fasteners by hand, the one at the outer end first. A printed screw goes in from the side with the cone and takes about three turns.
 6. Run a fingertip along the front edge of each seam. The two faces should feel level. Shift the petals where they do not.
-7. Tighten the outer fasteners, then the inner ones, always the seam across from the last one next. Printed screws first with your fingers, clockwise. Then slide the screw key onto the head, from the side the screw went in, rest a thumb on its back and press the end of its lever with one finger, about 1 N·m. It fits in six positions: take it off and set it back when the lever meets the dish.
+7. Tighten the outer fasteners, then the inner ones, always the seam across from the last one next. Press the seam shut with one hand and turn its printed screws clockwise with the other. Hand-tight is enough: a screw is not there to pull a wide gap shut. Where your fingers do not reach, slide the screw key onto the head from the side the screw went in, rest a thumb on its back and push the end of its lever lightly with one finger. It goes on in six positions. Leave the screws dry.
 8. Turn the dish over and tighten the four bolts from the front: snug, about 0.5 N·m. The nuts cannot turn in their pockets.
 9. To fix the dish to a stand of your own, lay it face down, take the nuts off, put the ends of the bolts through the stand and turn the nuts on behind it, each with a washer.
-10. After the first hot day tighten every screw once more. Printed plastic settles.
+10. Tighten every screw once more the next day, and again after the first hot day. Printed plastic settles.
 
 **To change one petal,** undo the four bolts until the cap comes up by 4 mm, take out the fasteners of its seams and slide it outward.
 
-**If a seam stays open,** do not force it. Screws close a wedge of about half a millimeter at the rim and a slight bow. A petal that is bent more, or a ring that does not close, is a matter of the printer: see Petal Z scale and FIT_TEST/SECTOR-GAUGE.md. A band around the rim does not close the seams either; it presses only on the outer ends.
+**If a seam stays open,** do not force it. Screws close a wedge of about half a millimeter at the rim and a slight bow. A petal that is bent more, or a ring that does not close, is a matter of the printer: see Petal Z scale and FIT_TEST/SCALE-GAUGE.md. A band around the rim does not close the seams either; it presses only on the outer ends.
 
 ## RF surface and accuracy
 

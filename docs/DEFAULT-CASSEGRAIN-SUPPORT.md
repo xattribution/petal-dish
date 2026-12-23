@@ -23,7 +23,7 @@ Accessory revision 9. Print the legs, the crown and the cap from one kit: they a
 
 To take it apart, hold the crown while you undo the cap, lift the tips out and swing the legs outward.
 
-The 4 legs hold 102 g. Turning the dish from flat to upright moves the feed about 0.05 mm (calculated, with the hooks taken as loose hinges on a rim of glued petals). One leg buckles at about 57 N, so do not lift the dish by its legs. Nothing here was measured. Wind, creep and heat are not included: use PETG or ASA outdoors, not PLA.
+The 4 legs hold 101 g. Turning the dish from flat to upright moves the feed about 0.05 mm (calculated, with the hooks taken as loose hinges on a rim of glued petals). One leg buckles at about 57 N, so do not lift the dish by its legs. Nothing here was measured. Wind, creep and heat are not included: use PETG or ASA outdoors, not PLA.
 
 ## The secondary
 

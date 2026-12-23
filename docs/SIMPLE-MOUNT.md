@@ -31,7 +31,7 @@ The first version of this mount held elevation by friction: one bolt squeezed th
 | Adjusting play | The housing slides on two slotted screws. Push it in until the teeth touch, back it off by a sheet of paper, tighten |
 | Stops | Ribs on the gear meet the housing 1.5° past each end |
 
-**What it holds.** The gear carries the dish on one tooth in the worst case. With ASA at 12 MPa for a gust and 8 MPa for good, that is about 8.6 and 5.7 N·m at the axis. A 500 mm dish with a 300 g feed needs about 2.9 N·m for its weight and about 3 N·m more in a 15 m/s wind.
+**What it holds.** The gear carries the dish on one tooth in the worst case. With ASA at 12 MPa for a gust and 8 MPa for good, that is about 8.6 and 5.7 N·m at the axis. In full sun and a dark color count on about 3.5 N·m for good, an estimate. A 500 mm dish with a 300 g feed needs about 2.9 N·m for its weight and about 3 N·m more in a 15 m/s wind.
 
 | Dish, 300 g feed | Weight | Wind at 10 m/s | at 15 m/s | at 20 m/s |
 |---|---|---|---|---|
