@@ -503,7 +503,7 @@ export class Viewer {
       move = o.inst.part.kind === 'mount' && this.pose ? aimMotion(this.model, o.inst.part, this.pose) : null,
       point = move ? (q) => move(scenePoint(this.model, o.inst, q)) : (q) => scenePoint(m, o.inst, q);
     o.M = affine(point);
-    o.dir = o.stock ? explodeOffset(m, o.inst).map((x) => x * 0.6) : explodeOffset(m, o.inst);
+    o.dir = explodeOffset(m, o.inst);
     if (exact) return Object.assign(o, extent(o.mesh, o.M));
     const g = this.data(o.mesh),
       corners = Array.from({ length: 8 }, (_, k) => g.min.map((x, j) => ((k >> j) & 1 ? g.max[j] : x)));
@@ -571,7 +571,7 @@ export class Viewer {
   }
   rebuildAssembly(m) {
     this.layoutGrid = this.grid = null;
-    const put = (inst, props = {}) => {
+    const put = (inst) => {
       const o = {
         inst,
         mesh: inst.part.mesh,
@@ -579,22 +579,12 @@ export class Viewer {
         partId: inst.part.id,
         angle: inst.a ?? 0,
         base: this.colors[colorName(inst.part)],
-        ...props,
       };
       this.place(o, true);
       if (m.mount) o.sweep = this.sweep(o);
       this.objects.push(o);
     };
     for (const inst of m.instances) put(inst);
-    // bought rods and tubes, drawn at their real size
-    const stock = (a, b, d, kind) =>
-      put(
-        { part: { kind, id: '', mesh: bar(a, b, d / 2) }, a: 0 },
-        { partId: undefined, base: this.colors['--part-stock'], stock: true },
-      );
-    for (const l of m.feed?.legs || [])
-      stock(l.lowerRodEnd || l.lower, l.upperRodEnd || l.upper, m.feed.rodDiameter || m.p.rodDiameter || 6, 'feed');
-    if (m.feed?.mast?.tube) stock(m.feed.mast.lower, m.feed.mast.upper, m.feed.mast.diameter, 'feed');
   }
   // The space a part takes over the mount's whole elevation range. Framing uses it, so aiming never changes the zoom.
   sweep(o) {
@@ -604,7 +594,7 @@ export class Viewer {
     let box = { min: o.min, max: o.max };
     for (const elevation of [lo, (lo + hi) / 2, hi]) {
       this.pose = { elevation, azimuth };
-      const t = { inst: o.inst, mesh: o.mesh, stock: o.stock };
+      const t = { inst: o.inst, mesh: o.mesh };
       this.place(t, true);
       box = union(box, t);
     }
@@ -762,7 +752,7 @@ export class Viewer {
       this.reach = Math.max(this.reach, f * 1.65);
     }
     if (this.dimensions && whole) this.measure(m, inDish);
-    if (m.feed && whole) this.reach = Math.max(this.reach, m.feed.carrierFace * 1.7);
+    if (m.feed && whole) this.reach = Math.max(this.reach, m.feed.crownTop * 1.6);
   }
   // Diameter, depth and focus as a drawing would show them, in the plane the side view looks at.
   measure(m, inDish) {
@@ -927,15 +917,13 @@ export class Viewer {
       gl.uniform1f(this.loc.shortest, g.edge ? (3.2 * this.extent * 0.66) / (this.zoom * Math.min(w, h)) : 0); // 1.6 pixels
       gl.drawArrays(mode, 0, g.count);
     };
-    const all = [...this.objects, ...this.overlays].filter((o) => !(o.grid && below)),
-      stock = (o) => e && o.stock; // rods would float beside an exploded dish
+    const all = [...this.objects, ...this.overlays].filter((o) => !(o.grid && below));
     // surfaces a hair behind their own edge lines
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(0.5, 1);
-    for (const o of all) if (!o.lines && !stock(o)) show(o.g, o, this.color(o), 0, gl.TRIANGLES);
+    for (const o of all) if (!o.lines) show(o.g, o, this.color(o), 0, gl.TRIANGLES);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     for (const o of all) {
-      if (stock(o)) continue;
       if (o.lines) show(o.g, o, this.color(o), 1, gl.LINES);
       const edges = (this.wire && o.g.wire) || o.g.edges;
       if (edges)

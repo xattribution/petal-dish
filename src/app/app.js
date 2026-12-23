@@ -3,7 +3,7 @@
 import { VERSION, BUILD_ID } from '../core/version.js';
 import { PARAMS, defaults, limits, isAllowed, validate } from '../core/params.js';
 import { binarySTL, plateRows, manualPlates } from '../core/mesh.js';
-import { modelConfig, configId, encodeConfig, isBaseline, readConfig, resolveConfig } from '../core/config.js';
+import { modelConfig, configId, encodeConfig, isBaseline, readConfig, resolveConfig, OLD_RIM } from '../core/config.js';
 import { rfSummary } from '../feed/rf.js';
 import { $, el, fill, facts, cautions, plural, download, inSight } from './dom.js';
 import { setupTips } from './tips.js';
@@ -578,7 +578,10 @@ async function load({ cfg, params, rows, unknown, replaced }) {
   if (!m) throw Error(problem?.text || 'This design does not build.');
   const text = [`Loaded ${shown.id}.`];
   if (unknown.length) text.push(`Left out ${unknown.join(', ')}, which this version does not have.`);
-  if (replaced.length) text.push(`Its ${replaced.join(' and ')} became bolts: this version no longer has them.`);
+  const seams = replaced.filter((x) => x !== OLD_RIM);
+  if (seams.length) text.push(`Its ${seams.join(' and ')} became bolts: this version no longer has them.`);
+  if (replaced.includes(OLD_RIM))
+    text.push('Its rim got a frame band and a front lip: the legs that now carry the feed hook over them.');
   if (cfg.noArrangement || (rows && !m.manualPacking)) text.push('The plates were packed again.');
   if (configId(cfg) !== shown.id) text.push(`Its ID was ${configId(cfg)} where the code was made.`);
   text.push(start.printerDifference(params));

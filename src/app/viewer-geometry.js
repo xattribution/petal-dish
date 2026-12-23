@@ -105,7 +105,7 @@ export const union = (a, b) => ({
   min: a.min.map((x, k) => Math.min(x, b.min[k])),
   max: a.max.map((x, k) => Math.max(x, b.max[k])),
 });
-// A round bar from a to b, for bought rods, tubes and legs.
+// A round bar from a to b, for the bought legs of a tripod.
 export function bar(a, b, r, sides = 24) {
   const d = b.map((x, k) => x - a[k]),
     l = Math.hypot(...d) || 1,

@@ -7,7 +7,6 @@ const mm = (x, digits = 0) => `${x.toFixed(digits)}\u00a0mm`; // a number stays 
 const kg = (g) => (g < 995 ? `${Math.round(g)}\u00a0g` : `${(g / 1000).toFixed(g < 9950 ? 2 : 1)}\u00a0kg`);
 export const weightText = kg;
 export const hoursText = (h) => (h < 1 ? 'under 1\u00a0h' : `${Math.round(h)}\u00a0h`);
-const trim = (x, digits) => String(+x.toFixed(digits));
 export const printed = (m) => m.parts.filter((p) => p.printIncluded !== false);
 // Plates for the whole kit: packed plates, or one print per copy when packing is off.
 export const plateCount = (m) => (m.p.packPlates ? m.plates.length : printed(m).reduce((s, q) => s + q.qty, 0));
@@ -48,15 +47,25 @@ export function feedFacts(m) {
     t = g.mast;
   return [
     ['Efficiency', g.rf?.efficiency ? `about ${Math.round(100 * g.rf.efficiency)}%` : ''],
-    ['Rods', `${g.rodCount} of ${trim(g.rodDiameter, 2)}\u00a0mm, cut to ${mm(g.cutLength, 1)}`],
+    ['Legs', `${g.legCount}, printed${g.leg.pieces > 1 ? ` in ${g.leg.pieces} pieces each` : ''}`],
     ['Bowl', b ? mm(2 * b.radius, 1) : '', { note: b?.waves ? `${b.waves.toFixed(1)} wavelengths` : '' }],
     ['Second reflector', g.secondary ? mm(2 * g.secondary.radius, 1) : ''],
     ['Disc', g.disc ? mm(g.disc.outerDiameter) : ''],
-    ['Mast', t ? (t.tube ? `${trim(t.diameter, 2)} mm tube, cut to ${mm(t.cutLength, 1)}` : 'printed') : ''],
+    ['Mast', t ? `${mm(t.height)} tall, printed${t.joints.length ? ` in ${t.joints.length + 1} pieces` : ''}` : ''],
     [
       'Shadow',
       g.rf?.blockage ? `${(100 * g.rf.blockage.area).toFixed(1)}% of the dish` : '',
       { note: g.rf?.blockage ? `costs about ${g.rf.blockage.loss.toFixed(1)} dB` : '' },
+    ],
+    [
+      g.rf?.support?.crown ? 'Legs and crown cost' : 'Legs cost',
+      g.rf?.support ? `about ${g.rf.support.loss.toFixed(1)} dB` : '',
+      { note: 'more when wet' },
+    ],
+    [
+      'The feed moves',
+      `about ${mm(Math.max(0.1, g.movement), 1)}`,
+      { note: 'by its weight, from flat to upright, calculated' },
     ],
   ];
 }

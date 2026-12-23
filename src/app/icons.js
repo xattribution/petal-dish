@@ -15,18 +15,18 @@ export const hubIcon = (through) =>
   );
 // Feeds: the dish from the side, opening upward.
 const DISH = line('M12 14Q60 82 108 14');
-const RODS = line('M24 27L52 13M96 27L68 13', 2);
+const LEGS = line('M17 23Q5 23 7 13L54 7M103 23Q115 23 113 13L66 7', 2.5);
 export const feedIcon = (mode) =>
   svg(
     DISH +
       [
         '',
-        RODS + solid('M52 6h16v14h-16z'),
-        RODS + solid('M46 6h28v6h-28z') + line('M60 47V32', 3) + solid('M54 24h12v10h-12z', '--icon-hw2'),
-        RODS + hw('M45 15Q60 -3 75 15', 5) + line('M60 47V32', 3) + solid('M54 26h12v9h-12z', '--icon-hw2'),
+        LEGS + solid('M52 6h16v14h-16z'),
+        LEGS + solid('M46 6h28v6h-28z') + line('M60 47V32', 3) + solid('M54 24h12v10h-12z', '--icon-hw2'),
+        LEGS + hw('M45 15Q60 -3 75 15', 5) + line('M60 47V32', 3) + solid('M54 26h12v9h-12z', '--icon-hw2'),
         '',
       ][mode === 2 ? 4 : mode === 4 ? 2 : mode] +
-      (mode === 2 ? RODS + hw('M46 8Q60 22 74 8', 5) + solid('M54 46h12v12h-12z', '--icon-hw2') : ''),
+      (mode === 2 ? LEGS + hw('M46 8Q60 22 74 8', 5) + solid('M54 46h12v12h-12z', '--icon-hw2') : ''),
   );
 // Mount bases: a small dish on its pivot, and what stands under it.
 const AIMED = line('M50 6Q46 42 84 40', 4) + line('M58 32V46', 5);

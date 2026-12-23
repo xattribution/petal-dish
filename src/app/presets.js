@@ -4,8 +4,8 @@ export const PRESETS = [
   { id: 'dish', name: 'Dish only, 400 mm', p: {} },
   {
     id: 'portable',
-    name: 'Dish, feed rods and legs, 400 mm',
-    p: { feedMode: 1, rodDiameter: 0, mountMode: 1, mountBase: 2 },
+    name: 'Dish, feed and tripod, 400 mm',
+    p: { feedMode: 1, mountMode: 1, mountBase: 2 },
   },
   {
     id: 'specter',
@@ -15,7 +15,6 @@ export const PRESETS = [
       frequencyGHz: 12.2,
       feedMode: 4,
       polarization: 2,
-      rodDiameter: 0,
       mountMode: 1,
       mountBase: 1,
       elevation: 45,

@@ -74,13 +74,13 @@ export const TABS = [
               [2, 'Hook'],
               [3, 'Frame'],
             ],
-            tip: 'A wall behind the rim. It holds the tall edge still while it prints, and the bands join into one frame around the dish. The hook and the frame turn its foot toward the hub.',
+            tip: 'A wall behind the rim. It holds the tall edge still while it prints, and the bands join into one frame around the dish. The hook and the frame turn its foot toward the hub. The legs of a feed hold on to the frame.',
           },
           { key: 'rimDepth', step: 1 },
           {
             key: 'rimLip',
             step: 0.5,
-            tip: 'How far the wall stands above the face at the rim. It covers the outer 3 mm, where the feed puts little energy.',
+            tip: 'How far the wall stands above the face at the rim. It covers the outer 3 mm, where the feed puts little energy. A gap in its middle takes the leg of a feed.',
           },
           {
             key: 'ribs',
@@ -91,7 +91,7 @@ export const TABS = [
               [2, 'Center ring'],
               [3, 'Grid and ring'],
             ],
-            tip: 'Low ribs with 45° sides, so they print without supports. They stop short of the seam hardware and the rod sockets.',
+            tip: 'Low ribs with 45° sides, so they print without supports. They stop short of the seam hardware and of the feet of the feed’s legs.',
           },
           { key: 'ribHeight', step: 0.5 },
           { key: 'ribPitch', step: 5 },
@@ -256,7 +256,7 @@ export const TABS = [
                 value: 1,
                 name: 'At the focus',
                 icon: feedIcon(1),
-                title: 'Rods carry the feed at the focus, looking down into the dish.',
+                title: 'Printed legs carry the feed at the focus, looking down into the dish.',
               },
               {
                 value: 4,
@@ -344,8 +344,8 @@ export const TABS = [
             key: 'phaseOffset',
             step: 0.5,
             name: 'Feed length',
-            tip: 'At the focus: from the underside of the carrier down to the open mouth of the feed. On the mast: from the rim of the cup up to the mouth. It sets the rod length. 5 mm off costs about 0.15 dB at 12 GHz, 12 mm about 0.9 dB.',
-            reversed: (p) => p.feedMode === 1, // the model counts it upward from the carrier
+            tip: 'At the focus: from the underside of the crown down to the open mouth of the feed. On the mast: from the rim of the cup up to the mouth. It sets how high the crown stands. 5 mm off costs about 0.15 dB at 12 GHz, 12 mm about 0.9 dB.',
+            reversed: (p) => p.feedMode === 1, // the model counts it upward from the crown
             units: [
               'phaseUnits',
               [
@@ -382,29 +382,21 @@ export const TABS = [
         ],
       },
       {
-        title: 'Rods and fits',
+        title: 'Legs and plastic',
         closed: true,
         show: (p) => p.feedMode > 0,
         fields: [
           {
             key: 'feedLegs',
             as: 'segments',
-            name: 'Rods',
+            name: 'Legs',
             options: [
               [0, 'Automatic'],
               [3, '3'],
               [4, '4'],
             ],
-            tip: 'Every rod lands on a petal of its own, so 10 and 14 petals cannot carry evenly spaced rods.',
+            tip: 'Flat printed legs that hook over the rim and meet in a crown. Each stands in the middle of a petal, so 10 and 14 petals cannot space them evenly. Three shade a little less, four hold better.',
           },
-          {
-            key: 'rodDiameter',
-            stock: true,
-            automatic: 'Choose the rod for me',
-            tip: 'Aluminum rod. The automatic choice is the thinnest common size that keeps the feed still enough at your frequency.',
-          },
-          { key: 'rodClearance', step: 0.05, tip: 'Added to the rod’s diameter in the petal and carrier bores.' },
-          { key: 'mastDiameter', stock: true, tip: 'The tube from the hub to the feed. The cable runs inside it.' },
           {
             key: 'plasticEr',
             step: 0.05,
