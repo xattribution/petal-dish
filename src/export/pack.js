@@ -494,13 +494,14 @@ export function packParts(parts, p, c = packCell(p)) {
   return finish(best);
 }
 // Parts of different plastics cannot share a bed on a single-material printer: each plastic gets plates of its own.
-export const packByFilament = (parts, p, c) => byFilament(parts, p).flatMap((group) => packParts(group, p, c));
-export const packAll = (parts, p) =>
+export const packByFilament = (parts, p, c) =>
   fewerPlates(
-    packByFilament(
-      parts.filter((x) => x.printIncluded !== false),
-      p,
-    ),
+    byFilament(parts, p).flatMap((group) => packParts(group, p, c)),
+    p,
+  );
+export const packAll = (parts, p) =>
+  packByFilament(
+    parts.filter((x) => x.printIncluded !== false),
     p,
   );
 // The packer lays parts out as rectangles, so round and slanted ones leave room it does not see. A plate without petals is

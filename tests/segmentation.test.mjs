@@ -74,6 +74,8 @@ for (const [c, field, text] of [
 }
 // bolts need no such room
 assert.equal(plan({ ...defaults, diameter: 260, sectors: 16, seamJoint: 0 }).n, 16);
+// and a leg over the rim takes none of it: the petals are joined before the legs go on
+assert.equal(plan({ ...defaults, diameter: 300, sectors: 12, feedMode: 1 }).n, 12);
 // Warnings
 const warned = (c) => build({ ...defaults, packPlates: 0, ...c }).warnings;
 assert.deepEqual(warned({}), []);

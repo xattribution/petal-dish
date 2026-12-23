@@ -25,7 +25,7 @@ const SHOTS = {
   phone: { size: PHONE, start: 'specter', then: ['#tab-mount'], touch: true },
   exploded: { size: SQUARE, start: 'specter', then: ['[data-view=exploded]'], only: 'model' },
   rear: { size: SQUARE, start: 'specter', then: ['[data-look=rear]'], only: 'model' },
-  collector: { size: SQUARE, start: 'dish', set: { feedMode: 3, seamJoint: 1, ...TRIPOD }, only: 'model' },
+  collector: { size: SQUARE, start: 'dish', set: { feedMode: 3, ...TRIPOD }, only: 'model' },
 };
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json' };
 const server = http.createServer((req, res) => {

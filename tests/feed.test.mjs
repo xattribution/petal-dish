@@ -271,6 +271,7 @@ for (const cfg of [
   // a hub held by its own screws; one that clamps the petals has a flat front and through bolts anyway
   assert.throws(() => build({ ...defaults, hubClamp: 0, feedMode: 3, hubFlat: 0 }), /Flat/);
   assert.throws(() => build({ ...defaults, hubClamp: 0, feedMode: 3, mountThrough: 0 }), /through bolts/);
+  assert(build({ ...defaults, feedMode: 3, hubFlat: 0, mountThrough: 0 }).feed.mast, 'a clamped hub is flat');
   assert.throws(() => build({ ...defaults, feedMode: 3, collectorDiameter: 60, collectorAngle: 35 }), /30%/);
   assert.throws(() => build({ ...defaults, feedMode: 3, autoSecondary: 0, bowlDiameter: 60 }), /cannot hide/);
   assert.throws(() => build({ ...defaults, feedMode: 3, fd: 0.8, collectorAngle: 40 }), /narrower cone/);

@@ -207,7 +207,7 @@ export function createJoints({ form, changed, getModel, showJoint }) {
     },
     draw,
     // After each build: list its joints, drop the choices whose joint it does not have (another petal or ring count moves
-    // the joints), and return how many went. Not while the form is already ahead of this build (settled is false).
+    // the joints, a clamped hub has none), and return how many went. Not while the form is already ahead of this build (settled is false).
     prune(settled) {
       const m = getModel(),
         select = $('connection-joint'),
@@ -218,6 +218,7 @@ export function createJoints({ form, changed, getModel, showJoint }) {
       for (const [group, id] of [
         ['joints', (x) => x],
         ['roots', (i) => 'root:' + i],
+        ['mounts', (i) => 'mount:' + i],
       ])
         for (const x of Object.keys(set[group] || {}))
           if (settled && !ids.has(id(x))) {

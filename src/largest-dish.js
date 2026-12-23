@@ -105,7 +105,8 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
     low = least,
     high = maxD + 5, // too large, once a build has failed there
     failed = false,
-    step = 5;
+    step = 5,
+    down = 5;
   for (let D = largest(least, maxD); ;) {
     const found = attempt(D);
     if (found) {
@@ -121,7 +122,11 @@ export function largestDish(input, plates, extras = [], progress = () => {}) {
       // the estimates may count a plate too many: a real build of the next size decides
       D = Math.max(largest(low, maxD), Math.min(low + step, maxD));
       step *= 2;
-    } else D = fits(least) && high - 5 > least ? largest(least, high - 5) : least;
+    } else {
+      // they count one too few: go down in growing steps, then close in from below as above
+      D = fits(least) && high - down > least ? largest(least, high - down) : least;
+      down *= 2;
+    }
   }
   if (hit) return hit;
   throw Error(`No dish of ${least} mm or more fits ${count(plates)} once built.`);

@@ -101,25 +101,28 @@ export function petalFootprints(p, n, rows) {
   }
   return result;
 }
-const HUB_FOOTPRINT = (() => {
+// A round part, as the packer sees it: the hub, or the plate and the cap of a clamped one.
+const disc = (name, r, height) => {
   const k = 32,
     v = [],
     f = [];
   for (let i = 0; i < k; i++) {
     const a = (i * TAU) / k;
-    v.push([60 * Math.cos(a), 60 * Math.sin(a), 0], [60 * Math.cos(a), 60 * Math.sin(a), 16]);
+    v.push([r * Math.cos(a), r * Math.sin(a), 0], [r * Math.cos(a), r * Math.sin(a), height]);
   }
   for (let i = 0; i < k; i++) {
     const j = (i + 1) % k;
     f.push([2 * i, 2 * j, 2 * j + 1], [2 * i, 2 * j + 1, 2 * i + 1]);
     if (i > 0 && i < k - 1) f.push([0, 2 * j, 2 * i], [1, 2 * i + 1, 2 * j + 1]);
   }
-  return { v, f };
-})();
+  return { name, output: { v, f }, dim: [2 * r, 2 * r, height], qty: 1, kind: 'hub' };
+};
+const HUB = [disc('hub', 60, 16)],
+  CLAMPED_HUB = [disc('hub', 60, 6), disc('hub-cap', 47, 10)];
 // `extras`: other printed parts to pack with them (accessories); each plastic gets beds of its own, as packAll does.
 export function estimatePlates(p, n, footprints, cell, extras = []) {
   const parts = [
-    { name: 'hub', output: HUB_FOOTPRINT, dim: [120, 120, 16], qty: 1 },
+    ...(p.hubClamp ? CLAMPED_HUB : HUB),
     ...footprints.map((c, j) => ({
       name: 'petal ' + (j + 1),
       output: c.mesh,
